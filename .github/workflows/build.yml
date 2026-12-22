@@ -146,6 +146,11 @@ jobs:
           shot regen-meteogramm -screen meteogramm -scenario regen
           shot regen-modelle -screen modelle -option precip -scenario regen
           shot regen-ensembles -screen ensembles -option regen -scenario regen
+          # countdown to the rain: started in the app, then seen in the Dynamic Island over another app
+          shot regen-countdown -scenario regen -rainActivity
+          xcrun simctl launch "$DEVICE" com.apple.Preferences >/dev/null || true
+          sleep 6
+          xcrun simctl io "$DEVICE" screenshot screenshots/regen-insel.png >/dev/null
           # made-up pollen, UV and air values (mock_umwelt_szenario_belastung.json)
           shot belastung-umwelt -screen umwelt -scrollBottom -scenario belastung
           shot belastung-pollen -screen umwelt -scrollBottom -option pollen -scenario belastung
@@ -167,7 +172,9 @@ jobs:
           shot strasse-glaette -screen strasse -scenario glaette
           shot strasse-winter -screen strasse -scrollBottom
           shot glaette-home -scenario glaette
-          shot glaette-weihnacht -scenario glaette -scrollWinter
+          shot glaette-weihnacht -scenario glaette -scrollTo winter
+          shot rennrad -scrollTo rennrad
+          shot rennrad-tage -showBriefing
           shot laeufe -screen laeufe
           shot laeufe-temperatur -screen laeufe -option tmax
           shot laeufe-ki -screen laeufe -scrollBottom
