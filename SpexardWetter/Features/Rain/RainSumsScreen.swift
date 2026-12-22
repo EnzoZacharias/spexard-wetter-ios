@@ -144,13 +144,19 @@ struct RainSumsMapCard: View {
     private var marks: [MapMark] {
         var out: [MapMark] = []
         if let home = MapMark.home(data.location, value: RainSumWords.mm(period.standortMm)) { out.append(home) }
-        if let at = period.maxBei, at.count == 2, let most = period.maxMm, most > 0 {
+        if let at = period.maxBei, at.count == 2, let most = period.maxMm, most > 0, !isCovered(at) {
             out.append(MapMark(id: "max", kind: .value, latitude: at[0], longitude: at[1], text: "max. \(RainSumWords.mm(most))"))
         }
         if let probe {
             out.append(MapMark(id: "pin", kind: .pin, latitude: probe.latitude, longitude: probe.longitude, text: probeValue))
         }
         return out
+    }
+
+    /// The label of the tapped place would lie on the mark of the largest sum.
+    private func isCovered(_ at: [Double]) -> Bool {
+        guard let probe else { return false }
+        return abs(probe.latitude - at[0]) < 0.14 && abs(probe.longitude - at[1]) < 1.1
     }
 
     private var spoken: String {
@@ -167,7 +173,7 @@ struct RainSumsMapCard: View {
                 bounds: map.bounds,
                 image: image,
                 failed: imageMissing,
-                alpha: 0.85,
+                alpha: 0.72,
                 marks: marks,
                 accessibilityText: spoken,
                 onTap: { coordinate in
@@ -257,7 +263,9 @@ struct RainSumsTable: View {
             CardTitle("Regenmenge in \(place)", systemImage: "drop.fill", info: "niederschlagsmenge")
             Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 8) {
                 GridRow {
-                    Text("Zeitraum").gridColumnAlignment(.leading)
+                    Text("Zeitraum")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .gridColumnAlignment(.leading)
                     Text("gefallen")
                     Text("üblich")
                     Text(radius)
@@ -276,9 +284,12 @@ struct RainSumsTable: View {
                     .minimumScaleFactor(0.75)
                 }
             }
-            ForEach(periods.filter { $0.anteilPct != nil }) { p in
-                RainShareBar(period: p)
+            VStack(spacing: 14) {
+                ForEach(periods.filter { $0.anteilPct != nil }) { p in
+                    RainShareBar(period: p)
+                }
             }
+            .padding(.vertical, 4)
             Text("1 mm ist 1 Liter auf jeden Quadratmeter. Üblich ist das Mittel derselben Tage von 1991 bis 2020.")
                 .font(.caption)
                 .opacity(0.8)
