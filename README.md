@@ -31,7 +31,7 @@ Die App zeigt nur, was der Server liefert (keine eigene Meteorologie, nur Darste
 - **Lauf für Lauf**: Ändern die Modelle ihre Vorhersage von Lauf zu Lauf? Dazu das KI-Modell AIFS des ECMWF
 - **Mehr**: alle Karten, Straße & Winter, Warnungen & Gefahren, Umwelt & Himmel, Messwerte, Historie (Gartensensor
   und DWD-Stationen je Tag, Woche, Monat, Jahr), Meteogramm, Modellvergleich, Ensembles, Trend,
-  Großwetterlage, Profil (Radiosonde und Höhenschnitt), Modellgüte, Lexikon, Server-Status
+  Großwetterlage, DWD-Berichte im Wortlaut, Profil (Radiosonde, Skew-T, Hodograph und Höhenschnitt), Modellgüte, Lexikon, Server-Status
 - **Lernen**: (i) an den Profi-Werten öffnet die Erklärung des Servers; ist ein Wert gerade auffällig,
   steht direkt daneben „Was heißt das jetzt“ (Schwellen nur auf dem Server, `/api/v1/glossar/hinweise`)
 - **Widgets**: klein, mittel, groß (mit Hinweis-Zeile), Sperrbildschirm (rechteckig, rund, einzeilig),

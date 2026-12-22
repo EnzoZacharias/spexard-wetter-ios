@@ -198,6 +198,8 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
 - [x] Profil → Skew-T & Hodograph (`/profil/sonde`): Temperatur und Taupunkt der Sonde schräg über dem Druck, Weg der
       Bodenluft mit Auftriebsfläche, Adiabaten vom Server, Windfiedern; Tipp zeigt die Werte einer Schicht
       (`-screen skewt -option 850`, Hodograph mit `-scrollBottom`)
+- [x] Mehr → DWD-Berichte (`weather_alerts?detail=full`): Synoptische Übersicht Kurzfrist und Mittelfrist, Bericht für NRW
+      im Wortlaut, auch von der Großwetterlage aus (`-screen dwdberichte -option nrw`)
 - [x] Suche des iPhones findet alle Seiten und die Lexikon-Begriffe (`App/SpotlightIndex.swift`)
 - [x] Beispieldaten dazu aus den Fixtures der Webseite: `python scripts/make_page_mocks.py <wetter-mcp>`
 
