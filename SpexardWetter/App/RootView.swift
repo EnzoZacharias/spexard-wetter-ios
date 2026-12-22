@@ -75,15 +75,22 @@ struct RootView: View {
             if phase == .active { Task { await SeasonStore.shared.refresh() } }
             if phase == .active { Task { await RainActivityCenter.refresh() } }
         }
-        .onOpenURL { url in
-            guard let route = AppRoute(url: url) else { return }
-            switch route {
-            case .tab(let target):
-                tab = target
-            case .more(let destination):
-                morePath = [destination]
-                tab = .mehr
-            }
+        .onOpenURL { open($0) }
+        .onReceive(RouteInbox.shared.$url) { url in
+            guard let url else { return }
+            open(url)
+            Task { RouteInbox.shared.url = nil }
+        }
+    }
+
+    private func open(_ url: URL) {
+        guard let route = AppRoute(url: url) else { return }
+        switch route {
+        case .tab(let target):
+            tab = target
+        case .more(let destination):
+            morePath = [destination]
+            tab = .mehr
         }
     }
 }

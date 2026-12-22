@@ -352,5 +352,8 @@ struct SpexardWidgetBundle: WidgetBundle {
         SpexardMeasurementWidget()
         SpexardPlaceWidget()
         RainLiveActivity()
+        if #available(iOS 18.0, *) {
+            RainControl()
+        }
     }
 }
