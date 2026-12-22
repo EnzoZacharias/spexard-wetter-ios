@@ -15,10 +15,8 @@ struct AttentionCard: View {
             return .profil
         case "gwl", "wetterregime", "nao", "ao", "polarwirbel", "ssw":
             return .grosswetterlage
-        case "frost", "bodenfrost", "glaette", "nebel", "strassentemperatur", "reifglaette", "schneelast":
+        case "frost", "bodenfrost", "glaette", "nebel":
             return .warnungen
-        case "laufsprung", "ki_modell", "modellspanne":
-            return .modelle
         case "taupunkt", "spread", "beaufort", "boee", "luftdruck", "drucktendenz":
             return .messwerte
         case "pollenflug", "uv_index", "luftqualitaet", "biowetter":
