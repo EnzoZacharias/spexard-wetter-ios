@@ -165,6 +165,14 @@ struct RoadChartCard: View {
             yEnd: .value("Frost", 0.0)
         )
         .foregroundStyle(Palette.rainStrong.opacity(0.28))
+        // at the bottom: the lines of a frosty night run right below zero
+        .annotation(position: .overlay, alignment: .bottomLeading) {
+            Text("unter 0 °C: Glätte möglich")
+                .font(.caption2)
+                .foregroundStyle(Palette.cold)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+        }
     }
 
     @ChartContentBuilder
@@ -208,9 +216,6 @@ struct RoadChartCard: View {
             RuleMark(y: .value("Null", 0.0))
                 .foregroundStyle(Palette.cold)
                 .lineStyle(StrokeStyle(lineWidth: 1.5))
-                .annotation(position: .bottom, alignment: .leading) {
-                    Text("unter 0 °C: Glätte möglich").font(.caption2).foregroundStyle(Palette.cold)
-                }
             if selected != nil, let hour = shown {
                 RuleMark(x: .value("Auswahl", hour.date))
                     .foregroundStyle(.white.opacity(0.8))
