@@ -184,6 +184,8 @@ jobs:
           shot laeufe-ki -screen laeufe -scrollBottom
           shot skewt -screen skewt -option 850
           shot hodograph -screen skewt -scrollBottom
+          shot dwdberichte -screen dwdberichte
+          shot dwdberichte-nrw -screen dwdberichte -option nrw
           xcrun simctl ui "$DEVICE" appearance dark
           shot home-dark
           shot messkarte-station-dark -screen messkarte -station 0-20000-0-10427
