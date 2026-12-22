@@ -42,6 +42,18 @@ struct HistoryResponse: Decodable {
         let rekorde: GardenRecords?
         /// One sentence on the newest period with a deviation from the normal.
         let satz: String?
+        @Lenient var sensor: SensorState?
+    }
+
+    /// Whether the garden sensor reports at the moment.
+    struct SensorState: Decodable {
+        /// "ok" | "still"
+        let status: String?
+        let letzteMessung: String?
+        let stillSeit: String?
+        let text: String?
+
+        var silent: Bool { status != nil && status != "ok" }
     }
 
     struct Today: Decodable {
@@ -51,6 +63,9 @@ struct HistoryResponse: Decodable {
         let tmaxC: Double?
         let tmaxZeit: String?
         let stunden: Int?
+        /// The sensor was not outside for a while (values far away from the stations around):
+        /// the server keeps the day out of means, records and months.
+        let unplausibel: Bool?
     }
 
     struct GardenPeriod: Decodable, Identifiable {
@@ -77,6 +92,10 @@ struct HistoryResponse: Decodable {
         let kenntage: Kenntage?
         let normal: Normal?
         let abweichungK: Double?
+        /// Days: implausible values, the day does not count.
+        let unplausibel: Bool?
+        /// Longer periods: how many days do not count.
+        let tageUnplausibel: Int?
 
         var id: String { key }
     }
@@ -109,6 +128,8 @@ struct HistoryResponse: Decodable {
         let werte: [String]?
         /// Values it fills in on days the main station has none.
         let ersatzFuer: [String]?
+        /// What it is the main station for, in words ("Niederschlag", "Schneehöhe").
+        let misst: [String]?
     }
 
     struct StationPeriod: Decodable, Identifiable {
@@ -128,6 +149,7 @@ struct HistoryResponse: Decodable {
         let boeMaxDatum: String?
         let windMittelKmh: Double?
         let schneeMaxCm: Double?
+        let neuschneeCm: Double?
         let schneedeckentage: Int?
         let bodenfrosttage: Int?
         let kenntage: Kenntage?
@@ -161,9 +183,25 @@ struct HistoryResponse: Decodable {
         let bis: String?
         let perioden: [StationPeriod]?
         let rekorde: StationRecords?
-        /// Days with a value of the replacement station.
-        let ersatzTage: Int?
+        /// Days with a value of a replacement station.
+        @Lenient var ersatzTage: ReplacedDays?
         let hinweis: String?
+    }
+
+    /// `ersatz_tage`: one number (older servers) or the days per value (`{"fx_kmh": 5}`).
+    struct ReplacedDays: Decodable, Equatable {
+        /// Days of the value replaced most often.
+        let days: Int
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            if let number = try? container.decode(Int.self) {
+                days = number
+            } else {
+                let perValue = try container.decode([String: Int].self)
+                days = perValue.values.max() ?? 0
+            }
+        }
     }
 
     /// Garden minus station (K) on days with both.

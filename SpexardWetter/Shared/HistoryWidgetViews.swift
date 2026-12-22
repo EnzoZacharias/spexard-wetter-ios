@@ -13,6 +13,8 @@ struct HistoryWidgetData {
     let todayLow: Value?
     let todayHigh: Value?
     let todayHours: Int?
+    /// The sensor was not outside for a while today: its values are not shown as the garden's.
+    let todayImplausible: Bool
     let monthLabel: String?
     let monthLow: Value?
     let monthHigh: Value?
@@ -39,10 +41,12 @@ struct HistoryWidgetData {
             return exact == true ? Fmt.time(t) : "\(Fmt.hour(t)) Uhr"
         }
         func day(_ time: String?) -> String? { Fmt.parse(time).map(Fmt.dayMonth) }
-        let today = garden.heute
+        let implausible = garden.heute?.unplausibel == true
+        let today = implausible ? nil : garden.heute
+        todayImplausible = implausible
         todayLow = today?.tminC.map { Value(celsius: $0, when: clock(today?.tminZeit, exact: nil)) }
         todayHigh = today?.tmaxC.map { Value(celsius: $0, when: clock(today?.tmaxZeit, exact: nil)) }
-        todayHours = today?.stunden
+        todayHours = garden.heute?.stunden
         let month = garden.perioden?.last
         monthLabel = month?.label
         monthLow = month?.tminC.map { Value(celsius: $0, when: day(month?.tminZeit)) }
@@ -58,6 +62,8 @@ struct HistoryWidgetData {
         self.offline = offline
         if todayLow == nil, monthLow == nil, recordHigh == nil { return nil }
     }
+
+    static let implausibleText = "Sensor war heute wohl nicht draußen"
 
     /// "November 2026" -> "November".
     var monthName: String? { monthLabel?.split(separator: " ").first.map(String.init) }
@@ -88,8 +94,12 @@ struct HistoryWidgetContent: View {
             Label("Garten heute", systemImage: "clock.arrow.circlepath")
                 .font(.system(size: 11, weight: .semibold))
                 .lineLimit(1)
-            valueLine("arrow.down", d.todayLow, color: Palette.cold, size: 22)
-            valueLine("arrow.up", d.todayHigh, color: Palette.warm, size: 22)
+            if d.todayImplausible {
+                implausibleNote
+            } else {
+                valueLine("arrow.down", d.todayLow, color: Palette.cold, size: 22)
+                valueLine("arrow.up", d.todayHigh, color: Palette.warm, size: 22)
+            }
             Spacer(minLength: 0)
             if let name = d.monthName, let lo = d.monthLow, let hi = d.monthHigh {
                 Text("\(name): \(Fmt.temp(lo.celsius, decimals: 1)) bis \(Fmt.temp(hi.celsius, decimals: 1))")
@@ -118,8 +128,12 @@ struct HistoryWidgetContent: View {
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                valueLine("arrow.down", d.todayLow, color: Palette.cold, size: 28)
-                valueLine("arrow.up", d.todayHigh, color: Palette.warm, size: 28)
+                if d.todayImplausible {
+                    implausibleNote
+                } else {
+                    valueLine("arrow.down", d.todayLow, color: Palette.cold, size: 28)
+                    valueLine("arrow.up", d.todayHigh, color: Palette.warm, size: 28)
+                }
                 Spacer(minLength: 0)
                 if let hours = d.todayHours {
                     RefreshTimeButton(text: "\(hours) Stunden mit Daten · \(Fmt.time(d.stand))", font: .system(size: 9))
@@ -150,8 +164,12 @@ struct HistoryWidgetContent: View {
     private func rectangular(_ d: HistoryWidgetData) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text("Garten heute").font(.system(size: 12, weight: .semibold))
-            Text("↓ \(Fmt.temp(d.todayLow?.celsius, decimals: 1))  ↑ \(Fmt.temp(d.todayHigh?.celsius, decimals: 1))")
+            Text(d.todayImplausible
+                ? "Sensor nicht draußen"
+                : "↓ \(Fmt.temp(d.todayLow?.celsius, decimals: 1))  ↑ \(Fmt.temp(d.todayHigh?.celsius, decimals: 1))")
                 .font(.system(size: 15, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             if let name = d.monthName, let lo = d.monthLow, let hi = d.monthHigh {
                 Text("\(name) \(Fmt.temp(lo.celsius, decimals: 1)) bis \(Fmt.temp(hi.celsius, decimals: 1))")
                     .font(.system(size: 11))
@@ -162,6 +180,12 @@ struct HistoryWidgetContent: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.accessibilityText(d))
+    }
+
+    private var implausibleNote: some View {
+        Text(HistoryWidgetData.implausibleText)
+            .font(.caption.weight(.semibold))
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func valueLine(_ icon: String, _ v: HistoryWidgetData.Value?, color: Color, size: CGFloat) -> some View {
@@ -216,7 +240,9 @@ struct HistoryWidgetContent: View {
     }
 
     static func accessibilityText(_ d: HistoryWidgetData) -> String {
-        var parts = ["Garten heute bisher: tiefster Wert \(Fmt.temp(d.todayLow?.celsius, decimals: 1)), höchster Wert \(Fmt.temp(d.todayHigh?.celsius, decimals: 1))"]
+        var parts = [d.todayImplausible
+            ? "Garten heute: \(HistoryWidgetData.implausibleText), die Werte zählen nicht"
+            : "Garten heute bisher: tiefster Wert \(Fmt.temp(d.todayLow?.celsius, decimals: 1)), höchster Wert \(Fmt.temp(d.todayHigh?.celsius, decimals: 1))"]
         if let name = d.monthName, let lo = d.monthLow, let hi = d.monthHigh {
             parts.append("\(name) \(Fmt.temp(lo.celsius, decimals: 1)) bis \(Fmt.temp(hi.celsius, decimals: 1))")
         }

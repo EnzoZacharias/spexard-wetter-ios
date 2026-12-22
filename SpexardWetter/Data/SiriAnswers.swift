@@ -42,6 +42,8 @@ enum SiriAnswers {
         }
         if let low = today?.todayLow?.celsius, let high = today?.todayHigh?.celsius {
             text += " Heute bisher zwischen \(spoken(low)) und \(spoken(high)) Grad."
+        } else if today?.todayImplausible == true {
+            text += " Tiefst- und Höchstwert von heute zählen nicht, weil der Sensor wohl zeitweise nicht draußen war."
         }
         return text + offlineNote(stand, offline: offline)
     }

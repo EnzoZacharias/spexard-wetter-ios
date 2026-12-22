@@ -86,10 +86,17 @@ struct HistoryContent: View {
                     Fact(label: "Tiefstwert", value: HistoryWords.valueAt(today.tminC, today.tminZeit, exact: nil, unit: .tage))
                     Fact(label: "Höchstwert", value: HistoryWords.valueAt(today.tmaxC, today.tmaxZeit, exact: nil, unit: .tage))
                 }
+                .opacity(today.unplausibel == true ? 0.7 : 1)
+                if today.unplausibel == true {
+                    HistoryNotCounted(text: "Zählt nicht mit: Der Sensor war heute wohl zeitweise nicht draußen. Seine Werte passen nicht zu den Stationen ringsum.")
+                }
                 // only notes on today (a frost forecast for another day does not belong to today's values)
                 GlossaryNotesView(["frost", "bodenfrost"], day: Fmt.parse(today.datum) ?? Date())
             }
             .card()
+        }
+        if let sensor = g.sensor, sensor.silent, let text = sensor.text, !text.isEmpty {
+            HistoryNotCounted(text: text, systemImage: "sensor").card()
         }
         if let satz = g.satz, !satz.isEmpty {
             HStack(alignment: .top, spacing: 4) {
@@ -106,7 +113,8 @@ struct HistoryContent: View {
             VStack(alignment: .leading, spacing: 8) {
                 CardTitle(g.name ?? "Garten", systemImage: "leaf", trailing: g.seit.flatMap { Fmt.parse($0) }.map { "seit \(Fmt.dayMonth($0))" }, info: "tagesmittel")
                 HistoryRangeChart(
-                    bars: periods.compactMap { p in
+                    // days with implausible values stay in the list (marked), not in the chart
+                    bars: periods.filter { $0.unplausibel != true }.compactMap { p in
                         HistoryRangeChart.Bar(id: p.key, von: p.von, low: p.tminC, high: p.tmaxC, mean: p.tmittelC, normal: p.normal, partial: p.vollstaendig == false)
                     },
                     unit: unit
@@ -121,8 +129,9 @@ struct HistoryContent: View {
                             high: HistoryWords.valueAt(p.tmaxC, p.tmaxZeit, exact: p.tmaxGenau, unit: unit),
                             mean: p.tmittelC,
                             deviation: p.abweichungK,
-                            facts: HistoryWords.kenntage(p.kenntage)
+                            facts: gardenFacts(p)
                         )
+                        .opacity(p.unplausibel == true ? 0.7 : 1)
                         Divider().overlay(.white.opacity(0.15))
                     }
                 }
@@ -138,9 +147,19 @@ struct HistoryContent: View {
         }
     }
 
+    private func gardenFacts(_ p: HistoryResponse.GardenPeriod) -> [String] {
+        var out = HistoryWords.kenntage(p.kenntage)
+        if let n = p.tageUnplausibel, n > 0 {
+            out.append(n == 1 ? "1 Tag zählt nicht mit (Sensor nicht draußen)" : "\(n) Tage zählen nicht mit (Sensor nicht draußen)")
+        }
+        return out
+    }
+
     private func gardenBadge(_ p: HistoryResponse.GardenPeriod) -> String? {
+        if p.unplausibel == true { return "zählt nicht mit" }
         if p.heute == true { return "heute bisher" }
         if unit == .tage {
+            if p.stunden == 0 { return "keine Daten" }
             return p.vollstaendig == false ? "lückenhaft (\(p.stunden ?? 0) h)" : nil
         }
         guard let days = p.tage else { return nil }
@@ -200,17 +219,32 @@ struct HistoryContent: View {
     private func otherStations(_ s: HistoryResponse.StationBlock) -> String? {
         let main = mainStation?.id
         let parts = (s.stationen ?? []).filter { $0.id != main }.map { st -> String in
-            let role = (st.werte?.contains("fx_kmh") == true) ? "Wind" : "Ersatz an fehlenden Tagen"
-            return "\(st.name ?? st.id) (\(role))"
+            "\(st.name ?? st.id) (\(HistoryWords.stationRole(st)))"
         }
         guard !parts.isEmpty else { return nil }
         var text = "Außerdem: " + parts.joined(separator: ", ")
-        if let n = s.ersatzTage, n > 0 { text += " · \(n) Tage mit Ersatzwerten" }
+        if let n = s.ersatzTage?.days, n > 0 { text += " · an bis zu \(n) Tagen Ersatzwerte" }
         return text
     }
 }
 
 // MARK: - pieces
+
+/// Why values of the garden sensor are not counted, or that the sensor is silent.
+struct HistoryNotCounted: View {
+    let text: String
+    var systemImage = "exclamationmark.triangle"
+
+    var body: some View {
+        Label {
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: systemImage).foregroundStyle(Palette.sun)
+        }
+        .font(.footnote)
+        .accessibilityElement(children: .combine)
+    }
+}
 
 /// The DWD climatological days, each opening its glossary text.
 struct KenntageChips: View {
@@ -715,6 +749,7 @@ enum HistoryWords {
         }
         if let gust = p.boeMaxKmh { out.append("Böe " + Fmt.wind(gust)) }
         if let snow = p.schneeMaxCm, snow > 0 { out.append("Schnee \(Fmt.value(snow, 0, "cm"))") }
+        if let fresh = p.neuschneeCm, fresh > 0 { out.append("Neuschnee \(Fmt.value(fresh, 0, "cm"))") }
         if let n = p.bodenfrosttage, n > 0 { out.append(unit == .tage ? "Bodenfrost" : "\(n) Tage Bodenfrost") }
         return out + kenntage(p.kenntage)
     }
@@ -726,9 +761,21 @@ enum HistoryWords {
         if let h = s.hoeheM { where_.append("\(Fmt.number(h, decimals: 0)) m") }
         if let km = s.entfernungKm { where_.append("\(Fmt.number(km, decimals: 0)) km \(s.richtung ?? "")".trimmingCharacters(in: .whitespaces)) }
         if !where_.isEmpty { head += " (\(where_.joined(separator: ", ")))" }
-        let names: [String: String] = ["tmax": "Temperatur", "rr_mm": "Niederschlag", "snow_cm": "Schnee", "tg5": "Erdboden", "fx_kmh": "Wind"]
-        let values = (s.werte ?? []).compactMap { names[$0] }
+        let values = measures(s)
         return values.isEmpty ? head : "\(head): \(values.joined(separator: ", "))"
+    }
+
+    /// What the station is the main source of: the server's words, else from the value names.
+    static func measures(_ s: HistoryResponse.Station) -> [String] {
+        if let words = s.misst { return words }
+        let names: [String: String] = ["tmax": "Temperatur", "rr_mm": "Niederschlag", "snow_cm": "Schnee", "tg5": "Erdboden", "fx_kmh": "Wind"]
+        return (s.werte ?? []).compactMap { names[$0] }
+    }
+
+    /// "Niederschlag, Schneehöhe" or "Ersatz an fehlenden Tagen".
+    static func stationRole(_ s: HistoryResponse.Station) -> String {
+        let values = measures(s)
+        return values.isEmpty ? "Ersatz an fehlenden Tagen" : values.joined(separator: ", ")
     }
 
     /// Axis labels in the middle of every n-th period (n from `axisStride`), the newest one always.
