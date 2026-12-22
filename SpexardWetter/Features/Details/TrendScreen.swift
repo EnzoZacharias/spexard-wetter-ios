@@ -132,9 +132,11 @@ struct TrendContent: View {
                 }
             }
             .chartYScale(domain: lo...hi)
+            // room for the first and the last weekday
+            .chartXScale(range: .plotDimension(padding: 12))
             .chartXAxis {
                 AxisMarks(values: pts.map(\.date)) { value in
-                    AxisValueLabel {
+                    AxisValueLabel(anchor: .top) {
                         if let d = value.as(Date.self) {
                             Text(Fmt.weekdayShort(d)).foregroundStyle(.white.opacity(0.75))
                         }
