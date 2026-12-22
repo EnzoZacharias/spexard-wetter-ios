@@ -139,6 +139,10 @@ jobs:
           shot sensor-monate -screen historie -option monate -scenario sensor
           shot meteogramm -screen meteogramm
           shot meteogramm-ecmwf -screen meteogramm -option ecmwf
+          # a chosen time, as under the finger
+          shot finger-meteogramm -screen meteogramm -finger 2026-11-05T14:00+01:00
+          shot finger-ensembles -screen ensembles -finger 2026-11-07T13:00+01:00
+          shot finger-historie -screen historie -finger 2026-11-02T12:00+01:00
           shot modelle -screen modelle
           shot ensembles -screen ensembles
           shot ensembles-tage -screen ensembles -option tage

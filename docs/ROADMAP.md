@@ -175,7 +175,8 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
   - [x] Fehlertexte sagen, warum ein gespeicherter Stand da steht (offline, Server ausgelastet, Serverfehler, nicht lesbar);
         nach einem Wechsel der Auswahl bleibt nie der Wert der alten Auswahl stehen; offene Seiten laden bei Rückkehr neu
   - [x] Tageslook mit genügend Kontrast, Schrift auf Farbplaketten (Luft, Pollen, UV) dunkel oder weiß je nach Farbe
-  - [x] Diagramme: Werte unter dem Finger mit Ablesezeile und leichtem Tick, gemeinsame Zeit für alle Diagramme einer Seite
+  - [x] Diagramme: Werte unter dem Finger mit Ablesezeile und leichtem Tick, gemeinsame Zeit für alle Diagramme einer Seite,
+        auch in Ensemblefahne, Trend, Historie, Polarwirbel und Bericht
   - [x] Startseite: Tage aus den Leitwerten des Servers (`tage`), 7 Tage und „Alle 16 Tage“, Regenkarte einzeilig bei
         Trockenheit, 48 Stunden mit durchgehender Temperaturlinie, „Kurze Startseite“ in den Einstellungen,
         Tag als Bild teilen
@@ -184,7 +185,7 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
   - [x] Widgets rücken zwischen zwei Abrufen stündlich weiter; neues Widget „Wetterbericht“ (mittel, groß, Sperrbildschirm)
   - [x] Siri liest den Wetterbericht vor und beantwortet „morgen“; Lautsprecher-Knopf im Bericht liest den ganzen Text vor
   - [x] Vertikalschnitt mit unterscheidbaren Linien, Großwetterlage ohne Kürzel zeigt die Zeile des DWD, Lexikon mit 70 Einträgen
-  - [x] CI: Startargumente `-time <ISO>` und `-einfach`, Szenarien `sensor` und `uebergang`, Bilder mit großer Schrift
+  - [x] CI: Startargumente `-time <ISO>`, `-finger <ISO>`, `-einfach`, `-tagBild`, `-einstellungen`, Szenarien `sensor` und `uebergang`, Bilder mit großer Schrift
 
 ## Als Nächstes
 

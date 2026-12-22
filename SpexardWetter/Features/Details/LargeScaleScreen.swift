@@ -244,6 +244,15 @@ struct VortexCard: View {
                     }
                 }
             }
+            .chartFinger(gfs.points.count >= ens.points.count ? gfs.points.map(\.date) : ens.points.map(\.date)) { date in
+                let values = [gfs, ens].compactMap { s -> String? in
+                    // the two forecasts have different times: the closest value within half a day
+                    let near = s.points.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) }
+                    guard let near, abs(near.date.timeIntervalSince(date)) <= 12 * 3600 else { return nil }
+                    return "\(s.id) \(Fmt.number(near.value, decimals: 0)) m/s"
+                }
+                return "\(Fmt.weekdayShort(date)) \(Fmt.dayMonth(date)): " + values.joined(separator: ", ")
+            }
             .frame(height: 140)
             .accessibilityLabel("Zonalwind in 10 hPa, Vorhersage")
             HStack(spacing: 12) {

@@ -151,10 +151,25 @@ struct TrendContent: View {
                     }
                 }
             }
+            .chartFinger(pts.map(\.date)) { date in Self.dayText(pts.first { $0.date == date }) }
             .frame(height: 200)
             .accessibilityLabel("Höchstwerte Tag 8 bis 16")
         }
         .card()
+    }
+
+    /// "Do 12.11.: ECMWF 9° (6 bis 12°), GEFS 10°, normal 8°".
+    private static func dayText(_ p: DayPoint?) -> String {
+        guard let p else { return "" }
+        var parts: [String] = []
+        if let v = p.p50 {
+            var text = "ECMWF \(Fmt.temp(v))"
+            if let a = p.p10, let b = p.p90 { text += " (\(Fmt.temp(a)) bis \(Fmt.temp(b)))" }
+            parts.append(text)
+        }
+        if let v = p.gefs { parts.append("GEFS \(Fmt.temp(v))") }
+        if let v = p.normal { parts.append("normal \(Fmt.temp(v))") }
+        return "\(Fmt.weekdayShort(p.date)) \(Fmt.dayMonth(p.date)): " + parts.joined(separator: ", ")
     }
 
     private func legend(_ color: Color, _ text: String) -> some View {

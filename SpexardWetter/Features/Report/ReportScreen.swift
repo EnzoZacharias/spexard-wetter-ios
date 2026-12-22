@@ -469,6 +469,9 @@ struct ReportSparkline: View {
                     }
                 }
             }
+            .chartFinger(pts.map(\.date)) { date in
+                "\(Fmt.weekdayShort(date)) \(Fmt.time(date)): \(Fmt.temp(pts.first { $0.date == date }?.temp, decimals: 1))"
+            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Temperaturverlauf")
             .accessibilityValue("von \(Fmt.temp(lo)) bis \(Fmt.temp(hi))")

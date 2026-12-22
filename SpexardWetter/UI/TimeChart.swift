@@ -107,7 +107,8 @@ enum ChartTime {
 /// their values for the same hour.
 @Observable
 final class ChartCursor {
-    var date: Date?
+    /// `-finger <ISO time>` (screenshots with the example answers) starts with a chosen time.
+    var date: Date? = APIClient.isMock ? Fmt.parse(LaunchArgs.value("-finger")) : nil
 
     /// Moves to the point closest to the finger, with a light tick for every new one.
     func move(to finger: Date?, points: [Date]) {
@@ -227,6 +228,55 @@ struct ChartLegendItem: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)
+    }
+}
+
+/// Finger on a chart with marks of its own: a line at the closest point and its values in a small
+/// plate at the top.
+struct ChartFinger: ViewModifier {
+    let points: [Date]
+    let text: (Date) -> String
+    @State private var cursor = ChartCursor()
+
+    func body(content: Content) -> some View {
+        content
+            .chartXSelection(value: Binding<Date?>(
+                get: { cursor.date },
+                set: { finger in cursor.move(to: finger, points: points) }
+            ))
+            .chartOverlay { proxy in
+                ChartCursorLine(cursor: cursor, proxy: proxy)
+            }
+            .overlay(alignment: .top) {
+                ChartPlate(cursor: cursor, text: text)
+            }
+    }
+}
+
+struct ChartPlate: View {
+    let cursor: ChartCursor
+    let text: (Date) -> String
+
+    var body: some View {
+        if let date = cursor.date {
+            Text(text(date))
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(red: 0.03, green: 0.06, blue: 0.14).opacity(0.88)))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+extension View {
+    /// `points` are the times that can be chosen, `text` says the values of one of them.
+    func chartFinger(_ points: [Date], text: @escaping (Date) -> String) -> some View {
+        modifier(ChartFinger(points: points, text: text))
     }
 }
 

@@ -160,6 +160,12 @@ struct PlumeCard: View {
                         }
                     }
                 }
+                .chartFinger(median.points.map(\.date)) { date in
+                    let middle = median.points.first { $0.date == date }?.value
+                    var text = "\(Fmt.weekdayShort(date)) \(Fmt.time(date)): Median \(Fmt.temp(middle, decimals: 1))"
+                    if let b = band.first(where: { $0.0 == date }) { text += ", 80 % der Läufe \(Fmt.temp(b.1)) bis \(Fmt.temp(b.2))" }
+                    return text
+                }
                 .frame(height: 260)
                 .accessibilityLabel("Temperaturfahne des Ensembles")
                 .accessibilityValue("Median von \(Fmt.temp(median.points.map(\.value).min())) bis \(Fmt.temp(median.points.map(\.value).max()))")

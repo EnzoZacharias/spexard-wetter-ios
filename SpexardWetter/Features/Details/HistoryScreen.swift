@@ -449,6 +449,12 @@ struct HistoryRangeChart: View {
                     }
                 }
             }
+            .chartFinger(bars.map { HistoryWords.middle($0.date, unit: unit) }) { date in
+                guard let b = bars.first(where: { HistoryWords.middle($0.date, unit: unit) == date }) else { return "" }
+                var text = "\(HistoryWords.periodName(b.start, unit: unit)): \(Fmt.temp(b.low, decimals: 1)) bis \(Fmt.temp(b.high, decimals: 1))"
+                if let nl = b.normalLow, let nh = b.normalHigh { text += ", normal \(Fmt.temp(nl)) bis \(Fmt.temp(nh))" }
+                return text
+            }
             .frame(height: 170)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Tiefst- und Höchstwerte je \(unit.label.dropLast())")
@@ -549,6 +555,12 @@ struct HistoryRainChart: View {
                         }
                     }
                 }
+            }
+            .chartFinger(list.map { HistoryWords.middle($0.date, unit: unit) }) { date in
+                guard let item = list.first(where: { HistoryWords.middle($0.date, unit: unit) == date }) else { return "" }
+                var text = "\(HistoryWords.periodName(item.start, unit: unit)): \(Fmt.precip(item.mm))"
+                if let normal = item.normal { text += ", normal \(Fmt.precip(normal))" }
+                return text
             }
             .frame(height: 90)
             .accessibilityElement(children: .ignore)
@@ -681,6 +693,30 @@ enum HistoryWords {
         let cal = Fmt.calendar
         return cal.component(.year, from: d) == cal.component(.year, from: Date()) ? Fmt.dayMonth(d) : fullDate.string(from: d)
     }
+
+    /// Where the bar of a period stands in the chart.
+    static func middle(_ d: Date, unit: HistoryUnit) -> Date {
+        guard let span = Fmt.calendar.dateInterval(of: unit.calendarComponent, for: d) else { return d }
+        return span.start.addingTimeInterval(span.duration / 2)
+    }
+
+    /// "Mo 2.11.", "Woche ab 2.11.", "November 2026", "2026".
+    static func periodName(_ start: Date, unit: HistoryUnit) -> String {
+        switch unit {
+        case .tage: return "\(Fmt.weekdayShort(start)) \(date(start))"
+        case .wochen: return "Woche ab \(date(start))"
+        case .monate: return monthName.string(from: start)
+        case .jahre: return String(Fmt.calendar.component(.year, from: start))
+        }
+    }
+
+    private static let monthName: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Fmt.locale
+        f.timeZone = Fmt.zone
+        f.dateFormat = "LLLL yyyy"
+        return f
+    }()
 
     /// "+2,7" / "−1,2" (real minus sign).
     static func signed(_ v: Double) -> String {
