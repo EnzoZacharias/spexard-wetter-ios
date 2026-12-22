@@ -66,6 +66,7 @@ struct RootView: View {
         .onChange(of: tab) { _, _ in Haptics.selection() }
         // glossary texts (once) and the notes on conspicuous values for every screen
         .task {
+            Task.detached(priority: .background) { ResponseCache.removeOld() }
             await Glossary.shared.refresh()
             await GlossaryNotes.shared.refresh()
         }
