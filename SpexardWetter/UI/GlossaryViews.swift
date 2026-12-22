@@ -83,7 +83,7 @@ struct GlossaryEntryView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
             }
-            Text(entry.kurz)
+            Text(Fmt.keepUnits(entry.kurz))
                 .font(.body.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
             section("Was ist das?", entry.erklaerung, icon: "book")
@@ -92,7 +92,7 @@ struct GlossaryEntryView: View {
             if let example = entry.beispiel, !example.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Label("Beispiel", systemImage: "quote.bubble").font(.footnote.weight(.semibold)).opacity(0.8)
-                    Text("„\(example)“")
+                    Text("„\(Fmt.keepUnits(example))“")
                         .font(.callout.italic())
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -110,7 +110,7 @@ struct GlossaryEntryView: View {
         if let text, !text.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 Label(title, systemImage: icon).font(.footnote.weight(.semibold)).opacity(0.8)
-                Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
+                Text(Fmt.keepUnits(text)).font(.callout).fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
         }

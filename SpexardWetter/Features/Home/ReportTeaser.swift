@@ -10,13 +10,13 @@ struct ReportTeaser: View {
             VStack(alignment: .leading, spacing: 8) {
                 CardTitle("Wetterbericht", systemImage: "newspaper", trailing: report.stand.map { shortStand($0) })
                 if let headline = report.schlagzeile {
-                    Text(headline)
+                    Text(Fmt.keepUnits(headline))
                         .font(.system(.title3, design: .serif).weight(.semibold))
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let first = report.kurzfassung?.first {
-                    Text(first)
+                    Text(Fmt.keepUnits(first))
                         .font(.system(.callout, design: .serif))
                         .multilineTextAlignment(.leading)
                         .opacity(0.9)

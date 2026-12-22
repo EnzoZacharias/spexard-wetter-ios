@@ -199,7 +199,7 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
       das mitgelieferte Lexikon hat die neuen Einträge
 - [ ] Stationsnamen des DWD stehen so da, wie der DWD sie schreibt („Guetersloh/Ems“, „Lippspringe, Bad“, „Delbrueck“);
       schöner wäre eine Anzeigeform vom Server (an über 30 Stellen der App benutzt, daher nicht in der App umgeschrieben)
-- [ ] Lexikon: „J/kg“ bricht am Schrägstrich um („2500 J/“ – „kg“); zwei (i)-Knöpfe nebeneinander bei Ensembles und
+- [ ] Lexikon: zwei (i)-Knöpfe nebeneinander bei Ensembles und
       Modellgüte (gewollt: zwei Begriffe), evtl. als ein Knopf mit Auswahl
 - [ ] Auf dem Gerät prüfen, was der Simulator nicht zeigt: Tick und Ablesezeile unter dem Finger, Rasten der Stundenleiste,
       „Tag als Bild teilen“, Widget „Wetterbericht“, Siri „morgen“ und „Wetterbericht“

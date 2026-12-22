@@ -142,13 +142,13 @@ struct ReportBody: View {
                 .textCase(.uppercase)
                 .opacity(0.8)
             if let headline = report.schlagzeile {
-                Text(headline)
+                Text(Fmt.keepUnits(headline))
                     .font(.system(.title2, design: .serif).weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
             }
             ForEach(Array((report.kurzfassung ?? []).enumerated()), id: \.offset) { _, line in
-                Text(line)
+                Text(Fmt.keepUnits(line))
                     .font(.system(.body, design: .serif))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -224,7 +224,7 @@ struct ReportSectionCard: View {
             }
 
             ForEach(Array((section.absaetze ?? []).enumerated()), id: \.offset) { _, paragraph in
-                Text(paragraph)
+                Text(Fmt.keepUnits(paragraph))
                     .font(.system(.body, design: .serif))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -234,7 +234,7 @@ struct ReportSectionCard: View {
                     ForEach(questions, id: \.self) { q in
                         VStack(alignment: .leading, spacing: 3) {
                             Text(q.frage).font(.callout.weight(.semibold))
-                            Text(q.antwort).font(.callout).fixedSize(horizontal: false, vertical: true)
+                            Text(Fmt.keepUnits(q.antwort)).font(.callout).fixedSize(horizontal: false, vertical: true)
                             if let basis = q.grundlage {
                                 Text("Grundlage: \(basis)").font(.caption).opacity(0.7)
                             }
@@ -305,7 +305,7 @@ struct ReportSectionCard: View {
                 DisclosureGroup(isExpanded: $expert) {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(Array(facts.enumerated()), id: \.offset) { _, line in
-                            Text(line).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                            Text(Fmt.keepUnits(line)).font(.footnote).fixedSize(horizontal: false, vertical: true)
                         }
                         if let spark = section.verlauf {
                             HourTable(spark: spark)

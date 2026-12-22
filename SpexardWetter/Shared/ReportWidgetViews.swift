@@ -22,8 +22,8 @@ struct ReportWidgetData {
     init?(_ report: ReportResponse, offline: Bool) {
         let sentences = report.kurzfassung ?? []
         guard let headline = report.schlagzeile ?? sentences.first else { return nil }
-        self.headline = headline
-        self.sentences = sentences
+        self.headline = Fmt.keepUnits(headline)
+        self.sentences = sentences.map(Fmt.keepUnits)
         written = report.stand?.split(separator: ",").last.map { $0.trimmingCharacters(in: .whitespaces) }
         self.offline = offline
     }
