@@ -69,6 +69,7 @@ struct RootView: View {
             await Glossary.shared.refresh()
             await GlossaryNotes.shared.refresh()
             await SeasonStore.shared.refresh()
+            await SpotlightIndex.update()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await GlossaryNotes.shared.refresh() } }
@@ -76,11 +77,7 @@ struct RootView: View {
             if phase == .active { Task { await RainActivityCenter.refresh() } }
         }
         .onOpenURL { open($0) }
-        .onReceive(RouteInbox.shared.$url) { url in
-            guard let url else { return }
-            open(url)
-            Task { RouteInbox.shared.url = nil }
-        }
+        .modifier(OutsideRoutes(open: { open($0) }))
     }
 
     private func open(_ url: URL) {
