@@ -19,6 +19,8 @@ struct AttentionCard: View {
             return .warnungen
         case "taupunkt", "spread", "beaufort", "boee", "luftdruck", "drucktendenz":
             return .messwerte
+        case "radolan":
+            return .regenmenge
         case "pollenflug", "uv_index", "luftqualitaet", "biowetter":
             return .umwelt
         default:

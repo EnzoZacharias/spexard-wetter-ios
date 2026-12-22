@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Detail screens of the "Mehr" tab (in list order).
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
+    case regenmenge
     case karten
     case warnungen
     case umwelt
@@ -23,7 +24,8 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
 
     private var info: (title: String, subtitle: String, icon: String, web: String?) {
         switch self {
-        case .karten: return ("Karten", "ICON-D2 für NRW: Regen, Schnee, Böen, CAPE …", "map.fill", "/karten")
+        case .regenmenge: return ("Regenmenge", "Gefallen in 1 Stunde bis 30 Tagen, mit dem üblichen Wert", "drop.fill", "/regenmenge")
+        case .karten: return ("Modellkarten", "ICON-D2 für NRW: Regen, Schnee, Böen, CAPE …", "map.fill", "/karten")
         case .warnungen: return ("Warnungen & Gefahren", "Amtliche Warnungen des DWD", "exclamationmark.triangle.fill", "/gefahren")
         case .umwelt: return ("Umwelt & Himmel", "Pollen, UV, Luftqualität, Sonne und Mond", "aqi.medium", "/umwelt")
         case .messwerte: return ("Messwerte", "Stationen der Umgebung, 24 bis 72 Stunden", "chart.xyaxis.line", "/messwerte")
@@ -50,7 +52,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
 
     /// The list of the "Mehr" tab in topics.
     static let groups: [MoreGroup] = [
-        MoreGroup(title: "Karten", items: [.karten]),
+        MoreGroup(title: "Karten", items: [.regenmenge, .karten]),
         MoreGroup(title: "Jetzt und heute", items: [.warnungen, .umwelt, .messwerte]),
         MoreGroup(title: "Rückblick", items: [.historie]),
         MoreGroup(title: "Vorhersage", items: [.meteogramm, .modelle, .ensembles, .trend]),
@@ -62,6 +64,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
     @MainActor @ViewBuilder
     func screen(home: HomeModel) -> some View {
         switch self {
+        case .regenmenge: RainSumsScreen()
         case .karten: MapsScreen()
         case .warnungen: WarningsScreen(home: home)
         case .umwelt: EnvironmentScreen()

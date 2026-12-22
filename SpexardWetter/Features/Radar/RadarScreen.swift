@@ -124,13 +124,16 @@ struct RadarScreen: View {
                 }
             }
             Spacer(minLength: 0)
-            Button {
-                openRoute(.more(.karten))
+            Menu {
+                MapSwitchItems(current: .radar) { openRoute($0) }
             } label: {
-                Image(systemName: "square.stack.3d.up")
-                    .frame(width: 32, height: 32)
+                Label("Karten", systemImage: "square.stack.3d.up")
+                    .font(.footnote.weight(.semibold))
+                    .padding(.horizontal, 10)
+                    .frame(height: 32)
+                    .background(Capsule().fill(.white.opacity(0.2)))
             }
-            .accessibilityLabel("Modellkarten ICON-D2")
+            .accessibilityLabel("Andere Karten: Regenmenge, Satellit, Messwerte, Modellkarten")
             Button {
                 showPoint = true
             } label: {
