@@ -38,7 +38,7 @@ struct DayDetailSheet: View {
             }
             .sharedChartCursor()
             .screenBackground()
-            .navigationTitle(title)
+            .navigationTitle(shortTitle)
             .navigationBarTitleDisplayMode(.inline)
             .task { picture = renderPicture() }
             .toolbar {
@@ -71,6 +71,12 @@ struct DayDetailSheet: View {
         return Fmt.longDate(d)
     }
 
+    /// "Do, 5. November": fits between the two buttons.
+    private var shortTitle: String {
+        guard let d = Fmt.parse(dayId), let date = title.split(separator: ",").last else { return title }
+        return "\(Fmt.weekdayShort(d)),\(date)"
+    }
+
     private func header(_ item: DayItem) -> some View {
         HStack(spacing: 14) {
             Image(systemName: item.symbol)
@@ -78,7 +84,11 @@ struct DayDetailSheet: View {
                 .font(.system(size: 44))
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.label).font(.title2.weight(.semibold))
-                Text("Max \(Fmt.temp(item.tmax)) · Min \(Fmt.temp(item.tmin))").font(.headline)
+                Text("Max \(Fmt.temp(item.tmax)) · Min \(Fmt.temp(item.tmin))")
+                    .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .layoutPriority(1)
                 if let text = item.lead?.wetter {
                     Text(text.prefix(1).uppercased() + text.dropFirst()).font(.subheadline)
                 } else if let p = item.rainProb {
