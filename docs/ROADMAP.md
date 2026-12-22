@@ -170,7 +170,30 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
       rechteckig und einzeilig; Wert der DWD-Station (Böen: stärkste der letzten Stunde), Station, Uhrzeit, Modellwert
       ICON-D2 daneben, Zusatz (Taupunkt: Spread, Wind/Böen: Richtung und Beaufort); Vorschau `-screen widgets -option messwert`
 
+### Nacht 22./23.12.
+
+- [x] Alle Karten hängen zusammen: Knopf „Karten“ im Radar-Tab und Tipp auf den Titel jeder Kartenseite öffnen die anderen
+      (Regenradar, Regenmenge, Satellit, Messwertkarte, Modellkarten, Wetterkarte Europa)
+- [x] Mehr → Regenmenge (`/api/v1/regenmenge`, `/regenmenge/bild`, `/regenmenge/ort`): gefallener Regen in 1 h, 24 h, 7 und
+      30 Tagen auf der NRW-Karte, Summen an der getippten Stelle, üblicher Wert 1991 bis 2020 mit Anteil, Radar neben dem
+      Regenmesser (`-screen regenmenge -option 30d -mapPoint 51.30,7.00`)
+- [x] Mehr → Satellit (`/api/v1/satellit`): Meteosat-Bild mit Film der letzten Stunden, nachts das Nebelbild mit Farben
+      (`-screen satellit -option nebel -scenario nacht`)
+- [x] Mehr → Messwertkarte (`/api/v1/messkarte`): rund 290 DWD-Stationen, neun Größen, Ranglisten, Blatt je Station mit
+      allen Werten, Liste aller Stationen mit Suche (`-screen messkarte -option wind`, `-station <id>`)
+- [x] Mehr → Wetterkarte Europa (`/api/v1/druckkarte`): Isobaren, Hochs und Tiefs, Höhe der 500-hPa-Fläche und Weg der Luft
+      für fünf Tage, mit zwei Fingern größer (`-screen wetterkarte -mapFrame 2 -mapZoom 2`)
+- [x] Mehr → Straße & Winter (`/api/v1/strasse`, `/api/v1/winter`): Fahrbahntemperatur und Zustand je Station für 48 Stunden,
+      Schneehöhe, weiße Weihnacht; auf der Startseite eine Zeile bei Glätte oder Frost auf der Straße und vom 1. bis 26.12.
+      die Weihnachtskarte, bei den Warnungen der Satz zur Straße (`-scenario glaette`)
+- [x] Mehr → Lauf für Lauf (`/api/v1/modelle/laeufe`, `/api/v1/modelle/ki`): die letzten fünf Läufe von ECMWF, GFS und ICON je
+      Tag, größter Sprung umrandet; darunter das KI-Modell AIFS neben ECMWF
+- [x] Beispieldaten dazu aus den Fixtures der Webseite: `python scripts/make_page_mocks.py <wetter-mcp>`
+
 ## Als Nächstes
+
+- [ ] Neue Karten und Straße & Winter auf dem Gerät prüfen (Tippen auf Stationen, Zoomen der Wetterkarte, Film des
+      Satelliten im Mobilfunk: je Bild etwa 75 KB)
 
 - [ ] Widget „Historie Garten“ (klein, mittel, Sperrbildschirm; `/api/v1/historie?zeitraum=monate`, alle 30 Minuten)
       auf dem Gerät prüfen

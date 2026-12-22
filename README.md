@@ -20,7 +20,12 @@ Die App zeigt nur, was der Server liefert (keine eigene Meteorologie, nur Darste
   Luftqualität der UBA-Station mit Schadstoffen und 24 Stunden, Pollenflug (DWD, Ostwestfalen), UV-Index (DWD) und
   Biowetter für Wetterfühlige (DWD, je Tageshälfte);
   auf der Startseite als Karte, sobald der Server den Endpunkt hat
-- **Mehr**: Karten (eigene ICON-D2-Karten für NRW), Warnungen & Gefahren, Umwelt & Himmel, Messwerte, Historie (Gartensensor
+- **Karten** (Knopf im Radar-Tab, unter Mehr und über den Titel jeder Karte): Regenmenge (gefallen in 1 Stunde bis
+  30 Tagen), Satellit (Wolken, nachts Nebel), Messwertkarte (rund 290 DWD-Stationen), Modellkarten (ICON-D2 für NRW) und
+  Wetterkarte Europa (Isobaren, Hochs und Tiefs)
+- **Straße & Winter**: Fahrbahntemperatur und Glätte, Schneehöhe, weiße Weihnacht; bei Glätte auch auf der Startseite
+- **Lauf für Lauf**: Ändern die Modelle ihre Vorhersage von Lauf zu Lauf? Dazu das KI-Modell AIFS des ECMWF
+- **Mehr**: alle Karten, Straße & Winter, Warnungen & Gefahren, Umwelt & Himmel, Messwerte, Historie (Gartensensor
   und DWD-Stationen je Tag, Woche, Monat, Jahr), Meteogramm, Modellvergleich, Ensembles, Trend,
   Großwetterlage, Profil (Radiosonde und Höhenschnitt), Modellgüte, Lexikon, Server-Status
 - **Lernen**: (i) an den Profi-Werten öffnet die Erklärung des Servers; ist ein Wert gerade auffällig,
@@ -79,5 +84,8 @@ Screenshots in CI: `-tab radar|bericht|mehr`, `-screen <seite>` (z. B. `messwert
 `-place` (der Beispielort als gewählter Ort), `-placeSearch "Bad Salzuflen"` (Ortsliste mit Treffern),
 `-screen siri` (Siri-Sätze mit den Antworten aus den Beispieldaten), `-screen umwelt` (`-scrollBottom`, `-option pollen`;
 `-scenario belastung` = ausgedachte Pollen-, UV- und Luftwerte aus `scripts/make_environment_scenario.py`), `-scrollDays`, `-showDay 2026-11-05`, `-radarFrame N`,
-`-radarPoint`, `-scrollBottom`, `-mapFrame N` (Karten). Die Karten-Beispieldaten kommen aus einem echten
+`-radarPoint`, `-scrollBottom`, `-mapFrame N` (Karten, Wetterkarte), `-mapZoom 2` (Wetterkarte), `-mapPoint 51.30,7.00`
+(getippte Stelle der Regenmenge), `-station <id>` (Messwertkarte), `-scenario nacht` (Nebelbild), `-scenario glaette`
+(ausgedachte Glätte, dazu die Weihnachtskarte), `-scrollWinter`. Die Beispieldaten dieser Seiten kommen aus
+`python scripts/make_page_mocks.py <wetter-mcp>`; die Satellitenbilder darin sind von EUMETSAT (Meteosat). Die Karten-Beispieldaten kommen aus einem echten
 Lauf, den der Server-Code verarbeitet hat: `python scripts/make_map_mocks.py <karten.json> <Laufordner>`.
