@@ -96,9 +96,12 @@ struct PressureChartView: View {
                 .contentShape(Rectangle())
                 .gesture(dragGesture(geo.size), including: zoom > 1 ? .all : .subviews)
                 .simultaneousGesture(pinchGesture(geo.size))
+                .overlay(alignment: .topTrailing) { zoomButton(geo.size) }
+                .onAppear {
+                    if zoom > 1, pan == .zero { pan = homePan(zoom: zoom, size: geo.size) }
+                }
         }
         .aspectRatio(ratio, contentMode: .fit)
-        .overlay(alignment: .topTrailing) { zoomButton }
         .overlay {
             if drawing == nil { ProgressView().tint(.white) }
         }
@@ -111,6 +114,14 @@ struct PressureChartView: View {
         let x = size.width * (zoom - 1) / 2
         let y = size.height * (zoom - 1) / 2
         return CGSize(width: min(max(value.width, -x), x), height: min(max(value.height, -y), y))
+    }
+
+    /// The move that brings the home place as near to the middle as the edges allow.
+    private func homePan(zoom: CGFloat, size: CGSize) -> CGSize {
+        guard let home = data.map.standort, home.count == 2, data.map.width > 0, data.map.height > 0 else { return .zero }
+        let x = size.width * (0.5 - CGFloat(home[0] / data.map.width)) * zoom
+        let y = size.height * (0.5 - CGFloat(home[1] / data.map.height)) * zoom
+        return limited(CGSize(width: x, height: y), zoom: zoom, size: size)
     }
 
     private func dragGesture(_ size: CGSize) -> some Gesture {
@@ -131,11 +142,12 @@ struct PressureChartView: View {
             }
     }
 
-    private var zoomButton: some View {
+    private func zoomButton(_ size: CGSize) -> some View {
         Button {
+            let next: CGFloat = zoom > 1 ? 1 : 2.2
             withAnimation(.snappy) {
-                zoom = zoom > 1 ? 1 : 2.2
-                pan = .zero
+                zoom = next
+                pan = homePan(zoom: next, size: size)
             }
             Haptics.selection()
         } label: {
