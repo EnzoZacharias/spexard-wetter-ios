@@ -216,9 +216,52 @@ struct HoursResponse: Decodable {
         @Lenient var sunH: Double?
     }
 
+    /// The leading values of a day, decided once on the server (`tage`): every page of the website,
+    /// the app, the widgets and Siri show the same rain chance, amount, gust and temperatures.
+    struct LeadDay: Decodable {
+        /// What the nearest station measured today since midnight.
+        struct Measured: Decodable {
+            let minC: Double?
+            let maxC: Double?
+            let station: String?
+            let bis: String?
+        }
+
+        let datum: String
+        let tag: Int?
+        /// Today only: rain, gusts and sky count from this time on.
+        let ab: String?
+        /// WMO weather code.
+        @Lenient var symbol: Int?
+        let wetter: String?
+        @Lenient var tminC: Double?
+        @Lenient var tmaxC: Double?
+        /// Spread of the models and of 8 in 10 ensemble runs: [lowest, highest].
+        let spanneC: [Double?]?
+        /// Share of the runs with at least 1 mm.
+        @Lenient var regenPct: Double?
+        let regenQuelle: String?
+        /// The other ensemble, for the opened day.
+        @Lenient var regenVergleichPct: Double?
+        let regenVergleichQuelle: String?
+        @Lenient var regenMm: Double?
+        @Lenient var boeenKmh: Double?
+        @Lenient var boeenMaxKmh: Double?
+        let boeenMaxModell: String?
+        @Lenient var sonneH: Double?
+        let konfidenz: String?
+        /// Only a tendency from this day on.
+        let tendenz: Bool?
+        /// The only model that reaches this day.
+        let nurModell: String?
+        @Lenient var gemessen: Measured?
+    }
+
     let hours: Hours
     let sun: [Sun]?
     let days: [Day]?
+    /// Missing on servers before 2.0.0.dev10.
+    let tage: [LeadDay]?
     let mosmixStation: String?
 }
 

@@ -21,19 +21,33 @@ struct HomeView: View {
                             WarningBanner(block: block, reference: model.reference) { showWarnings = true }
                                 .padding(.top, 4)
                         }
-                        CurrentHeader(model: model)
-                            .contentShape(Rectangle())
-                            .onTapGesture { openRoute(.more(.messwerte)) }
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityHint("Öffnet die Messwerte der Stationen")
+                        Button {
+                            openRoute(.more(.messwerte))
+                        } label: {
+                            CurrentHeader(model: model).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Öffnet die Messwerte der Stationen")
                         if let since = model.offlineSince {
-                            OfflineBanner(date: since)
+                            OfflineBanner(date: since, problem: model.offlineProblem)
                         }
                         if let error = model.errorText {
-                            ErrorCard(text: error) { showSettings = true }
+                            ErrorCard(text: error, retry: { await model.load() }) { showSettings = true }
                         }
-                        RainNowcastCard(nowcast: model.nowcast, error: model.nowcastError, surroundings: model.radarSummary?.umkreis?.text) { openTab(.radar) }
+                        RainNowcastCard(
+                            nowcast: model.currentNowcast,
+                            error: model.nowcastProblem,
+                            surroundings: model.radarSummary?.umkreis?.text
+                        ) { openTab(.radar) }
                         HourlyStrip(items: model.hourItems, sunEvents: model.sunEvents) { openRoute(.more(.meteogramm)) }
+                        DailyList(
+                            items: model.days,
+                            range: model.daysRange,
+                            onSelect: { selectedDay = DaySelection(id: $0) },
+                            more: { openRoute(.more(.trend)) },
+                            showAll: Self.scrollToDays
+                        )
+                            .id("days")
                         if let report = model.report {
                             ReportTeaser(report: report) { openTab(.bericht) }
                         }
@@ -43,13 +57,6 @@ struct HomeView: View {
                             EnvironmentHomeCard(data: environment) { openRoute(.more(.umwelt)) }
                                 .id("umwelt")
                         }
-                        DailyList(
-                            items: model.days,
-                            range: model.daysRange,
-                            onSelect: { selectedDay = DaySelection(id: $0) },
-                            more: { openRoute(.more(.trend)) }
-                        )
-                            .id("days")
                         Footer(lastUpdate: model.lastUpdate)
                     }
                     .padding(.horizontal, 16)
@@ -82,10 +89,10 @@ struct HomeView: View {
                     }
                 }
             }
-            .background(BackgroundGradient(night: model.isNight).ignoresSafeArea())
+            .screenBackground()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    PlaceButton(title: "Orte") { showPlaces = true }
+                    PlaceButton(title: model.locationLabel) { showPlaces = true }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -97,7 +104,6 @@ struct HomeView: View {
                     .accessibilityLabel("Einstellungen")
                 }
             }
-            .toolbarBackground(.hidden, for: .navigationBar)
             .sheet(isPresented: $showSettings, onDismiss: { Task { await model.load() } }) {
                 SettingsView()
             }
@@ -105,75 +111,102 @@ struct HomeView: View {
                 DayDetailSheet(dayId: selection.id, model: model)
             }
             .sheet(isPresented: $showWarnings) {
-                WarningsSheet(block: model.alerts?.warnungen, reference: model.reference)
+                WarningsSheet(block: model.warningBlock, reference: model.reference)
             }
             .sheet(isPresented: $showPlaces) {
                 PlacePickerSheet(homeLabel: model.locationLabel)
             }
         }
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            if let last = model.lastUpdate, Date().timeIntervalSince(last) < 300 { return }
-            Task { await model.load() }
+        // coming back to the app, then every full minute: "jetzt", the hours and the day stay current
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            if model.lastUpdate != nil { await model.loadIfOld() }
+            while !Task.isCancelled {
+                let second = Fmt.calendar.component(.second, from: Date())
+                try? await Task.sleep(nanoseconds: UInt64(61 - second) * 1_000_000_000)
+                guard !Task.isCancelled else { return }
+                await model.tick()
+            }
         }
     }
 }
 
 // MARK: - current
 
+/// The big temperature with the sky, today's range and where the value comes from.
 struct CurrentHeader: View {
     let model: HomeModel
 
     var body: some View {
         let temp = model.currentTemp
-        let range = model.todayRange
-        VStack(spacing: 4) {
-            Text(model.locationLabel)
-                .font(.title3.weight(.semibold))
-                .padding(.top, 8)
-            HStack(alignment: .center, spacing: 10) {
-                Image(systemName: WeatherSymbol.name(text: model.skyText, night: model.isNight))
-                    .symbolRenderingMode(.multicolor)
-                    .font(.system(size: 54))
-                    .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: 12) {
                 Text(Fmt.temp(temp.value, decimals: 1))
-                    .font(.system(size: 84, weight: .thin))
+                    .font(.system(size: 78, weight: .light))
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
-                    .accessibilityLabel("Aktuell \(Fmt.temp(temp.value, decimals: 1))")
+                Spacer(minLength: 4)
+                VStack(alignment: .trailing, spacing: 6) {
+                    Image(systemName: WeatherSymbol.name(text: model.skyText, night: model.isNight))
+                        .symbolRenderingMode(.multicolor)
+                        .font(.system(size: 46))
+                        .frame(height: 48)
+                    if let sky = model.skyText {
+                        Text(sky.prefix(1).uppercased() + sky.dropFirst())
+                            .font(.headline)
+                            .multilineTextAlignment(.trailing)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
-            if let sky = model.skyText {
-                Text(sky.prefix(1).uppercased() + sky.dropFirst())
-                    .font(.title3)
+            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                if let high = model.todayRange.max {
+                    Label("Max \(Fmt.temp(high))", systemImage: "arrow.up")
+                }
+                if let low = model.todayRange.min {
+                    Label("Min \(Fmt.temp(low))", systemImage: "arrow.down")
+                }
             }
-            if range.min != nil || range.max != nil {
-                Text("Max \(Fmt.temp(range.max)) · Min \(Fmt.temp(range.min))")
-                    .font(.headline)
-                    .opacity(0.9)
-            }
+            .font(.headline)
             Label(temp.sourceText, systemImage: temp.source == .local ? "sensor.fill" : "dot.radiowaves.left.and.right")
                 .font(.footnote)
-                .opacity(0.8)
-                .padding(.top, 2)
+                .opacity(0.85)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken(temp))
+    }
+
+    private func spoken(_ temp: CurrentTemp) -> String {
+        var parts = ["\(model.locationLabel), aktuell \(Fmt.temp(temp.value, decimals: 1))"]
+        if let sky = model.skyText { parts.append(sky) }
+        if let high = model.todayRange.max { parts.append("heute höchstens \(Fmt.temp(high))") }
+        if let low = model.todayRange.min { parts.append("mindestens \(Fmt.temp(low))") }
+        parts.append(temp.sourceText)
+        return parts.joined(separator: ", ")
     }
 }
 
 struct ErrorCard: View {
     let text: String
+    var retry: (() async -> Void)?
     let openSettings: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Daten nicht vollständig", systemImage: "exclamationmark.triangle.fill")
                 .font(.headline)
-            Text(text).font(.footnote)
-            Button("Server-Adresse prüfen", action: openSettings)
-                .font(.footnote.weight(.semibold))
-                .buttonStyle(.bordered)
-                .tint(.white)
+            Text(text).font(.footnote).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                if let retry {
+                    Button("Erneut laden") { Task { await retry() } }
+                }
+                Button("Server-Adresse prüfen", action: openSettings)
+            }
+            .font(.footnote.weight(.semibold))
+            .buttonStyle(.bordered)
+            .tint(.white)
         }
         .card()
     }

@@ -19,8 +19,17 @@ struct WarningBlock: Decodable {
     let quelle: String?
     let hinweis: String?
     let hinweisVeraltet: String?
-    let warnungen: [DwdWarning]?
-    let vorabinformationen: [DwdWarning]?
+    var warnungen: [DwdWarning]?
+    var vorabinformationen: [DwdWarning]?
+
+    /// The block without warnings that are over: a stored answer, or one just fetched, may still
+    /// hold them. The DWD's own order stays.
+    func running(at reference: Date) -> WarningBlock {
+        var copy = self
+        copy.warnungen = warnungen?.filter { !$0.isOver(at: reference) }
+        copy.vorabinformationen = vorabinformationen?.filter { !$0.isOver(at: reference) }
+        return copy
+    }
 
     var warnings: [DwdWarning] { warnungen ?? [] }
     var preWarnings: [DwdWarning] { vorabinformationen ?? [] }
@@ -54,7 +63,14 @@ struct DwdWarning: Decodable, Identifiable {
 
     var id: String { [ereignis, beginn, ende, schlagzeile].compactMap { $0 }.joined(separator: "|") }
 
-    var title: String { schlagzeile ?? ereignis.map { $0.capitalized } ?? "Warnung des DWD" }
+    /// "Amtliche Warnung vor Sturmböen" (the DWD writes the event in capitals).
+    var title: String { CalmText.calm(schlagzeile ?? ereignis ?? "Warnung des DWD") }
+
+    /// The announced end has passed.
+    func isOver(at reference: Date) -> Bool {
+        guard let end = Fmt.parse(ende) else { return false }
+        return end < reference
+    }
 
     /// "bis morgen 10:43 Uhr", "ab heute 22:00 Uhr", "ohne Endzeit" (like the website's banner).
     func whenText(reference: Date) -> String {
@@ -85,6 +101,10 @@ struct NowcastResponse: Decodable {
         @Lenient var peakMmH: Double?
         let peakIntensity: String?
         let rainNearbyInNowcast: Bool?
+        /// "trocken" | "tropfen" (single drops, no real rain) | "regen"
+        let bedeutung: String?
+        /// The headline of the server ("Trocken bis mindestens 19:35").
+        let kurz: String?
         let text: String?
     }
 
@@ -100,9 +120,11 @@ struct NowcastResponse: Decodable {
     let radar5min: Radar?
     let sourceErrors: [SourceProblem]?
 
-    /// "Es regnet bis etwa 18:20", "Regen ab etwa 17:55", "Trocken bis 19:35" (website rule).
+    /// "Es regnet bis etwa 18:20", "Regen ab etwa 17:55", "Trocken bis mindestens 19:35": the
+    /// server's own headline, on older servers built from its times.
     var headline: String {
         guard let s = summary else { return "Keine Radardaten" }
+        if let short = s.kurz, !short.isEmpty { return short }
         if s.rainingNow == true {
             if let end = Fmt.parse(s.rainEnd) { return "Es regnet bis etwa \(Fmt.time(end))" }
             return "Es regnet"
@@ -110,6 +132,26 @@ struct NowcastResponse: Decodable {
         if let start = Fmt.parse(s.rainStart) { return "Regen ab etwa \(Fmt.time(start))" }
         if let until = Fmt.parse(s.nowcastUntil) { return "Trocken bis \(Fmt.time(until))" }
         return "Trocken"
+    }
+
+    /// No rain and no drops in the measured and the forecast steps.
+    var isDry: Bool {
+        guard let s = summary else { return false }
+        if let meaning = s.bedeutung { return meaning == "trocken" }
+        return s.rainingNow != true && s.rainStart == nil && (s.peakMmH ?? 0) < 0.1
+    }
+
+    /// Real rain (not single drops) now or within the two hours.
+    var bringsRain: Bool {
+        guard let s = summary else { return false }
+        if let meaning = s.bedeutung { return meaning == "regen" }
+        return s.rainingNow == true || Fmt.parse(s.rainStart) != nil
+    }
+
+    /// The forecast of the answer is over: a stored answer from earlier says nothing about now.
+    func isOver(at reference: Date) -> Bool {
+        guard let until = Fmt.parse(summary?.nowcastUntil) else { return false }
+        return until <= reference
     }
 
     struct Step: Identifiable {

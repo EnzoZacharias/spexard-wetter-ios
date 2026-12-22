@@ -60,6 +60,41 @@ struct DayItem: Identifiable {
     let tmax: Double?
     let rainProb: Double?
     let confidence: String?
+    /// The server's record of the day (nil = values taken from `weather_forecast`, older server).
+    var lead: HoursResponse.LeadDay? = nil
+
+    var rainMm: Double? { lead?.regenMm }
+    var gust: Double? { lead?.boeenKmh }
+    /// "ab hier nur Tendenz"
+    var tendency: Bool { lead?.tendenz == true }
+    /// Lowest and highest value of models and ensemble runs, at least the day's own range.
+    var spreadLow: Double? {
+        guard let low = lead?.spanneC?.first ?? nil else { return tmin }
+        return Swift.min(low, tmin ?? low)
+    }
+
+    var spreadHigh: Double? {
+        guard let high = lead?.spanneC?.last ?? nil else { return tmax }
+        return Swift.max(high, tmax ?? high)
+    }
+
+    /// "94 %" from 10 % on, else nothing (keeps the list calm).
+    var rainText: String? {
+        guard let p = rainProb, p >= 10 else { return nil }
+        return Fmt.percent(p)
+    }
+
+    /// "6,6 mm" from 0,1 mm on and only together with a chance of rain.
+    var amountText: String? {
+        guard rainText != nil, let mm = rainMm, mm >= 0.1 else { return nil }
+        return Fmt.precip(mm)
+    }
+
+    /// Gusts worth a word: 45 km/h is where the DWD's level "stark" begins (Beaufort 6 to 7).
+    var gustText: String? {
+        guard let gust, gust >= 45 else { return nil }
+        return "Böen bis \(Fmt.wind(gust))"
+    }
 }
 
 enum WeatherDerived {
@@ -134,6 +169,39 @@ enum WeatherDerived {
             if let set = clock(day.sunset, on: d), set > start, set < end { out.append(SunEvent(id: set, rise: false)) }
         }
         return out.sorted { $0.id < $1.id }
+    }
+
+    /// The days as the website shows them: the leading values of the server (`tage`), today widened to
+    /// what was measured so far (station) and to the temperature of now. Older servers without
+    /// `tage`: the days of `weather_forecast`.
+    static func days(_ hours: HoursResponse?, forecast: ForecastResponse?, reference: Date, current: Double? = nil) -> [DayItem] {
+        guard let list = hours?.tage, !list.isEmpty else { return days(forecast, reference: reference) }
+        let today = dayKey(reference)
+        return list.compactMap { day -> DayItem? in
+            // a stored answer may start with days that are over
+            guard day.datum >= today, let date = Fmt.parse(day.datum) else { return nil }
+            var low = day.tminC
+            var high = day.tmaxC
+            if low == nil && high == nil { return nil }
+            if day.datum == today {
+                let measured = [day.gemessen?.minC, day.gemessen?.maxC, current].compactMap { $0 }
+                if let lo = low, let seen = measured.min() { low = Swift.min(lo, seen) }
+                if let hi = high, let seen = measured.max() { high = Swift.max(hi, seen) }
+            }
+            let symbol = day.symbol.map { WeatherSymbol.name(code: $0, night: false) }
+            return DayItem(
+                id: day.datum,
+                date: date,
+                label: Fmt.weekday(date, reference: reference),
+                dateLabel: Fmt.dayMonth(date),
+                symbol: symbol ?? WeatherSymbol.name(text: day.wetter, night: false),
+                tmin: low,
+                tmax: high,
+                rainProb: day.regenPct,
+                confidence: day.konfidenz,
+                lead: day
+            )
+        }
     }
 
     /// Days of `weather_forecast`: ECMWF-ENS median where available, else the median of the models.

@@ -10,6 +10,7 @@ struct DayDetailSheet: View {
     let dayId: String
     let model: HomeModel
     @Environment(\.dismiss) private var dismiss
+    @State private var cursor = ChartCursor()
 
     private var day: ForecastResponse.Day? { model.forecast?.days.first { $0.date == dayId } }
     private var item: DayItem? { model.days.first { $0.id == dayId } }
@@ -18,7 +19,10 @@ struct DayDetailSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if let item { header(item) }
+                    if let item {
+                        header(item)
+                        if let lead = item.lead { DayLeadCard(lead: lead) }
+                    }
                     if let date = Fmt.parse(dayId) { GlossaryNotesView(day: date) }
                     if let ens = day?.ecmwfEns { ensembleCard(ens) }
                     if let models = day?.models, !models.isEmpty { modelsCard(models) }
@@ -26,6 +30,7 @@ struct DayDetailSheet: View {
                 }
                 .padding(16)
             }
+            .environment(\.chartCursor, cursor)
             .screenBackground()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -50,8 +55,13 @@ struct DayDetailSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.label).font(.title2.weight(.semibold))
                 Text("Max \(Fmt.temp(item.tmax)) · Min \(Fmt.temp(item.tmin))").font(.headline)
-                if let p = item.rainProb {
-                    Text("Regenrisiko \(Fmt.percent(p))").font(.subheadline).foregroundStyle(Palette.rain)
+                if let text = item.lead?.wetter {
+                    Text(text.prefix(1).uppercased() + text.dropFirst()).font(.subheadline)
+                } else if let p = item.rainProb {
+                    Text("Regen \(Fmt.percent(p))").font(.subheadline).foregroundStyle(Palette.rain)
+                }
+                if item.tendency {
+                    Text("Nur Tendenz").font(.caption.weight(.semibold)).opacity(0.85)
                 }
             }
             Spacer()
@@ -117,7 +127,8 @@ struct DayDetailSheet: View {
     @ViewBuilder
     private var hourly: some View {
         if let h = model.hours?.hours, let start = Fmt.parse(dayId) {
-            let end = start.addingTimeInterval(24 * 3600)
+            // a day has 23 or 25 hours when the clocks change
+            let end = Fmt.calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(24 * 3600)
             let times = ChartTime.dates(h.time.values.map { $0 ?? "" })
             let inDay = times.map { t -> Date? in
                 guard let t, t >= start, t <= end else { return nil }
@@ -159,5 +170,81 @@ struct DayDetailSheet: View {
                 }
             }
         }
+    }
+}
+
+/// The leading values of the day with where they come from: spread, rain, gusts, sun, and for today
+/// what was already measured.
+struct DayLeadCard: View {
+    let lead: HoursResponse.LeadDay
+
+    private struct Row: Identifiable {
+        let id: String
+        let icon: String
+        let value: String
+        let note: String?
+    }
+
+    private var rows: [Row] {
+        var out: [Row] = []
+        if let m = lead.gemessen, let lo = m.minC, let hi = m.maxC {
+            let until = Fmt.parse(m.bis).map { " bis \(Fmt.time($0)) Uhr" } ?? ""
+            out.append(Row(
+                id: "gemessen", icon: "thermometer.medium",
+                value: "Schon gemessen: \(Fmt.temp(lo, decimals: 1)) bis \(Fmt.temp(hi, decimals: 1))",
+                note: "DWD-Station \(m.station ?? "")\(until)"
+            ))
+        }
+        if let lo = lead.spanneC?.first ?? nil, let hi = lead.spanneC?.last ?? nil {
+            out.append(Row(
+                id: "spanne", icon: "arrow.up.and.down",
+                value: "Möglich: \(Fmt.temp(lo)) bis \(Fmt.temp(hi))",
+                note: "Spanne der Modelle und von 8 aus 10 Ensemble-Läufen"
+            ))
+        }
+        if let p = lead.regenPct {
+            let amount = lead.regenMm.map { $0 >= 0.1 ? ", etwa \(Fmt.precip($0))" : "" } ?? ""
+            var note = "Chance auf mindestens 1 mm" + (lead.regenQuelle.map { " (\($0))" } ?? "")
+            if let other = lead.regenVergleichPct {
+                note += ", zum Vergleich \(Fmt.percent(other))" + (lead.regenVergleichQuelle.map { " (\($0))" } ?? "")
+            }
+            out.append(Row(id: "regen", icon: "cloud.rain", value: "Regen \(Fmt.percent(p))\(amount)", note: note))
+        }
+        if let gust = lead.boeenKmh {
+            var note: String?
+            if let top = lead.boeenMaxKmh, top > gust {
+                note = "Das stärkste Modell rechnet mit \(Fmt.wind(top))" + (lead.boeenMaxModell.map { " (\($0))" } ?? "")
+            }
+            out.append(Row(id: "boeen", icon: "wind", value: "Böen bis \(Fmt.wind(gust))", note: note))
+        }
+        if let sun = lead.sonneH {
+            out.append(Row(id: "sonne", icon: "sun.max", value: "Sonne \(Fmt.value(sun, 1, "Stunden"))", note: nil))
+        }
+        return out
+    }
+
+    private var remark: String? {
+        var parts: [String] = []
+        if let from = Fmt.parse(lead.ab) { parts.append("Regen, Böen und Himmel gelten ab \(Fmt.time(from)) Uhr.") }
+        if let only = lead.nurModell { parts.append("So weit rechnet nur \(only).") }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(rows) { row in
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: row.icon).font(.callout).frame(width: 24).opacity(0.9)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(row.value).font(.callout.weight(.semibold))
+                        if let note = row.note { Text(note).font(.caption).opacity(0.8) }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if let remark { Text(remark).font(.caption).opacity(0.8).fixedSize(horizontal: false, vertical: true) }
+        }
+        .card()
     }
 }

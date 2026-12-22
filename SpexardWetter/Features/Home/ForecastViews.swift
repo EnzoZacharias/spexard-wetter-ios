@@ -214,37 +214,72 @@ struct HourCell: View {
     }
 }
 
-// MARK: - 16 days
+// MARK: - days
 
 struct DailyList: View {
     let items: [DayItem]
     let range: ClosedRange<Double>
     var onSelect: ((String) -> Void)?
     var more: (() -> Void)?
+    /// All days at once (screenshots); else one week with a button for the rest.
+    var showAll = false
+    @State private var expanded = false
+
+    private static let week = 7
+
+    private var shown: [DayItem] {
+        showAll || expanded || items.count <= Self.week + 1 ? items : Array(items.prefix(Self.week))
+    }
+
+    /// First day that is only a tendency (the divider sits above it).
+    private var firstTendency: String? { items.first(where: \.tendency)?.id }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Label("\(items.count) Tage", systemImage: "calendar")
+                Label("Die nächsten Tage", systemImage: "calendar")
                     .font(.footnote.weight(.semibold))
                     .textCase(.uppercase)
                     .opacity(0.8)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if let more { MoreLink(title: "Trend", action: more) }
             }
             if items.isEmpty {
                 Text("Keine Tageswerte").font(.footnote).opacity(0.8)
             }
-            ForEach(items) { item in
+            ForEach(shown) { item in
+                if item.id == firstTendency {
+                    TendencyDivider()
+                } else {
+                    Divider().overlay(.white.opacity(0.25))
+                }
+                if let onSelect {
+                    Button {
+                        onSelect(item.id)
+                    } label: {
+                        DayRow(item: item, range: range).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Zeigt den Tag im Detail")
+                } else {
+                    DayRow(item: item, range: range)
+                }
+            }
+            if shown.count < items.count || expanded {
                 Divider().overlay(.white.opacity(0.25))
                 Button {
-                    onSelect?(item.id)
+                    withAnimation(.snappy) { expanded.toggle() }
                 } label: {
-                    DayRow(item: item, range: range)
-                        .contentShape(Rectangle())
+                    HStack(spacing: 4) {
+                        Text(expanded ? "Nur eine Woche" : "Alle \(items.count) Tage")
+                        Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 32)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint("Zeigt den Tag im Detail")
             }
         }
         .card()
@@ -253,46 +288,116 @@ struct DailyList: View {
     }
 }
 
+/// "Ab hier nur Tendenz": models and runs lie too far apart for a day forecast.
+struct TendencyDivider: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            Rectangle().fill(.white.opacity(0.3)).frame(height: 1)
+            Text("Ab hier nur Tendenz").font(.caption2.weight(.semibold)).opacity(0.85).fixedSize()
+            Rectangle().fill(.white.opacity(0.3)).frame(height: 1)
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One day on the common temperature scale: the solid bar is the forecast, the pale one the spread
+/// of the models and ensemble runs. Tendency days have only the spread.
 struct DayRow: View {
     let item: DayItem
     let range: ClosedRange<Double>
 
+    private var low: Double? { item.tendency ? item.spreadLow : item.tmin }
+    private var high: Double? { item.tendency ? item.spreadHigh : item.tmax }
+
     var body: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(item.label)
-                    .font(.body.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                Text(item.dateLabel).font(.caption2).opacity(0.75)
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(item.label)
+                        .font(.body.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text(item.dateLabel).font(.caption2).opacity(0.75)
+                }
+                .frame(width: 84, alignment: .leading)
+                Group {
+                    if item.tendency {
+                        Color.clear
+                    } else {
+                        Image(systemName: item.symbol)
+                            .symbolRenderingMode(.multicolor)
+                            .font(.title3)
+                    }
+                }
+                .frame(width: 30, height: 26)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(item.rainText ?? " ").font(.caption.weight(.semibold))
+                    if let amount = item.amountText {
+                        Text(amount).font(.caption2).opacity(0.9)
+                    }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .foregroundStyle(Palette.rain)
+                .frame(width: 46, alignment: .leading)
+                Text(Fmt.temp(low))
+                    .font(.callout)
+                    .opacity(0.85)
+                    .frame(width: 32, alignment: .trailing)
+                DayRangeBar(item: item, range: range)
+                    .frame(height: 6)
+                Text(Fmt.temp(high))
+                    .font(.callout.weight(item.tendency ? .regular : .semibold))
+                    .frame(width: 32, alignment: .trailing)
             }
-            .frame(width: 92, alignment: .leading)
-            Image(systemName: item.symbol)
-                .symbolRenderingMode(.multicolor)
-                .font(.title3)
-                .frame(width: 34)
-            Text(rainText)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Color(red: 0.62, green: 0.86, blue: 1.0))
-                .frame(width: 38, alignment: .leading)
-            Text(Fmt.temp(item.tmin))
-                .font(.callout)
-                .opacity(0.8)
-                .frame(width: 34, alignment: .trailing)
-            TempBar(low: item.tmin, high: item.tmax, range: range)
-                .frame(height: 6)
-            Text(Fmt.temp(item.tmax))
-                .font(.callout.weight(.semibold))
-                .frame(width: 34, alignment: .trailing)
+            if let gust = item.gustText, !item.tendency {
+                Label(gust, systemImage: "wind")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Palette.wind)
+                    .padding(.leading, 92)
+            }
         }
-        .opacity(item.confidence == "niedrig" ? 0.75 : 1)
         .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(item.label) \(item.dateLabel): \(Fmt.temp(item.tmin)) bis \(Fmt.temp(item.tmax)), Regen \(rainText)")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
     }
 
-    private var rainText: String {
-        guard let p = item.rainProb, p >= 10 else { return "" }
-        return Fmt.percent(p)
+    private var spoken: String {
+        var parts = ["\(item.label) \(item.dateLabel)"]
+        if item.tendency { parts.append("nur Tendenz") } else if let text = item.lead?.wetter { parts.append(text) }
+        parts.append("\(Fmt.temp(low)) bis \(Fmt.temp(high))")
+        if let rain = item.rainText { parts.append("Regen \(rain)" + (item.amountText.map { ", \($0)" } ?? "")) }
+        if let gust = item.gustText, !item.tendency { parts.append(gust) }
+        return parts.joined(separator: ", ")
+    }
+}
+
+/// Pale: lowest to highest value of models and runs. Solid: the day's own low to high.
+struct DayRangeBar: View {
+    let item: DayItem
+    let range: ClosedRange<Double>
+
+    var body: some View {
+        GeometryReader { geo in
+            let span = max(range.upperBound - range.lowerBound, 0.1)
+            let width = geo.size.width
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.10))
+                if let lo = item.spreadLow, let hi = item.spreadHigh {
+                    Capsule()
+                        .fill(.white.opacity(0.32))
+                        .frame(width: max(width * CGFloat((hi - lo) / span), 6))
+                        .offset(x: width * CGFloat((lo - range.lowerBound) / span))
+                }
+                if !item.tendency, let lo = item.tmin ?? item.tmax, let hi = item.tmax ?? item.tmin {
+                    Capsule()
+                        .fill(LinearGradient(colors: [TempBar.color(lo), TempBar.color(hi)], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: max(width * CGFloat((hi - lo) / span), 6))
+                        .offset(x: width * CGFloat((lo - range.lowerBound) / span))
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }

@@ -46,16 +46,6 @@ struct PlaceWidgetData {
     }
 }
 
-/// "Amtliche WARNUNG vor STURMBÖEN" -> "Amtliche Warnung vor Sturmböen" (Siri and the widgets).
-enum CalmText {
-    static func calm(_ text: String) -> String {
-        text.split(separator: " ").map { word -> String in
-            let w = String(word)
-            return w.count > 1 && w == w.uppercased() && w.rangeOfCharacter(from: .letters) != nil ? w.capitalized : w
-        }.joined(separator: " ")
-    }
-}
-
 /// "Ort" widget: a place of choice, set with "Widget bearbeiten" (model values, no measurement).
 struct PlaceWidgetContent: View {
     let family: WidgetFamily

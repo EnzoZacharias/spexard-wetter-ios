@@ -4,8 +4,20 @@ import WidgetKit
 
 @Observable
 final class HomeModel {
+    /// The answers behind the home screen.
+    enum Part: CaseIterable {
+        case now, hours, forecast, alerts, nowcast, radar, report, environment
+    }
+
+    /// Why and since when a stored answer is shown.
+    struct Stored: Equatable {
+        let date: Date
+        let problem: FetchProblem?
+    }
+
     var now: WeatherNow?
     var hours: HoursResponse?
+    /// Only for the opened day (models and ensemble); the list of days comes with `hours`.
     var forecast: ForecastResponse?
     var alerts: AlertsResponse?
     var nowcast: NowcastResponse?
@@ -17,81 +29,173 @@ final class HomeModel {
     var errorText: String?
     var loading = false
     var lastUpdate: Date?
-    /// Set when the server was not reachable and stored answers are shown (oldest of them).
-    var offlineSince: Date?
+    /// Answers that come from the memory of the app, with their stand.
+    private(set) var stored: [Part: Stored] = [:]
+    /// The minute the screen counts from (moved on by `tick()`).
+    private var clock = Date()
+
+    @ObservationIgnored private var running: Task<Void, Never>?
+    @ObservationIgnored private var lastTry = Date.distantPast
+    @ObservationIgnored private var problems: [Part: String] = [:]
+    private static var lastWidgetReload = Date.distantPast
 
     /// "Now" for the display: the real clock, or the time of the example data in mock mode.
     var reference: Date {
-        if APIClient.isMock, let t = Fmt.parse(now?.measuredTime) { return t }
-        return Date()
+        if APIClient.isMock, let t = Fmt.parse(LaunchArgs.value("-time")) ?? Fmt.parse(now?.measuredTime) { return t }
+        return clock
+    }
+
+    // MARK: stored answers
+
+    /// The parts that make the screen look current; the others name their own stand.
+    private static let mainParts: [Part] = [.now, .hours, .alerts]
+
+    /// Oldest stored answer among the main values (nil = everything is fresh).
+    var offlineSince: Date? { Self.mainParts.compactMap { stored[$0]?.date }.min() }
+
+    /// Why (the most common reason of the main parts).
+    var offlineProblem: FetchProblem? { Self.mainParts.compactMap { stored[$0]?.problem }.first }
+
+    // MARK: loading
+
+    /// Loads everything. Calls while a load is running wait for that one.
+    @MainActor
+    func load() async {
+        if let running {
+            await running.value
+            return
+        }
+        let task = Task { @MainActor in await self.loadAll() }
+        running = task
+        await task.value
+        running = nil
+    }
+
+    /// Coming back to the app: a load when the last one is older than `maxAge`.
+    @MainActor
+    func loadIfOld(maxAge: TimeInterval = 300) async {
+        clock = Date()
+        if let lastUpdate, Date().timeIntervalSince(lastUpdate) < maxAge, stored.isEmpty { return }
+        guard Date().timeIntervalSince(lastTry) > 20 else { return }
+        await load()
+    }
+
+    /// Every minute while the screen is open: the hours, "Heute" and day or night move on, and the
+    /// answers are asked again after ten minutes (after one minute when something failed).
+    @MainActor
+    func tick() async {
+        clock = Date()
+        guard !APIClient.isMock else { return }
+        let failed = !stored.isEmpty || !problems.isEmpty
+        if Date().timeIntervalSince(lastTry) >= (failed ? 60 : 600) { await load() }
     }
 
     @MainActor
-    func load() async {
+    private func loadAll() async {
         loading = true
+        lastTry = Date()
+        clock = Date()
         defer { loading = false }
-        // first start of the app: the stored answers right away, the server's after
-        if now == nil, let stored: Fetched<WeatherNow> = APIClient.cached(.now) { now = stored.value }
-        if hours == nil, let stored: Fetched<HoursResponse> = APIClient.cached(.hours) { hours = stored.value }
-        if forecast == nil, let stored: Fetched<ForecastResponse> = APIClient.cached(.forecast16) { forecast = stored.value }
-        if alerts == nil, let stored: Fetched<AlertsResponse> = APIClient.cached(.alerts) { alerts = stored.value }
-        if nowcast == nil, let stored: Fetched<NowcastResponse> = APIClient.cached(.nowcast) { nowcast = stored.value }
+        showStored()
         let api = APIClient()
-        async let nowCall: Fetched<WeatherNow> = api.fetch(.now)
-        async let hoursCall: Fetched<HoursResponse> = api.fetch(.hours)
-        async let forecastCall: Fetched<ForecastResponse> = api.fetch(.forecast16)
-        async let alertsCall: Fetched<AlertsResponse> = api.fetch(.alerts)
-        async let nowcastCall: Fetched<NowcastResponse> = api.fetch(.nowcast)
-        async let summaryCall: Fetched<RadarSummaryResponse> = api.fetch(.radarSummary)
-        async let reportCall: Fetched<ReportResponse> = api.fetch(ReportKind.heute.endpoint)
-        async let environmentCall: Fetched<EnvironmentResponse> = api.fetch(.environment)
-        var problems: [String] = []
-        var cached: [Date] = []
-        var fresh = 0
-        do {
-            let r = try await nowCall
-            now = r.value
-            if r.fromCache { cached.append(r.date) } else { fresh += 1 }
-        } catch { if !APIClient.isCancellation(error) { problems.append(error.localizedDescription) } }
-        do {
-            let r = try await hoursCall
-            hours = r.value
-            if r.fromCache { cached.append(r.date) } else { fresh += 1 }
-        } catch { if !APIClient.isCancellation(error) { problems.append(error.localizedDescription) } }
-        do {
-            let r = try await forecastCall
-            forecast = r.value
-            if r.fromCache { cached.append(r.date) } else { fresh += 1 }
-        } catch { if !APIClient.isCancellation(error) { problems.append(error.localizedDescription) } }
-        do {
-            alerts = try await alertsCall.value
-        } catch {
-            // no banner without an answer (the warnings screen explains a failed source)
-        }
-        do {
-            nowcast = try await nowcastCall.value
-            nowcastError = nil
-        } catch {
-            if !APIClient.isCancellation(error) { nowcastError = error.localizedDescription }
-        }
-        radarSummary = (try? await summaryCall)?.value ?? radarSummary
-        report = (try? await reportCall)?.value ?? report
-        environment = (try? await environmentCall)?.value ?? environment
-        errorText = problems.isEmpty ? nil : Array(Set(problems)).sorted().joined(separator: "\n")
-        offlineSince = cached.min()
-        if fresh > 0 {
+        // every answer appears as soon as it is there: a slow one holds nothing back
+        async let a: Bool = part(.now, api, .now) { (value: WeatherNow) in self.now = value }
+        async let b: Bool = part(.hours, api, .hours) { (value: HoursResponse) in self.hours = value }
+        async let c: Bool = part(.forecast, api, .forecast16) { (value: ForecastResponse) in self.forecast = value }
+        async let d: Bool = part(.alerts, api, .alerts) { (value: AlertsResponse) in self.alerts = value }
+        async let e: Bool = part(.nowcast, api, .nowcast) { (value: NowcastResponse) in self.nowcast = value }
+        async let f: Bool = part(.radar, api, .radarSummary) { (value: RadarSummaryResponse) in self.radarSummary = value }
+        async let g: Bool = part(.report, api, ReportKind.heute.endpoint) { (value: ReportResponse) in self.report = value }
+        async let h: Bool = part(.environment, api, .environment) { (value: EnvironmentResponse) in self.environment = value }
+        let fresh: [Bool] = await [a, b, c, d, e, f, g, h]
+        dropOutdated()
+        // without `tage` (older server) the days come from the forecast
+        let needed: [Part] = hours?.tage == nil ? [.now, .hours, .forecast] : [.now, .hours]
+        let texts = Set(needed.compactMap { problems[$0] })
+        errorText = texts.isEmpty ? nil : texts.sorted().joined(separator: "\n")
+        if fresh.contains(true) {
             lastUpdate = Date()
             Haptics.refreshed()
-            if !APIClient.isMock { WidgetCenter.shared.reloadAllTimelines() }
+            reloadWidgets()
         }
     }
 
+    /// First start of the app: the stored answers right away, the server's after.
+    @MainActor
+    private func showStored() {
+        if now == nil { now = keep(.now, .now) }
+        if hours == nil { hours = keep(.hours, .hours) }
+        if forecast == nil { forecast = keep(.forecast, .forecast16) }
+        if alerts == nil { alerts = keep(.alerts, .alerts) }
+        if nowcast == nil { nowcast = keep(.nowcast, .nowcast) }
+    }
+
+    @MainActor
+    private func keep<T: Decodable>(_ part: Part, _ endpoint: Endpoint) -> T? {
+        guard let answer: Fetched<T> = APIClient.cached(endpoint) else { return nil }
+        // young answers appear without a word, the fresh ones follow in a moment
+        if answer.age > 900 { stored[part] = Stored(date: answer.date, problem: .asking) }
+        return answer.value
+    }
+
+    /// Asks for one part; true when the server gave a fresh answer.
+    @MainActor
+    private func part<T: Decodable>(_ part: Part, _ api: APIClient, _ endpoint: Endpoint, _ set: @MainActor (T) -> Void) async -> Bool {
+        do {
+            let answer: Fetched<T> = try await api.fetch(endpoint)
+            set(answer.value)
+            stored[part] = answer.fromCache ? Stored(date: answer.date, problem: answer.problem) : nil
+            problems[part] = nil
+            if part == .nowcast { nowcastError = nil }
+            return !answer.fromCache
+        } catch {
+            if !APIClient.isCancellation(error) {
+                problems[part] = error.localizedDescription
+                if part == .nowcast { nowcastError = error.localizedDescription }
+            }
+            return false
+        }
+    }
+
+    /// Stored answers that say nothing about now any more.
+    @MainActor
+    private func dropOutdated() {
+        func age(_ part: Part) -> TimeInterval { stored[part].map { Date().timeIntervalSince($0.date) } ?? 0 }
+        if age(.radar) > 1800 { radarSummary = nil }
+        if age(.environment) > 12 * 3600 { environment = nil }
+        if age(.report) > 24 * 3600 { report = nil }
+    }
+
+    /// The widgets ask the server themselves: at most every 15 minutes because of the app.
+    private func reloadWidgets() {
+        guard !APIClient.isMock, Date().timeIntervalSince(Self.lastWidgetReload) > 900 else { return }
+        Self.lastWidgetReload = Date()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    // MARK: warnings and rain
+
+    /// The warnings that still run.
+    var warningBlock: WarningBlock? { alerts?.warnungen?.running(at: reference) }
+
     /// The warning block when it has something for the banner.
     var bannerBlock: WarningBlock? {
-        guard let block = alerts?.warnungen, block.known, let top = block.top else { return nil }
-        // a stored answer may hold a warning that has ended meanwhile
-        if let end = Fmt.parse(top.ende), end < reference { return nil }
+        guard let block = warningBlock, block.known, block.top != nil else { return nil }
         return block
+    }
+
+    /// The radar nowcast while its two hours are not over.
+    var currentNowcast: NowcastResponse? {
+        guard let nowcast, !nowcast.isOver(at: reference) else { return nil }
+        return nowcast
+    }
+
+    /// Why there is no radar: the error, or that the last answer is too old.
+    var nowcastProblem: String? {
+        if let nowcast, nowcast.isOver(at: reference), let last = Fmt.parse(nowcast.summary?.radarAnalysis) {
+            return "Das letzte Radarbild ist von \(Fmt.relativeDateTime(last, reference: reference)). Für jetzt sagt es nichts mehr."
+        }
+        return nowcastError
     }
 
     // MARK: current
@@ -123,11 +227,13 @@ final class HomeModel {
         return WeatherDerived.sunEvents(hours, from: first, to: last)
     }
 
-    var days: [DayItem] { WeatherDerived.days(forecast, reference: reference) }
+    var days: [DayItem] {
+        WeatherDerived.days(hours, forecast: forecast, reference: reference, current: currentTemp.value)
+    }
 
-    /// Range of all daily values (for the temperature bars).
+    /// Range of all daily values with their spread (for the temperature bars).
     var daysRange: ClosedRange<Double> {
-        let values = days.flatMap { [$0.tmin, $0.tmax] }.compactMap { $0 }
+        let values = days.flatMap { [$0.spreadLow, $0.spreadHigh] }.compactMap { $0 }
         guard let lo = values.min(), let hi = values.max(), hi > lo else { return 0...1 }
         return lo...hi
     }

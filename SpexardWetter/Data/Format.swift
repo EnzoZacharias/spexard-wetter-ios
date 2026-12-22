@@ -152,3 +152,24 @@ enum Fmt {
         return names[index]
     }
 }
+
+/// The DWD writes events in capitals ("Amtliche WARNUNG vor STURMBÖEN"): the app does not shout.
+enum CalmText {
+    /// Adjectives of the DWD's headlines stay lower case.
+    private static let adjectives: Set<String> = [
+        "schwerem", "schweren", "starkem", "starken", "heftigem", "heftigen", "extremem", "extremen", "extrem",
+        "orkanartigen", "leichtem", "leichten", "mäßigem", "strengem", "markantem", "ergiebigem", "gefrierendem", "vor", "und", "mit", "in",
+    ]
+    private static let short: Set<String> = ["DWD", "UV", "NRW", "KM/H"]
+
+    /// "Amtliche WARNUNG vor SCHWEREM GEWITTER" -> "Amtliche Warnung vor schwerem Gewitter".
+    static func calm(_ text: String) -> String {
+        text.split(separator: " ").map { part -> String in
+            let word = String(part)
+            guard word.count > 1, word == word.uppercased(), word.rangeOfCharacter(from: .letters) != nil, !short.contains(word) else { return word }
+            let lower = word.lowercased()
+            if adjectives.contains(lower.trimmingCharacters(in: .punctuationCharacters)) { return lower }
+            return word.capitalized
+        }.joined(separator: " ")
+    }
+}
