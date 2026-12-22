@@ -219,7 +219,7 @@ final class HomeModel {
 
     // MARK: hours and days
 
-    var hourItems: [HourItem] { WeatherDerived.hourItems(hours, reference: reference) }
+    var hourItems: [HourItem] { WeatherDerived.hourItems(hours, reference: reference, limit: 48) }
 
     var sunEvents: [SunEvent] {
         let items = hourItems

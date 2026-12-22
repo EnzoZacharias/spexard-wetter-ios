@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - next 24 hours
+// MARK: - next hours
 
 /// Small "Meteogramm ›" style link in a card title.
 struct MoreLink: View {
@@ -38,7 +38,7 @@ struct HourlyStrip: View {
     let items: [HourItem]
     var sunEvents: [SunEvent] = []
     var more: (() -> Void)?
-    var title = "Nächste 24 Stunden"
+    var title = "Nächste 48 Stunden"
     /// Other places have no dew point and cloud hours: only rain and wind.
     var modes: [HourlyMode] = HourlyMode.allCases
     @State private var mode: HourlyMode = .regen
@@ -67,6 +67,10 @@ struct HourlyStrip: View {
         (items.map { Entry.hour($0) } + sunEvents.map { Entry.sun($0) }).sorted { $0.date < $1.date }
     }
 
+    /// Width of one hour.
+    private static let step: CGFloat = 54
+    @State private var firstVisible: String?
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -74,6 +78,7 @@ struct HourlyStrip: View {
                     .font(.footnote.weight(.semibold))
                     .textCase(.uppercase)
                     .opacity(0.8)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if let more { MoreLink(title: "Meteogramm", action: more) }
             }
@@ -86,28 +91,115 @@ struct HourlyStrip: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .frame(width: CGFloat(modes.count) * 80)
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 18) {
-                        ForEach(entries) { entry in
-                            switch entry {
-                            case .hour(let item): HourCell(item: item, mode: mode)
-                            case .sun(let event): SunCell(event: event)
-                            }
-                        }
-                    }
-                    .padding(.vertical, 2)
-                }
-                .scrollIndicators(.hidden)
+                strip
                 if mode == .luft {
                     Text("Tp = Taupunkt (nur solange die Kurzfrist-Modelle rechnen), darunter die Bewölkung")
                         .font(.caption2)
-                        .opacity(0.7)
+                        .opacity(0.8)
                 }
             }
         }
         .card()
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private var strip: some View {
+        let shown = entries
+        let scale = HourScale(temps: shown.map { entry -> Double? in
+            if case .hour(let item) = entry { return item.temp }
+            return nil
+        })
+        return ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(shown) { entry in
+                    Group {
+                        switch entry {
+                        case .hour(let item): HourCell(item: item, mode: mode, scale: scale)
+                        case .sun(let event): SunCell(event: event)
+                        }
+                    }
+                    .frame(width: Self.step)
+                }
+            }
+            .background(alignment: .topLeading) {
+                HourCurve(scale: scale, step: Self.step)
+                    .padding(.top, HourCell.curveTop)
+            }
+            .scrollTargetLayout()
+            .padding(.vertical, 2)
+        }
+        .scrollIndicators(.hidden)
+        .scrollTargetBehavior(.viewAligned)
+        .scrollPosition(id: $firstVisible)
+        .sensoryFeedback(.selection, trigger: firstVisible) { old, new in old != nil && new != nil }
+    }
+}
+
+/// Where the temperature of every column sits on the curve.
+struct HourScale {
+    /// Room for the curve with the values above it.
+    static let height: CGFloat = 62
+    private static let top: CGFloat = 24
+    private static let bottom: CGFloat = 6
+
+    let temps: [Double?]
+    let low: Double
+    let high: Double
+
+    init(temps: [Double?]) {
+        self.temps = temps
+        let values = temps.compactMap { $0 }
+        let lo = values.min() ?? 0
+        let hi = values.max() ?? 1
+        // a calm day stays a calm line: at least 4 degrees over the full height
+        let pad = max(0, 4 - (hi - lo)) / 2
+        low = lo - pad
+        high = hi + pad
+    }
+
+    func y(_ temp: Double) -> CGFloat {
+        let share = CGFloat((temp - low) / max(high - low, 0.1))
+        return Self.top + (1 - share) * (Self.height - Self.top - Self.bottom)
+    }
+}
+
+/// The temperature line behind the hours, coloured from cold to warm.
+struct HourCurve: View {
+    let scale: HourScale
+    let step: CGFloat
+
+    var body: some View {
+        let points: [CGPoint] = scale.temps.enumerated().compactMap { i, temp in
+            temp.map { CGPoint(x: (CGFloat(i) + 0.5) * step, y: scale.y($0)) }
+        }
+        let colors = scale.temps.compactMap { $0 }.map { TempBar.color($0) }
+        Canvas { context, size in
+            guard points.count > 1, let first = points.first, let last = points.last else { return }
+            var line = Path()
+            line.move(to: first)
+            for i in 1..<points.count {
+                let a = points[i - 1]
+                let b = points[i]
+                let middle = (a.x + b.x) / 2
+                line.addCurve(to: b, control1: CGPoint(x: middle, y: a.y), control2: CGPoint(x: middle, y: b.y))
+            }
+            var area = line
+            area.addLine(to: CGPoint(x: last.x, y: size.height))
+            area.addLine(to: CGPoint(x: first.x, y: size.height))
+            area.closeSubpath()
+            context.fill(area, with: .linearGradient(
+                Gradient(colors: [.white.opacity(0.16), .white.opacity(0.0)]),
+                startPoint: CGPoint(x: 0, y: 0),
+                endPoint: CGPoint(x: 0, y: size.height)
+            ))
+            context.stroke(line, with: .linearGradient(
+                Gradient(colors: colors),
+                startPoint: CGPoint(x: first.x, y: 0),
+                endPoint: CGPoint(x: last.x, y: 0)
+            ), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        }
+        .frame(width: CGFloat(scale.temps.count) * step, height: HourScale.height)
+        .accessibilityHidden(true)
     }
 }
 
@@ -116,16 +208,16 @@ struct SunCell: View {
     let event: SunEvent
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text(Fmt.time(event.id)).font(.footnote)
+        VStack(spacing: 6) {
+            Text(Fmt.time(event.id))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Palette.sun)
+                .frame(height: 18)
             Image(systemName: event.rise ? "sunrise.fill" : "sunset.fill")
                 .symbolRenderingMode(.multicolor)
                 .font(.title2)
                 .frame(height: 30)
-            Text(event.rise ? "Aufgang" : "Untergang")
-                .font(.caption.weight(.semibold))
         }
-        .frame(minWidth: 56)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Sonnen\(event.rise ? "aufgang" : "untergang") \(Fmt.time(event.id)) Uhr")
     }
@@ -134,74 +226,95 @@ struct SunCell: View {
 struct HourCell: View {
     let item: HourItem
     var mode: HourlyMode = .regen
+    let scale: HourScale
+
+    /// Distance of the curve from the top: time, symbol and the gaps between them.
+    static let curveTop: CGFloat = 18 + 6 + 30 + 6
+
+    /// Midnight names the new day.
+    private var newDay: Bool { Fmt.calendar.component(.hour, from: item.id) == 0 }
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text(item.label)
-                .font(.footnote)
+        VStack(spacing: 6) {
+            Text(newDay ? Fmt.weekdayShort(item.id) : Fmt.hour(item.id))
+                .font(.footnote.weight(newDay ? .heavy : .regular))
+                .frame(height: 18)
             Image(systemName: item.symbol)
                 .symbolRenderingMode(.multicolor)
                 .font(.title2)
                 .frame(height: 30)
-            Text(Fmt.temp(item.temp))
-                .font(.title3.weight(.semibold))
-            if mode == .luft {
-                // dew point and cloud cover of the hour (dew point only for short-range hours)
-                VStack(spacing: 2) {
-                    Text(item.dewPoint.map { "Tp " + Fmt.temp($0) } ?? " ")
-                        .font(.caption2.weight(.semibold))
-                    Text(item.cloud.map { "\(Int($0.rounded())) %" } ?? " ")
-                        .font(.system(size: 9))
-                        .opacity(0.8)
-                    Image(systemName: "cloud.fill")
-                        .font(.system(size: 9))
-                        .opacity(0.25 + 0.75 * ((item.cloud ?? 0) / 100))
+            ZStack(alignment: .top) {
+                Color.clear
+                if let temp = item.temp {
+                    Text(Fmt.temp(temp))
+                        .font(.callout.weight(.semibold))
+                        .fixedSize()
+                        .offset(y: scale.y(temp) - 24)
                 }
-                .foregroundStyle(Palette.cold)
-                .frame(height: 40)
-            } else if mode == .wind {
-                VStack(spacing: 2) {
-                    if let dir = item.windDir {
-                        // the arrow points where the wind blows to (from the direction + 180°)
-                        Image(systemName: "location.north.fill")
-                            .font(.caption2)
-                            .rotationEffect(.degrees(dir + 180))
-                    }
-                    Text(item.wind.map { Fmt.number($0, decimals: 0) } ?? "–")
-                        .font(.caption2.weight(.semibold))
-                    Text(item.gust.map { "Böen " + Fmt.number($0, decimals: 0) } ?? " ")
-                        .font(.system(size: 9))
-                        .opacity(0.75)
-                }
-                .foregroundStyle(Palette.wind)
-                .frame(height: 40)
-            } else {
-                VStack(spacing: 2) {
-                    Text(rainText)
-                        .font(.caption2.weight(.semibold))
-                    Text(mmText)
-                        .font(.system(size: 9))
-                        .opacity(0.8)
-                }
-                .foregroundStyle(Palette.rain)
-                .frame(height: 40)
             }
+            .frame(height: HourScale.height)
+            extra
+                .frame(height: 40, alignment: .top)
         }
-        .frame(minWidth: 44)
+        .overlay(alignment: .leading) {
+            if newDay { Rectangle().fill(.white.opacity(0.35)).frame(width: 1) }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
     }
 
-    private var mmText: String {
-        guard let mm = item.precip, mm >= 0.1 else { return " " }
-        return Fmt.precip(mm)
+    @ViewBuilder
+    private var extra: some View {
+        switch mode {
+        case .luft:
+            // dew point and cloud cover of the hour (dew point only for short-range hours)
+            VStack(spacing: 2) {
+                Text(item.dewPoint.map { "Tp " + Fmt.temp($0) } ?? " ")
+                    .font(.caption2.weight(.semibold))
+                Text(item.cloud.map { "\(Int($0.rounded())) %" } ?? "–")
+                    .font(.caption2)
+                    .opacity(0.9)
+            }
+            .foregroundStyle(Palette.cold)
+        case .wind:
+            VStack(spacing: 1) {
+                HStack(spacing: 2) {
+                    if let dir = item.windDir {
+                        // the arrow points where the wind blows to (from the direction + 180°)
+                        Image(systemName: "location.north.fill")
+                            .font(.system(size: 9))
+                            .rotationEffect(.degrees(dir + 180))
+                    }
+                    Text(item.wind.map { Fmt.number($0, decimals: 0) } ?? "–")
+                        .font(.caption.weight(.semibold))
+                }
+                if let gust = item.gust {
+                    Text("bis " + Fmt.number(gust, decimals: 0))
+                        .font(.caption2.weight(gust >= 45 ? .bold : .regular))
+                }
+            }
+            .foregroundStyle(Palette.wind)
+        case .regen:
+            VStack(spacing: 2) {
+                Text(rainText).font(.caption2.weight(.semibold))
+                if let mm = item.precip, mm >= 0.1 {
+                    Capsule()
+                        .fill(Palette.rainStrong)
+                        // full width from 4 mm in an hour on
+                        .frame(width: 8 + 34 * CGFloat(min(mm / 4, 1)), height: 5)
+                    Text(Fmt.number(mm, decimals: 1) + " mm").font(.system(size: 10))
+                }
+            }
+            .foregroundStyle(Palette.rain)
+        }
     }
 
     private var accessibilityText: String {
-        var text = "\(item.label): \(Fmt.temp(item.temp))"
+        var text = "\(newDay ? Fmt.weekdayName(item.id) + " " : "")\(item.label): \(Fmt.temp(item.temp))"
         if let p = item.rainProb, p >= 10 { text += ", Regenrisiko \(Fmt.percent(p))" }
         if let mm = item.precip, mm > 0 { text += ", \(Fmt.precip(mm))" }
         if let w = item.wind { text += ", Wind \(Fmt.wind(w))\(item.windDir.map { " aus " + Fmt.compass($0) } ?? "")" }
+        if let g = item.gust { text += ", Böen bis \(Fmt.wind(g))" }
         if let d = item.dewPoint { text += ", Taupunkt \(Fmt.temp(d))" }
         if let c = item.cloud { text += ", Bewölkung \(Fmt.percent(c))" }
         return text
