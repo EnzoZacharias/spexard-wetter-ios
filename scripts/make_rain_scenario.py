@@ -92,6 +92,7 @@ def nowcast(name: str, full: bool) -> None:
         "rain_start": "2026-11-04T17:55+01:00", "rain_end": "2026-11-04T19:10+01:00",
         "expected_mm": expected, "peak_mm_h": max(rates), "peak_intensity": intensity(max(rates)),
         "peak_at": "2026-11-04T18:25+01:00", "rain_nearby_in_nowcast": True,
+        "bedeutung": "regen", "kurz": "Regen von etwa 17:55 bis 19:10",
         "text": f"Regen ab etwa 17:55 bis etwa 19:10, am stärksten gegen 18:25 mit "
                 f"{str(max(rates)).replace('.', ',')} mm/h (mäßig), zusammen etwa "
                 f"{str(expected).replace('.', ',')} mm.",
@@ -210,6 +211,16 @@ WET_HOURS = {  # hour (precipitation of the hour before) -> mm, chance %
 }
 
 
+LEAD_DAYS = {
+    "2026-11-04": {"symbol": 63, "wetter": "Regen", "regen_pct": 90, "regen_mm": 3.2,
+                   "regen_vergleich_pct": 80, "regen_vergleich_quelle": "ECMWF-ENS",
+                   "gemessen": {"min_c": 1.2, "max_c": 8.4, "station": "Gütersloh", "bis": "2026-11-04T17:30+01:00"}},
+    "2026-11-05": {"symbol": 61, "wetter": "leichter Regen", "regen_pct": 50, "regen_mm": 1.6},
+    "2026-11-06": {"symbol": 81, "wetter": "Regenschauer", "regen_pct": 65, "regen_mm": 4.1,
+                   "boeen_kmh": 58, "boeen_max_kmh": 72, "boeen_max_modell": "ICON-D2"},
+}
+
+
 def hours() -> None:
     d = copy.deepcopy(load("mock_hours"))
     h = d["hours"]
@@ -223,6 +234,11 @@ def hours() -> None:
             h["wet_models"][i] = "3/4"
             h["cloud_pct"][i] = 100
             h["symbol"][i] = 63 if mm >= 1 else 61
+    # the leading values of these days fit the wet hours; the third day gets strong gusts
+    for day, values in LEAD_DAYS.items():
+        for row in d["tage"]:
+            if row["datum"] == day:
+                row.update(values)
     save("mock_hours", d)
 
 

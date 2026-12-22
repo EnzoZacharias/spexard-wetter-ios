@@ -50,6 +50,10 @@ MOCKS: dict[str, str] = {
     "mock_umwelt": "api/umwelt.json",
     "mock_ort": "api/ort__lat-52.09__lon-8.74.json",
     "mock_orte_suche": "api/orte__suche__q-Bad_Salzuflen.json",
+    "mock_historie_tage": "api/historie__zeitraum-tage.json",
+    "mock_historie_wochen": "api/historie__zeitraum-wochen.json",
+    "mock_historie_monate": "api/historie__zeitraum-monate.json",
+    "mock_historie_jahre": "api/historie__zeitraum-jahre.json",
 }
 
 # keys the app does not read, per mock (keeps the files small)
