@@ -2,7 +2,7 @@ import SwiftUI
 
 /// All maps of the app, reachable from each other: the radar tab and the map screens of "Mehr".
 enum MapKind: String, CaseIterable, Identifiable {
-    case radar, regenmenge, satellit, karten, wetterkarte
+    case radar, regenmenge, satellit, messkarte, karten, wetterkarte
 
     var id: String { rawValue }
 
@@ -11,6 +11,7 @@ enum MapKind: String, CaseIterable, Identifiable {
         case .radar: return "Regenradar"
         case .regenmenge: return "Regenmenge"
         case .satellit: return "Satellit"
+        case .messkarte: return "Messwertkarte"
         case .karten: return "Modellkarten"
         case .wetterkarte: return "Wetterkarte Europa"
         }
@@ -21,6 +22,7 @@ enum MapKind: String, CaseIterable, Identifiable {
         case .radar: return "map"
         case .regenmenge: return MoreDestination.regenmenge.systemImage
         case .satellit: return MoreDestination.satellit.systemImage
+        case .messkarte: return MoreDestination.messkarte.systemImage
         case .karten: return MoreDestination.karten.systemImage
         case .wetterkarte: return MoreDestination.wetterkarte.systemImage
         }
@@ -31,6 +33,7 @@ enum MapKind: String, CaseIterable, Identifiable {
         case .radar: return .tab(.radar)
         case .regenmenge: return .more(.regenmenge)
         case .satellit: return .more(.satellit)
+        case .messkarte: return .more(.messkarte)
         case .karten: return .more(.karten)
         case .wetterkarte: return .more(.wetterkarte)
         }

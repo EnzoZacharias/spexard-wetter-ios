@@ -4,6 +4,7 @@ import SwiftUI
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
     case regenmenge
     case satellit
+    case messkarte
     case karten
     case wetterkarte
     case strasse
@@ -30,6 +31,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         switch self {
         case .regenmenge: return ("Regenmenge", "Gefallen in 1 Stunde bis 30 Tagen, mit dem üblichen Wert", "drop.fill", "/regenmenge")
         case .satellit: return ("Satellit", "Wolken über Mitteleuropa, nachts das Nebelbild", "cloud.fill", "/satellit")
+        case .messkarte: return ("Messwertkarte", "Rund 290 Stationen: Temperatur, Wind, Regen, Sicht …", "mappin.and.ellipse", "/messkarte")
         case .karten: return ("Modellkarten", "ICON-D2 für NRW: Regen, Schnee, Böen, CAPE …", "map.fill", "/karten")
         case .wetterkarte: return ("Wetterkarte Europa", "Hochs, Tiefs und Isobaren für fünf Tage", "hurricane", nil)
         case .strasse: return ("Straße & Winter", "Fahrbahntemperatur, Glätte und Schnee", "road.lanes", nil)
@@ -60,7 +62,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
 
     /// The list of the "Mehr" tab in topics.
     static let groups: [MoreGroup] = [
-        MoreGroup(title: "Karten", items: [.regenmenge, .satellit, .karten, .wetterkarte]),
+        MoreGroup(title: "Karten", items: [.regenmenge, .satellit, .messkarte, .karten, .wetterkarte]),
         MoreGroup(title: "Jetzt und heute", items: [.warnungen, .strasse, .umwelt, .messwerte]),
         MoreGroup(title: "Rückblick", items: [.historie]),
         MoreGroup(title: "Vorhersage", items: [.meteogramm, .modelle, .laeufe, .ensembles, .trend]),
@@ -74,6 +76,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         switch self {
         case .regenmenge: RainSumsScreen()
         case .satellit: SatelliteScreen()
+        case .messkarte: StationMapScreen()
         case .karten: MapsScreen()
         case .wetterkarte: PressureChartScreen()
         case .strasse: RoadScreen()
