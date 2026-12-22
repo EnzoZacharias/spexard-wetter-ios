@@ -320,8 +320,8 @@ struct AirCard: View {
                     .font(.title2.weight(.bold))
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
-                    .background(Capsule().fill(EnvironmentScale.airColor(air.index).opacity(0.85)))
-                    .foregroundStyle(air.index == 2 ? Color.black.opacity(0.8) : .white)
+                    .background(Capsule().fill(EnvironmentScale.airColor(air.index)))
+                    .foregroundStyle(EnvironmentScale.airColor(air.index).ink)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("UBA-Luftqualitätsindex").font(.caption.weight(.semibold))
                     Text(stationText).font(.caption).opacity(0.8)
@@ -465,7 +465,7 @@ struct PollenCard: View {
             .frame(minWidth: 44)
             .padding(.vertical, 3)
             .background(Capsule().fill(EnvironmentScale.pollenColor(day?.wert)))
-            .foregroundStyle((day?.wert ?? 0) >= 0.75 && (day?.wert ?? 0) < 2.25 ? Color.black.opacity(0.8) : .white)
+            .foregroundStyle(EnvironmentScale.pollenColor(day?.wert).ink)
             .gridColumnAlignment(.center)
     }
 
@@ -608,7 +608,7 @@ struct UVCard: View {
                 .font(.title2.weight(.bold).monospacedDigit())
                 .frame(width: 46, height: 46)
                 .background(Circle().fill(EnvironmentScale.uvColor(day?.uvIndex)))
-                .foregroundStyle((day?.uvIndex ?? 0) >= 2.5 && (day?.uvIndex ?? 0) < 7.5 ? Color.black.opacity(0.8) : .white)
+                .foregroundStyle(EnvironmentScale.uvColor(day?.uvIndex).ink)
             Text(day?.stufe ?? "–").font(.caption2)
         }
         .frame(maxWidth: .infinity)

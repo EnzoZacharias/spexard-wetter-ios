@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - day / night
 
@@ -77,6 +78,21 @@ extension View {
     func reloadOnReturn(_ action: @escaping () async -> Void) -> some View { modifier(ReloadOnReturn(action: action)) }
     func card() -> some View { modifier(CardBackground()) }
     func screenBackground() -> some View { modifier(ScreenBackground()) }
+}
+
+extension Color {
+    /// Near-black or white, whichever reads better on this colour (contrast after WCAG).
+    var ink: Color {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        guard UIColor(self).getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return .white }
+        // a translucent colour sits on a dark card
+        func linear(_ value: CGFloat) -> Double {
+            let v = Double(value * alpha + 0.12 * (1 - alpha))
+            return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+        }
+        let light = 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+        return light > 0.18 ? Color(red: 0.08, green: 0.08, blue: 0.10) : .white
+    }
 }
 
 enum Palette {
