@@ -14,17 +14,21 @@ extension EnvironmentValues {
     }
 }
 
+/// The sky behind every screen: a deep blue by day, almost black blue by night. Both are dark
+/// enough for white text and the colours of the values (contrast at least 4.5 to 1).
 struct BackgroundGradient: View {
     let night: Bool
 
+    static func top(night: Bool) -> Color {
+        night ? Color(red: 0.04, green: 0.08, blue: 0.20) : Color(red: 0.07, green: 0.28, blue: 0.58)
+    }
+
+    static func bottom(night: Bool) -> Color {
+        night ? Color(red: 0.12, green: 0.19, blue: 0.36) : Color(red: 0.17, green: 0.42, blue: 0.70)
+    }
+
     var body: some View {
-        LinearGradient(
-            colors: night
-                ? [Color(red: 0.04, green: 0.08, blue: 0.20), Color(red: 0.12, green: 0.19, blue: 0.36)]
-                : [Color(red: 0.13, green: 0.42, blue: 0.82), Color(red: 0.38, green: 0.65, blue: 0.93)],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+        LinearGradient(colors: [Self.top(night: night), Self.bottom(night: night)], startPoint: .top, endPoint: .bottom)
     }
 }
 
@@ -36,17 +40,24 @@ struct ScreenBackground: ViewModifier {
         content
             .foregroundStyle(.white)
             .background(BackgroundGradient(night: night).ignoresSafeArea())
-            .toolbarBackground(.hidden, for: .navigationBar)
+            // text that scrolls up disappears behind the bar instead of running into the clock
+            .toolbarBackground(BackgroundGradient.top(night: night), for: .navigationBar)
     }
 }
 
-/// Translucent card on the gradient.
+/// Card on the gradient: darker than the sky by day, lighter by night.
 struct CardBackground: ViewModifier {
+    @Environment(\.isNight) private var night
+
+    static func fill(night: Bool) -> Color {
+        night ? Color.white.opacity(0.14) : Color(red: 0.02, green: 0.10, blue: 0.25).opacity(0.40)
+    }
+
     func body(content: Content) -> some View {
         content
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.white.opacity(0.14)))
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Self.fill(night: night)))
     }
 }
 
