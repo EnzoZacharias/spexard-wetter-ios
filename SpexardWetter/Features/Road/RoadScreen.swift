@@ -292,6 +292,7 @@ struct RoadStationsCard: View {
                 }
             }
             .font(.caption2)
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .accessibilityHidden(true)
         }
         .card()
@@ -340,6 +341,7 @@ struct RoadStationsCard: View {
             }
         }
         .frame(height: 14)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityHidden(true)
     }
 }

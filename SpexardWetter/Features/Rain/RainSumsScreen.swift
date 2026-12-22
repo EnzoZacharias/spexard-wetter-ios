@@ -284,6 +284,8 @@ struct RainSumsTable: View {
                     .minimumScaleFactor(0.75)
                 }
             }
+            // four columns do not fit with the largest text sizes
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             VStack(spacing: 14) {
                 ForEach(periods.filter { $0.anteilPct != nil }) { p in
                     RainShareBar(period: p)

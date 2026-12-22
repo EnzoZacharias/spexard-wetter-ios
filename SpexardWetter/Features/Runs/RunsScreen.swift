@@ -264,6 +264,7 @@ struct AIModelTable: View {
                     row(day)
                 }
             }
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             Text("Tiefst- und Höchstwert, daneben der Regen am Tag. Böen liefert das KI-Modell nicht.")
                 .font(.caption)
                 .opacity(0.8)
