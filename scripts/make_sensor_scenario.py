@@ -21,10 +21,10 @@ def load(name: str) -> dict:
     return json.loads((RES / f"{name}.json").read_text(encoding="utf-8"))
 
 
-def save(name: str, data: dict) -> None:
+def save(name: str, data: dict, suffix: str = SUFFIX) -> None:
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    (RES / f"{name}{SUFFIX}.json").write_text(text + "\n", encoding="utf-8", newline="\n")
-    print(f"{name}{SUFFIX}.json ({len(text)} chars)")
+    (RES / f"{name}{suffix}.json").write_text(text + "\n", encoding="utf-8", newline="\n")
+    print(f"{name}{suffix}.json ({len(text)} chars)")
 
 
 def garden(data: dict) -> None:
@@ -60,6 +60,17 @@ def months() -> None:
     save("mock_historie_monate", d)
 
 
+def between_patterns() -> None:
+    """`-scenario uebergang`: the DWD names no Großwetterlage, only a line (as on 22.12.2026)."""
+    d = load("mock_large_scale")
+    d["grosswetterlage"].update({
+        "code": None, "name": None, "grosswettertyp": None, "zirkulationsform": None, "zyklonal": None,
+        "zusatz": "Übergang zu NWz", "zeile": "Übergang zu NWz", "hinweis": "Großwetterlage im Bericht nicht erkannt",
+    })
+    save("mock_large_scale", d, "_szenario_uebergang")
+
+
 if __name__ == "__main__":
+    between_patterns()
     days()
     months()

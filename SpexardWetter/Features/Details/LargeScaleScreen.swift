@@ -76,17 +76,24 @@ struct LargeScaleContent: View {
     private func gwlCard(_ g: LargeScaleResponse.Gwl) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             CardTitle("Großwetterlage (DWD)", systemImage: "globe.europe.africa.fill", info: "gwl")
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(g.code ?? "–")
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                Text(g.name ?? "").font(.title3.weight(.semibold))
+            if let code = g.code {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(code).font(.system(size: 34, weight: .bold, design: .rounded))
+                    Text(g.name ?? "").font(.title3.weight(.semibold))
+                }
+            } else {
+                // between two patterns the DWD writes a line instead of a code ("Übergang zu NWz")
+                Text(g.zeile ?? g.hinweis ?? "Im Bericht nicht genannt")
+                    .font(.title3.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Der DWD-Bericht nennt gerade keine einzelne Lage.").font(.footnote).opacity(0.85)
             }
             HStack(spacing: 8) {
                 if let typ = g.grosswettertyp { chip("Typ \(typ)") }
                 if let form = g.zirkulationsform { chip(form) }
                 if let cyc = g.zyklonal { chip(cyc ? "zyklonal (Tief)" : "antizyklonal (Hoch)") }
             }
-            if let extra = g.zusatz { Text("Zusatz des DWD: \(extra)").font(.callout) }
+            if let extra = g.zusatz, extra != g.zeile || g.code != nil { Text("Zusatz des DWD: \(extra)").font(.callout) }
             if let info = typeInfo(g.grosswettertyp), let text = winter ? info.winterhalbjahr : info.sommerhalbjahr {
                 Text("Typisch im \(winter ? "Winter" : "Sommer")halbjahr: \(text)").font(.footnote).opacity(0.9)
             }

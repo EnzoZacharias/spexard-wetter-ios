@@ -11,6 +11,9 @@ struct LargeScaleResponse: Decodable {
         let zirkulationsform: String?
         let zyklonal: Bool?
         let zusatz: String?
+        /// The DWD's line without a code ("Übergang zu NWz").
+        let zeile: String?
+        let hinweis: String?
         let bericht: String?
         let ausgegebenLokal: String?
         @Lenient var alterH: Double?
