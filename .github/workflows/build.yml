@@ -150,8 +150,30 @@ jobs:
           shot belastung-umwelt -screen umwelt -scrollBottom -scenario belastung
           shot belastung-pollen -screen umwelt -scrollBottom -option pollen -scenario belastung
           shot belastung-biowetter -screen umwelt -scrollBottom -option bio -scenario belastung
+          # maps, road weather, winter and model runs (scripts/make_page_mocks.py)
+          WAIT=12 shot regenmenge -screen regenmenge
+          WAIT=14 shot regenmenge-ort -screen regenmenge -option 30d -mapPoint 51.30,7.00
+          shot regenmenge-unten -screen regenmenge -scrollBottom
+          WAIT=12 shot satellit -screen satellit
+          WAIT=12 shot satellit-nebel -screen satellit -option nebel -scenario nacht
+          WAIT=12 shot messkarte -screen messkarte
+          WAIT=12 shot messkarte-wind -screen messkarte -option wind
+          shot messkarte-listen -screen messkarte -scrollBottom
+          shot messkarte-station -screen messkarte -station 0-20000-0-10427
+          shot wetterkarte -screen wetterkarte
+          shot wetterkarte-gross -screen wetterkarte -mapFrame 2 -mapZoom 2
+          shot wetterkarte-lesen -screen wetterkarte -scrollBottom
+          shot strasse -screen strasse
+          shot strasse-glaette -screen strasse -scenario glaette
+          shot strasse-winter -screen strasse -scrollBottom
+          shot glaette-home -scenario glaette
+          shot glaette-weihnacht -scenario glaette -scrollWinter
+          shot laeufe -screen laeufe
+          shot laeufe-temperatur -screen laeufe -option tmax
+          shot laeufe-ki -screen laeufe -scrollBottom
           xcrun simctl ui "$DEVICE" appearance dark
           shot home-dark
+          shot messkarte-station-dark -screen messkarte -station 0-20000-0-10427
           ls -la screenshots
 
       - name: Build the app for the iPhone (unsigned .ipa, AltStore signs it)
