@@ -188,10 +188,16 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
       die Weihnachtskarte, bei den Warnungen der Satz zur Straße (`-scenario glaette`)
 - [x] Mehr → Lauf für Lauf (`/api/v1/modelle/laeufe`, `/api/v1/modelle/ki`): die letzten fünf Läufe von ECMWF, GFS und ICON je
       Tag, größter Sprung umrandet; darunter das KI-Modell AIFS neben ECMWF
+- [x] Live-Aktivität „Regen im Blick“ (`Shared/RainActivity.swift`, ohne Push): Start auf der Regenkarte, unter „Radar am
+      Standort“ oder als Aktion der Kurzbefehle-App; Countdown, 5-Minuten-Balken, Zeit des Radarbilds, „Neu laden“ ohne die
+      App zu öffnen; nach 45 Minuten „veraltet“ (`-scenario regen -rainActivity`)
+- [x] Startseite: Rennrad-Fenster heute und morgen (`weather_briefing`), Tipp öffnet beide Tage mit Einschränkungen,
+      Auffälligkeiten und der Einschätzung des DWD (`-scrollTo rennrad`, `-showBriefing`)
 - [x] Beispieldaten dazu aus den Fixtures der Webseite: `python scripts/make_page_mocks.py <wetter-mcp>`
 
 ## Als Nächstes
 
+- [ ] „Regen im Blick“ auf dem Gerät prüfen (Sperrbildschirm, Dynamic Island, „Neu laden“, Aktion in einer Automation)
 - [ ] Neue Karten und Straße & Winter auf dem Gerät prüfen (Tippen auf Stationen, Zoomen der Wetterkarte, Film des
       Satelliten im Mobilfunk: je Bild etwa 75 KB)
 
