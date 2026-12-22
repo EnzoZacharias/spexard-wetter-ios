@@ -67,7 +67,8 @@ struct RideRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Text(day.title).font(.subheadline).opacity(0.9).frame(width: 62, alignment: .leading)
+            // the sheet has the day as heading of the card
+            if !full { Text(day.title).font(.subheadline).opacity(0.9).frame(width: 62, alignment: .leading) }
             VStack(alignment: .leading, spacing: 6) {
                 if windows.isEmpty {
                     Text(day.rennrad?.hinweis ?? "Kein passendes Fenster.").font(.subheadline)
