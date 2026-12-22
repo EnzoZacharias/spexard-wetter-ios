@@ -151,6 +151,12 @@ struct PlaceForecastResponse: Decodable {
         for i in 1..<n where wet(i) {
             return "Niederschlag ab etwa \(clock(i - 1)) Uhr"
         }
+        // drizzle in the weather code without a measurable amount: not dry, but nothing to speak of
+        let drops = (1..<n).contains { i in
+            guard let codes = s.wetterCode, codes.indices.contains(i), let code = codes[i] else { return false }
+            return code >= 51
+        }
+        if drops { return "In den nächsten \(lookahead) Stunden höchstens einzelne Tropfen" }
         return "In den nächsten \(lookahead) Stunden trocken"
     }
 

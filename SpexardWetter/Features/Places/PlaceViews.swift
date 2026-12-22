@@ -23,6 +23,7 @@ struct PlaceButton: View {
 struct PlacePickerSheet: View {
     @ObservedObject private var store = PlaceStore.shared
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isNight) private var night
     @State private var query = LaunchArgs.value("-placeSearch") ?? ""
     @State private var results: [Place] = []
     @State private var searching = false
@@ -90,6 +91,8 @@ struct PlacePickerSheet: View {
                     Text("Ortssuche: Open-Meteo Geocoding (GeoNames, CC BY 4.0)").font(.caption2).opacity(0.7)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(BackgroundGradient(night: night).ignoresSafeArea())
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Ort in Deutschland suchen")
             .onSubmit(of: .search) { Task { await search() } }
             .navigationTitle("Orte")
