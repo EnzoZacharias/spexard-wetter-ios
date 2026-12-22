@@ -351,15 +351,19 @@ struct ForecastStrip: View {
 struct WindCell: View {
     let kmh: Double?
     let height: CGFloat
+    @Environment(\.widgetRenderingMode) private var mode
+
+    /// Tinted home screens turn every colour into white: a filled cell would hide its number.
+    private var plain: Bool { mode != .fullColor }
 
     var body: some View {
         Text(kmh.map { Fmt.number($0, decimals: 0) } ?? "–")
             .font(.system(size: height < 14 ? 8 : 10, weight: .bold))
-            .foregroundStyle(WindScale.ink(kmh))
+            .foregroundStyle(plain ? .white : WindScale.ink(kmh))
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
-            .background(RoundedRectangle(cornerRadius: 2).fill(WindScale.color(kmh)))
+            .background(RoundedRectangle(cornerRadius: 2).fill(plain ? Color.white.opacity(0.15) : WindScale.color(kmh)))
             .padding(.horizontal, 0.5)
     }
 }

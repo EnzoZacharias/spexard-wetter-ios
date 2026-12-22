@@ -94,7 +94,7 @@ struct MediumWidget: View {
                             Text(s.shortPlace).font(.footnote.weight(.semibold)).lineLimit(1)
                             WidgetWarningMark(snapshot: s)
                         }
-                        RefreshTimeButton(text: s.offline ? "Stand \(Fmt.time(s.time ?? s.stand))" : Fmt.time(s.time ?? s.stand))
+                        RefreshTimeButton(text: s.timeText)
                             .opacity(0.7)
                         HStack(alignment: .center, spacing: 6) {
                             Text(Fmt.temp(s.temp))
@@ -399,7 +399,7 @@ struct WidgetNoteRow: View {
                 .font(.system(size: 10))
                 .foregroundStyle(tint)
                 .padding(.top, 1)
-            (Text((note.begriff ?? "Was heißt das jetzt") + ": ").fontWeight(.semibold).foregroundStyle(tint)
+            (Text((note.term ?? "Was heißt das jetzt") + ": ").fontWeight(.semibold).foregroundStyle(tint)
                 + Text(note.text))
                 .font(.system(size: 10.5))
                 .lineLimit(3)

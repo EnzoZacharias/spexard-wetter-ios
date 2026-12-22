@@ -21,13 +21,17 @@ struct WeatherProvider: TimelineProvider {
         }
     }
 
-    /// One entry per load; the next load after 20 minutes (15 after a failure).
+    /// Entries for now and the next full hours from one load; the next load after 20 minutes
+    /// (15 after a failure), whenever the system allows it.
     func getTimeline(in context: Context, completion: @escaping (Timeline<WeatherEntry>) -> Void) {
         Task {
-            let snapshot = await WidgetSnapshot.load()
-            let minutes: Double = snapshot == nil ? 15 : 20
-            let entry = WeatherEntry(date: Date(), snapshot: snapshot)
-            completion(Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(minutes * 60))))
+            guard let answers = await WidgetAnswers.load() else {
+                let entry = WeatherEntry(date: Date(), snapshot: nil)
+                completion(Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(15 * 60))))
+                return
+            }
+            let entries = answers.timeline().map { WeatherEntry(date: $0.date, snapshot: $0.snapshot) }
+            completion(Timeline(entries: entries, policy: .after(Date().addingTimeInterval(20 * 60))))
         }
     }
 }
@@ -48,7 +52,7 @@ struct WeatherWidgetView: View {
     private var link: URL? {
         guard let s = entry.snapshot else { return URL(string: "spexardwetter://wetter") }
         if s.warningTitle != nil { return URL(string: "spexardwetter://warnungen") }
-        if let rain = s.rainHeadline, !rain.hasPrefix("Trocken") { return URL(string: "spexardwetter://radar") }
+        if s.rainComing { return URL(string: "spexardwetter://radar") }
         return URL(string: "spexardwetter://wetter")
     }
 }
@@ -150,7 +154,7 @@ struct HistoryWidgetView: View {
     var body: some View {
         HistoryWidgetContent(family: family, data: entry.data, placeholder: entry.placeholder)
             .containerBackground(for: .widget) {
-                BackgroundGradient(night: false)
+                BackgroundGradient(night: WeatherDerived.isNight(at: entry.date, sun: nil))
             }
             .widgetURL(URL(string: "spexardwetter://historie"))
     }
@@ -211,7 +215,7 @@ struct MeasurementWidgetView: View {
     var body: some View {
         MeasurementWidgetContent(family: family, data: entry.data, kind: entry.kind, placeholder: entry.placeholder)
             .containerBackground(for: .widget) {
-                BackgroundGradient(night: true)
+                BackgroundGradient(night: WeatherDerived.isNight(at: entry.date, sun: nil))
             }
             .widgetURL(URL(string: "spexardwetter://messwerte"))
     }
@@ -325,7 +329,7 @@ struct PlaceWidgetView: View {
     var body: some View {
         PlaceWidgetContent(family: family, data: entry.data, placeName: entry.placeName, placeholder: entry.placeholder)
             .containerBackground(for: .widget) {
-                BackgroundGradient(night: true)
+                BackgroundGradient(night: WeatherDerived.isNight(at: entry.date, sun: nil))
             }
     }
 }
