@@ -128,9 +128,14 @@ enum WeatherDerived {
            let rise = Self.clock(sun.sunrise, on: date), let set = Self.clock(sun.sunset, on: date) {
             return date < rise || date >= set
         }
-        let h = Fmt.calendar.component(.hour, from: date)
-        return h < 7 || h >= 17
+        // no sun times at hand (widgets with their own data): usual times of the month in Germany
+        let month = Fmt.calendar.component(.month, from: date) - 1
+        let hour = Double(Fmt.calendar.component(.hour, from: date)) + Double(Fmt.calendar.component(.minute, from: date)) / 60
+        return hour < usualSunrise[month] || hour >= usualSunset[month]
     }
+
+    private static let usualSunrise: [Double] = [8.4, 7.7, 6.7, 6.5, 5.5, 5.1, 5.4, 6.1, 6.9, 7.7, 7.6, 8.4]
+    private static let usualSunset: [Double] = [16.7, 17.6, 18.5, 20.3, 21.1, 21.7, 21.6, 20.8, 19.7, 18.5, 16.7, 16.3]
 
     /// The next `limit` hours from the current hour on.
     static func hourItems(_ hours: HoursResponse?, reference: Date, limit: Int = 24) -> [HourItem] {

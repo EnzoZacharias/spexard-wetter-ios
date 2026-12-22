@@ -166,7 +166,7 @@ struct PlaceLiteScreen: View {
                     if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                     if let data = loader.value {
                         PlaceHeader(place: place, data: data)
-                        PlaceWarnings(warnings: data.warnungen, area: data.ort?.warnzelle ?? place.name, reference: reference)
+                        PlaceWarnings(warnings: data.warnungen?.filter { !$0.isOver(at: reference) }, area: data.ort?.warnzelle ?? place.name, reference: reference)
                         ForEach(data.hinweise ?? [], id: \.self) { note in
                             NoteCallout(note: note)
                         }
@@ -210,6 +210,7 @@ struct PlaceLiteScreen: View {
                 await loader.load(place.forecastEndpoint)
             }
             .task(id: place.id) { await loader.loadIfNeeded(place.forecastEndpoint, maxAge: 600) }
+            .reloadOnReturn { await loader.loadIfNeeded(place.forecastEndpoint, maxAge: 600) }
             .screenBackground()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

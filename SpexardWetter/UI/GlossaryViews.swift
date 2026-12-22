@@ -22,7 +22,8 @@ struct InfoButton: View {
                     .font(compact ? .caption2 : .footnote)
                     .opacity(0.75)
                     .frame(minWidth: compact ? 20 : 24, minHeight: compact ? 18 : 24)
-                    .contentShape(Rectangle())
+                    // reacts around the small symbol too (44 points)
+                    .contentShape(Rectangle().inset(by: -11))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Was ist \(entry.begriff)?")
@@ -183,7 +184,7 @@ struct NoteCallout: View {
                 if compact { withAnimation(.snappy) { expanded.toggle() } }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(title): \(text)\(caption.map { ". \($0)" } ?? "")")
+            .accessibilityLabel("Was heißt das jetzt, \(title): \(text)\(caption.map { ". \($0)" } ?? "")")
             Spacer(minLength: 0)
             if let glossaryId { InfoButton(glossaryId) }
         }
@@ -203,7 +204,8 @@ extension NoteCallout {
     init(note: GlossaryNote, compact: Bool = false) {
         self.init(
             text: note.text,
-            title: note.titel ?? "Was heißt das jetzt",
+            // the term, not the same words over every note
+            title: note.term ?? note.titel ?? "Was heißt das jetzt",
             glossaryId: note.id,
             level: note.stufe,
             caption: [note.quelle, note.wann].compactMap { $0 }.filter { !$0.isEmpty && $0 != "jetzt" }.joined(separator: " · "),

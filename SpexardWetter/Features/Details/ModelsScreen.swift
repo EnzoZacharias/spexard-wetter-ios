@@ -94,7 +94,9 @@ struct ModelsScreen: View {
             Haptics.armRefresh()
             await loader.reload()
         }
+        .sharedChartCursor()
         .task { await loader.loadIfNeeded(.modelHours, maxAge: 900) }
+        .reloadOnReturn { await loader.loadIfNeeded(.modelHours, maxAge: 900) }
         .screenBackground()
         .navigationTitle("Modellvergleich")
         .navigationBarTitleDisplayMode(.inline)

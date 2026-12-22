@@ -39,6 +39,7 @@ struct HistoryScreen: View {
             await loader.load(unit.endpoint)
         }
         .task(id: unit) { await loader.loadIfNeeded(unit.endpoint, maxAge: 600) }
+        .reloadOnReturn { await loader.loadIfNeeded(unit.endpoint, maxAge: 600) }
         .screenBackground()
         .navigationTitle("Historie")
         .navigationBarTitleDisplayMode(.inline)

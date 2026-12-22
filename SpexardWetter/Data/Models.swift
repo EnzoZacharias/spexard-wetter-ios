@@ -257,6 +257,7 @@ struct HoursResponse: Decodable {
         @Lenient var gemessen: Measured?
     }
 
+    let generatedAt: String?
     let hours: Hours
     let sun: [Sun]?
     let days: [Day]?

@@ -10,7 +10,6 @@ struct DayDetailSheet: View {
     let dayId: String
     let model: HomeModel
     @Environment(\.dismiss) private var dismiss
-    @State private var cursor = ChartCursor()
 
     private var day: ForecastResponse.Day? { model.forecast?.days.first { $0.date == dayId } }
     private var item: DayItem? { model.days.first { $0.id == dayId } }
@@ -30,7 +29,7 @@ struct DayDetailSheet: View {
                 }
                 .padding(16)
             }
-            .environment(\.chartCursor, cursor)
+            .sharedChartCursor()
             .screenBackground()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)

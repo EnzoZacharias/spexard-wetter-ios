@@ -63,6 +63,8 @@ enum Fmt {
     static func dayMonth(_ date: Date) -> String { dayFormatter.string(from: date) }
     static func longDate(_ date: Date) -> String { longDateFormatter.string(from: date) }
     /// "Mi" (without the dot of the German short form).
+    static func weekdayName(_ date: Date) -> String { weekdayFormatter.string(from: date) }
+
     static func weekdayShort(_ date: Date) -> String {
         weekdayShortFormatter.string(from: date).replacingOccurrences(of: ".", with: "")
     }
@@ -106,11 +108,17 @@ enum Fmt {
         return number(value, decimals: decimals) + "°"
     }
 
-    static func number(_ value: Double, decimals: Int) -> String {
+    /// One formatter per number of digits (making them anew for every value slows long lists down).
+    private static let numberFormatters: [NumberFormatter] = (0...4).map { digits in
         let f = NumberFormatter()
         f.locale = locale
-        f.minimumFractionDigits = decimals
-        f.maximumFractionDigits = decimals
+        f.minimumFractionDigits = digits
+        f.maximumFractionDigits = digits
+        return f
+    }
+
+    static func number(_ value: Double, decimals: Int) -> String {
+        let f = numberFormatters[min(max(decimals, 0), numberFormatters.count - 1)]
         let rounded = (value * pow(10, Double(decimals))).rounded() / pow(10, Double(decimals))
         let text = f.string(from: NSNumber(value: abs(rounded))) ?? "\(abs(rounded))"
         return rounded < 0 ? "\u{2212}" + text : text

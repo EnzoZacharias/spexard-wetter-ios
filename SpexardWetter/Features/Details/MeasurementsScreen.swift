@@ -23,6 +23,7 @@ struct MeasurementsScreen: View {
                 if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                 if let data = loader.value {
                     MeasurementsContent(data: data)
+                        .sharedChartCursor()
                         .opacity(loader.loading ? 0.6 : 1)
                 } else if let error = loader.error {
                     StateMessage(kind: .error, text: error) { await loader.reload() }.card()
@@ -38,6 +39,7 @@ struct MeasurementsScreen: View {
             await loader.load(endpoint)
         }
         .task(id: hours) { await loader.loadIfNeeded(endpoint, maxAge: 300) }
+        .reloadOnReturn { await loader.loadIfNeeded(endpoint, maxAge: 300) }
         .screenBackground()
         .navigationTitle("Messwerte")
         .navigationBarTitleDisplayMode(.inline)

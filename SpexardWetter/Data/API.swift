@@ -188,9 +188,14 @@ struct APIClient {
 
     /// `-mock -scenario regen`: made-up test answers for the screenshots
     /// (`mock_<name>_szenario_regen.json`), only in mock mode.
-    static var mockScenario: String? {
+    static var mockScenario: String? { mockValue("-scenario") }
+
+    /// `-mock -time 2026-11-04T13:10+01:00`: the example answers seen at another time of the day.
+    static var mockTime: String? { mockValue("-time") }
+
+    private static func mockValue(_ name: String) -> String? {
         let args = ProcessInfo.processInfo.arguments
-        guard isMock, let i = args.firstIndex(of: "-scenario"), args.indices.contains(i + 1) else { return nil }
+        guard isMock, let i = args.firstIndex(of: name), args.indices.contains(i + 1) else { return nil }
         return args[i + 1]
     }
 

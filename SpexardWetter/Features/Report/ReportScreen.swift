@@ -74,6 +74,7 @@ struct ReportScreen: View {
             }
         }
         .task(id: kind) { await loader.loadIfNeeded(kind.endpoint, maxAge: 600) }
+        .reloadOnReturn { await loader.loadIfNeeded(kind.endpoint, maxAge: 600) }
     }
 }
 

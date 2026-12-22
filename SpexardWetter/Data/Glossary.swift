@@ -147,6 +147,12 @@ struct GlossaryNote: Decodable, Hashable, Identifiable {
     func hash(into h: inout Hasher) { h.combine(id); h.combine(bezug) }
 
     var isAlert: Bool { stufe == "achtung" }
+
+    /// "Inversion" (from "Inversion (Temperaturumkehr)").
+    var term: String? {
+        guard let first = begriff?.components(separatedBy: " (").first, !first.isEmpty else { return nil }
+        return first
+    }
 }
 
 struct GlossaryNotesResponse: Decodable {

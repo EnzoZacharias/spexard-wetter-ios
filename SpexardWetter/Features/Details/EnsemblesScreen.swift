@@ -38,7 +38,7 @@ struct EnsemblesScreen: View {
                 case .ecmwf, .gefs:
                     loaded(temp) { PlumeCard(data: $0) }
                 case .regen:
-                    loaded(rain) { RainChanceCard(data: $0) }
+                    loaded(rain) { RainChanceCard(data: $0).sharedChartCursor() }
                 case .tage:
                     loaded(days) { CertaintyCard(data: $0) }
                 }

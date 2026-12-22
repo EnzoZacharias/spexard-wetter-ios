@@ -118,7 +118,7 @@ final class ChartCursor {
         let target = points.min { abs($0.timeIntervalSince(finger)) < abs($1.timeIntervalSince(finger)) }
         guard let target, target != date else { return }
         date = target
-        Haptics.selection()
+        Task { @MainActor in Haptics.selection() }
     }
 }
 
@@ -132,6 +132,19 @@ extension EnvironmentValues {
         get { self[ChartCursorKey.self] }
         set { self[ChartCursorKey.self] = newValue }
     }
+}
+
+/// All charts inside follow the same finger.
+struct SharedChartCursor: ViewModifier {
+    @State private var cursor = ChartCursor()
+
+    func body(content: Content) -> some View {
+        content.environment(\.chartCursor, cursor)
+    }
+}
+
+extension View {
+    func sharedChartCursor() -> some View { modifier(SharedChartCursor()) }
 }
 
 /// The vertical line at the chosen time. Own view: only it is drawn again while the finger moves.

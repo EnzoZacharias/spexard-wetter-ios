@@ -61,7 +61,20 @@ struct CardBackground: ViewModifier {
     }
 }
 
+/// Runs when the app comes back to the front (screens that stayed open show old values otherwise).
+struct ReloadOnReturn: ViewModifier {
+    @Environment(\.scenePhase) private var phase
+    let action: () async -> Void
+
+    func body(content: Content) -> some View {
+        content.onChange(of: phase) { _, now in
+            if now == .active { Task { await action() } }
+        }
+    }
+}
+
 extension View {
+    func reloadOnReturn(_ action: @escaping () async -> Void) -> some View { modifier(ReloadOnReturn(action: action)) }
     func card() -> some View { modifier(CardBackground()) }
     func screenBackground() -> some View { modifier(ScreenBackground()) }
 }
