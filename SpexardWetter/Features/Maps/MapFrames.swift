@@ -51,7 +51,8 @@ actor MapFrames {
         if let data = pngs[path] { return data }
         let data: Data?
         if APIClient.isMock {
-            data = mock.flatMap { Bundle.main.url(forResource: $0, withExtension: "png") }.flatMap { try? Data(contentsOf: $0) }
+            data = mock.flatMap { Bundle.main.url(forResource: $0, withExtension: "png") ?? Bundle.main.url(forResource: $0, withExtension: "jpg") }
+                .flatMap { try? Data(contentsOf: $0) }
         } else {
             data = await download(path)
         }
@@ -68,7 +69,7 @@ actor MapFrames {
         let base = ServerSettings.normalized(ServerSettings.current)
         guard !base.isEmpty, let url = URL(string: base + path) else { return nil }
         var request = URLRequest(url: url)
-        request.setValue("image/png", forHTTPHeaderField: "Accept")
+        request.setValue("image/png, image/jpeg", forHTTPHeaderField: "Accept")
         guard let (data, response) = try? await session.data(for: request),
               let http = response as? HTTPURLResponse, http.statusCode == 200 else { return nil }
         return data
