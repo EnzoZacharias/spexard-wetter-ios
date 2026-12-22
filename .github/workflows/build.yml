@@ -187,6 +187,14 @@ jobs:
           xcrun simctl ui "$DEVICE" appearance dark
           shot home-dark
           shot messkarte-station-dark -screen messkarte -station 0-20000-0-10427
+          # the largest usual text size (Settings, accessibility)
+          xcrun simctl ui "$DEVICE" content_size accessibility-large || true
+          shot schrift-gross-regenmenge -screen regenmenge -scrollBottom
+          shot schrift-gross-strasse -screen strasse
+          shot schrift-gross-laeufe -screen laeufe
+          shot schrift-gross-messkarte -screen messkarte -scrollBottom
+          shot schrift-gross-skewt -screen skewt -option 850
+          xcrun simctl ui "$DEVICE" content_size large || true
           ls -la screenshots
 
       - name: Build the app for the iPhone (unsigned .ipa, AltStore signs it)
