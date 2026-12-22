@@ -5,6 +5,7 @@ import WidgetKit
 struct WidgetPreviewScreen: View {
     @State private var snapshot: WidgetSnapshot?
     @State private var history: HistoryWidgetData?
+    @State private var report: ReportWidgetData?
     @State private var now: WeatherNow?
     @State private var environment: EnvironmentResponse?
     @State private var place: Place?
@@ -21,7 +22,7 @@ struct WidgetPreviewScreen: View {
             .task {
                 if !loaded { await reload() }
                 // screenshots: `-screen widgets -option gross` starts at the large widget
-                if let target = LaunchArgs.option, ["gross", "historie", "messwert", "ort"].contains(target) {
+                if let target = LaunchArgs.option, ["gross", "historie", "messwert", "ort", "bericht"].contains(target) {
                     try? await Task.sleep(nanoseconds: 400_000_000)
                     proxy.scrollTo(target, anchor: .top)
                 }
@@ -64,6 +65,12 @@ struct WidgetPreviewScreen: View {
                 systemWidget(.systemLarge, width: 364, height: 382)
             }
             .id("gross")
+            section("Wetterbericht") {
+                reportWidget(.systemMedium, height: 170)
+                reportWidget(.systemLarge, height: 382)
+                reportAccessory()
+            }
+            .id("bericht")
             section("Historie Garten") {
                 HStack(alignment: .top, spacing: 14) {
                     historyWidget(.systemSmall, width: 170, height: 170)
@@ -126,10 +133,12 @@ struct WidgetPreviewScreen: View {
     private func reload() async {
         async let main = WidgetSnapshot.load()
         async let past = HistoryWidgetData.load()
+        async let text = ReportWidgetData.load()
         async let current: Fetched<WeatherNow> = APIClient().fetch(.now)
         async let env: Fetched<EnvironmentResponse> = APIClient().fetch(.environment)
         snapshot = await main
         history = await past
+        report = await text
         now = (try? await current)?.value
         environment = (try? await env)?.value
         let chosen = await MainActor.run { PlaceStore.shared.favorites.first ?? (APIClient.isMock ? PlaceStore.mockPlace : nil) }
@@ -142,7 +151,7 @@ struct WidgetPreviewScreen: View {
         PlaceWidgetContent(family: family, data: placeData, placeName: place?.name, placeholder: !loaded)
             .padding(16)
             .frame(width: width, height: height)
-            .background(BackgroundGradient(night: true))
+            .background(BackgroundGradient(night: snapshot?.night ?? false))
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.25)))
     }
@@ -166,7 +175,7 @@ struct WidgetPreviewScreen: View {
         MeasurementWidgetContent(family: .systemSmall, data: measurementData(kind), kind: kind, placeholder: !loaded)
             .padding(16)
             .frame(width: 170, height: 170)
-            .background(BackgroundGradient(night: true))
+            .background(BackgroundGradient(night: snapshot?.night ?? false))
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.25)))
     }
@@ -175,6 +184,23 @@ struct WidgetPreviewScreen: View {
         MeasurementWidgetContent(family: family, data: measurementData(kind), kind: kind, placeholder: !loaded)
             .foregroundStyle(.white)
             .frame(width: width, height: height, alignment: .leading)
+            .padding(8)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.black.opacity(0.45)))
+    }
+
+    private func reportWidget(_ family: WidgetFamily, height: CGFloat) -> some View {
+        ReportWidgetContent(family: family, data: report, placeholder: !loaded)
+            .padding(16)
+            .frame(width: 364, height: height)
+            .background(BackgroundGradient(night: snapshot?.night ?? false))
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.25)))
+    }
+
+    private func reportAccessory() -> some View {
+        ReportWidgetContent(family: .accessoryRectangular, data: report, placeholder: !loaded)
+            .foregroundStyle(.white)
+            .frame(width: 172, height: 76, alignment: .leading)
             .padding(8)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.black.opacity(0.45)))
     }
@@ -191,7 +217,7 @@ struct WidgetPreviewScreen: View {
             HistoryWidgetContent(family: family, data: history, placeholder: !loaded)
                 .padding(16)
                 .frame(width: width, height: height)
-                .background(BackgroundGradient(night: false))
+                .background(BackgroundGradient(night: snapshot?.night ?? false))
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.25)))
         }

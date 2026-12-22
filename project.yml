@@ -77,6 +77,7 @@ targets:
       - path: SpexardWetter/Data/Models+History.swift
       - path: SpexardWetter/Data/Models+Environment.swift
       - path: SpexardWetter/Data/Models+Places.swift
+      - path: SpexardWetter/Data/Models+Report.swift
       - path: SpexardWetter/Shared
       - path: SpexardWetter/UI/Theme.swift
       - path: SpexardWetter/UI/GlossaryViews.swift
