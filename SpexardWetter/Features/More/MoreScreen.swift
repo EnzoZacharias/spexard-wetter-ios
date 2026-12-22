@@ -19,6 +19,8 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
     case trend
     case grosswetterlage
     case profil
+    /// Reached from the profile page, not listed.
+    case skewt
     case modellguete
     case status
     case widgets
@@ -46,6 +48,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .trend: return ("Trend", "Tag 8 bis 16 und die Wochen danach", "chart.line.uptrend.xyaxis", "/trend")
         case .grosswetterlage: return ("Großwetterlage", "Wetterlage, Regime, Polarwirbel, AO und NAO", "globe.europe.africa.fill", "/grosswetterlage")
         case .profil: return ("Profil", "Radiosonde: Temperatur über der Höhe", "arrow.up.and.down.text.horizontal", "/profil")
+        case .skewt: return ("Skew-T & Hodograph", "Der Aufstieg der Radiosonde als Fachdiagramm", "point.topleft.down.to.point.bottomright.curvepath", nil)
         case .modellguete: return ("Modellgüte", "Welches Modell lag zuletzt richtig?", "checkmark.seal.fill", "/verifikation")
         case .status: return ("Status", "Zustand des Wetterservers und der Quellen", "server.rack", "/status")
         case .widgets: return ("Widgets", "Vorschau für Home- und Sperrbildschirm", "rectangle.3.group.fill", nil)
@@ -91,6 +94,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .trend: TrendScreen()
         case .grosswetterlage: LargeScaleScreen()
         case .profil: ProfileScreen()
+        case .skewt: SkewTScreen()
         case .modellguete: VerificationScreen()
         case .status: StatusScreen()
         case .widgets: WidgetPreviewScreen()

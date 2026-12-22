@@ -180,6 +180,7 @@ struct SoundingContent: View {
                 StateMessage(kind: .empty, text: "Keine Messwerte der Sonde").card()
             }
 
+            SkewTLinkRow()
             factsCard
             if let cmp = data.vsIconD2 {
                 VStack(alignment: .leading, spacing: 6) {

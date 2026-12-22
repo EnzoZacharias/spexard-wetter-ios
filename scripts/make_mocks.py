@@ -54,7 +54,6 @@ MOCKS: dict[str, str] = {
 
 # keys the app does not read, per mock (keeps the files small)
 EXTRA_DROP: dict[str, tuple[str, ...]] = {
-    "mock_profil_sonde": ("hintergrund", "pfad"),
     "mock_verifikation_7": ("zeitreihe", "inversion"),
     "mock_verifikation_30": ("zeitreihe", "inversion"),
     "mock_verifikation_90": ("zeitreihe", "inversion"),
