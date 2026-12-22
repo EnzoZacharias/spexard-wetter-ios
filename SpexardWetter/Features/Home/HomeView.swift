@@ -40,6 +40,7 @@ struct HomeView: View {
                         }
                         ChristmasHomeCard().id("winter")
                         AttentionCard()
+                        RideCard(refreshed: model.lastUpdate).id("rennrad")
                         NowDetailsCard(now: model.now, sun: model.todaySun)
                         if let environment = model.environment {
                             EnvironmentHomeCard(data: environment) { openRoute(.more(.umwelt)) }
@@ -77,10 +78,10 @@ struct HomeView: View {
                         try? await Task.sleep(nanoseconds: 300_000_000)
                         proxy.scrollTo("days", anchor: .top)
                     }
-                    // screenshots: `-scrollWinter` shows the card on white Christmas
-                    if ProcessInfo.processInfo.arguments.contains("-scrollWinter") {
+                    // screenshots: `-scrollTo winter` or `-scrollTo rennrad` shows that card
+                    if let target = LaunchArgs.value("-scrollTo") {
                         try? await Task.sleep(nanoseconds: 1_200_000_000)
-                        proxy.scrollTo("winter", anchor: .top)
+                        proxy.scrollTo(target, anchor: .top)
                     }
                     // screenshots: `-scrollUmwelt` shows the Umwelt card
                     if ProcessInfo.processInfo.arguments.contains("-scrollUmwelt") {
