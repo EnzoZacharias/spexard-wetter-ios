@@ -26,6 +26,9 @@ struct ProfileScreen: View {
     @State private var view: ProfileView = LaunchArgs.option.flatMap(ProfileView.init(rawValue:)) ?? .sonde
     static let noteIds = ["cape", "lifted_index", "inversion", "llj", "nullgradgrenze", "warmschicht"]
 
+    /// The server's notes on the forecast profile (ICON-D2/ECMWF) when a value is conspicuous.
+    private var notes: some View { GlossaryNotesView(Self.noteIds, compact: true) }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
@@ -36,12 +39,11 @@ struct ProfileScreen: View {
                 }
                 .pickerStyle(.segmented)
 
-                // the server's notes on the forecast profile (ICON-D2/ECMWF) when a value is conspicuous
-                GlossaryNotesView(Self.noteIds)
                 if view == .sonde {
                     if sounding.fromCache { OfflineBanner(date: sounding.date, problem: sounding.problem) }
                     if let data = sounding.value {
                         SoundingContent(data: data)
+                        notes
                     } else if let error = sounding.error {
                         StateMessage(kind: .error, text: error) { await sounding.reload() }.card()
                     } else {
@@ -53,6 +55,7 @@ struct ProfileScreen: View {
                     if let data = section.value {
                         CrossSectionCard(data: data)
                             .opacity(section.loading ? 0.6 : 1)
+                        notes
                     } else if let error = section.error {
                         StateMessage(kind: .error, text: error) { await section.reload() }.card()
                     } else {
@@ -318,9 +321,9 @@ struct CrossSectionCard: View {
                         )
                         .foregroundStyle(Self.color(c.temp))
                     }
-                    line(data.nullgradM, label: "0-°C-Grenze", color: .white, dash: [])
-                    line(data.grenzschichtM, label: "Grenzschicht", color: .black, dash: [5, 3])
-                    line(data.lclM, label: "Wolkenbasis (LCL)", color: Color(red: 0.3, green: 0.3, blue: 0.3), dash: [2, 2])
+                    line(data.nullgradM, label: "0-°C-Grenze", color: Self.zeroColor, dash: [])
+                    line(data.grenzschichtM, label: "Grenzschicht", color: .black, dash: [6, 3])
+                    line(data.lclM, label: "Wolkenbasis (LCL)", color: Self.cloudColor, dash: [2, 2])
                 }
                 .chartXScale(domain: domain)
                 .chartYScale(domain: 0...top)
@@ -345,9 +348,9 @@ struct CrossSectionCard: View {
                 .frame(height: 300)
                 .accessibilityLabel("Höhenschnitt der Temperatur")
                 HStack(spacing: 12) {
-                    legendLine("0-°C-Grenze", dash: [])
-                    legendLine("Grenzschicht", dash: [5, 3])
-                    legendLine("Wolkenbasis", dash: [2, 2])
+                    legendLine("0-°C-Grenze", color: Self.zeroColor, dash: [])
+                    legendLine("Grenzschicht", color: .black, dash: [6, 3])
+                    legendLine("Wolkenbasis", color: Self.cloudColor, dash: [2, 2])
                 }
                 .font(.caption2)
                 if let source = data.grenzschichtQuelle {
@@ -360,14 +363,21 @@ struct CrossSectionCard: View {
         .card()
     }
 
-    private func legendLine(_ text: String, dash: [CGFloat]) -> some View {
+    /// Dark lines: they cross the white area around 0 °C as well as blue and orange.
+    private static let zeroColor = Color(red: 0.62, green: 0.0, blue: 0.42)
+    private static let cloudColor = Color(red: 0.10, green: 0.30, blue: 0.16)
+
+    /// The line as in the chart, on a light chip like the chart's middle.
+    private func legendLine(_ text: String, color: Color, dash: [CGFloat]) -> some View {
         HStack(spacing: 4) {
             Path { p in
                 p.move(to: CGPoint(x: 0, y: 4))
                 p.addLine(to: CGPoint(x: 18, y: 4))
             }
-            .stroke(.white, style: StrokeStyle(lineWidth: 2, dash: dash))
+            .stroke(color, style: StrokeStyle(lineWidth: 2, dash: dash))
             .frame(width: 18, height: 8)
+            .padding(3)
+            .background(RoundedRectangle(cornerRadius: 3).fill(Color(white: 0.92)))
             Text(text)
         }
     }
