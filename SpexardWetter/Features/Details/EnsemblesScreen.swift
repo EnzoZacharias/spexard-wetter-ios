@@ -71,7 +71,7 @@ struct EnsemblesScreen: View {
 
     @ViewBuilder
     private func loaded<T: Decodable, Content: View>(_ loader: Loader<T>, @ViewBuilder content: (T) -> Content) -> some View {
-        if loader.fromCache { OfflineBanner(date: loader.date) }
+        if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
         if let value = loader.value {
             content(value).opacity(loader.loading ? 0.6 : 1)
         } else if let error = loader.error {

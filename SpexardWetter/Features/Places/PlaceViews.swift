@@ -163,7 +163,7 @@ struct PlaceLiteScreen: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    if loader.fromCache { OfflineBanner(date: loader.date) }
+                    if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                     if let data = loader.value {
                         PlaceHeader(place: place, data: data)
                         PlaceWarnings(warnings: data.warnungen, area: data.ort?.warnzelle ?? place.name, reference: reference)

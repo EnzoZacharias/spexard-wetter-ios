@@ -71,12 +71,63 @@ extension Endpoint {
     static let radarSummary = Endpoint(path: "/api/v1/radar/umkreis", mock: "mock_radar_umkreis")
 }
 
+/// Why the stored answer is shown instead of a fresh one.
+enum FetchProblem: Equatable {
+    /// The server is still being asked.
+    case asking
+    /// No connection to the server.
+    case offline
+    /// 429: too many requests of the whole house in one minute.
+    case busy
+    /// The server answered with an error.
+    case server
+    /// The server answered with something this version of the app cannot read.
+    case unreadable
+
+    init(_ error: Error) {
+        guard let api = error as? APIError else {
+            self = .offline
+            return
+        }
+        switch api {
+        case .http(let code, _): self = code == 429 ? .busy : .server
+        case .decoding: self = .unreadable
+        default: self = .offline
+        }
+    }
+
+    /// First sentence of the banner above the stored answer.
+    var sentence: String {
+        switch self {
+        case .asking: return "Wird gerade aktualisiert."
+        case .offline: return "Keine Verbindung."
+        case .busy: return "Der Server hat gerade zu viele Anfragen."
+        case .server: return "Der Server hat gerade einen Fehler."
+        case .unreadable: return "Diese App-Version kann die neue Antwort nicht lesen, sie braucht ein Update."
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .asking: return "arrow.clockwise"
+        case .offline: return "icloud.slash"
+        case .busy: return "hourglass"
+        case .server: return "exclamationmark.icloud"
+        case .unreadable: return "arrow.down.app"
+        }
+    }
+}
+
 /// A decoded answer plus when the server gave it. `fromCache` = the request failed and the last
-/// stored answer is shown instead.
+/// stored answer is shown instead, `problem` says why.
 struct Fetched<T> {
     let value: T
     let date: Date
     let fromCache: Bool
+    var problem: FetchProblem? = nil
+
+    /// Age of a stored answer in seconds (0 for a fresh one).
+    var age: TimeInterval { fromCache ? Date().timeIntervalSince(date) : 0 }
 }
 
 /// The last good answer of every path, kept in the caches folder so the app can show it offline.
@@ -107,6 +158,19 @@ enum ResponseCache {
     static func clear() {
         guard let folder else { return }
         try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// Removes answers nobody asked for in the last 30 days (other places, old endpoints).
+    static func removeOld(now: Date = Date()) {
+        guard let folder,
+              let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])
+        else { return }
+        for file in files {
+            let changed = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            if let changed, now.timeIntervalSince(changed) > 30 * 86_400 {
+                try? FileManager.default.removeItem(at: file)
+            }
+        }
     }
 
     static func load(_ path: String) -> (data: Data, date: Date)? {
@@ -195,7 +259,7 @@ struct APIClient {
         } catch {
             if Self.isCancellation(error) { throw error }
             if let cached = ResponseCache.load(endpoint.path), let value = try? Self.decode(cached.data, as: T.self) {
-                return Fetched(value: value, date: cached.date, fromCache: true)
+                return Fetched(value: value, date: cached.date, fromCache: true, problem: FetchProblem(error))
             }
             throw error
         }

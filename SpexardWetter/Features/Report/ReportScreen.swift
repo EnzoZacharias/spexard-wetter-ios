@@ -36,7 +36,7 @@ struct ReportScreen: View {
                         }
                         .pickerStyle(.segmented)
 
-                        if loader.fromCache { OfflineBanner(date: loader.date) }
+                        if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
 
                         if let report = loader.value, loader.endpoint == kind.endpoint || loader.loading {
                             ReportBody(report: report) { id in

@@ -17,7 +17,7 @@ struct HistoryScreen: View {
                 }
                 .pickerStyle(.segmented)
 
-                if loader.fromCache { OfflineBanner(date: loader.date) }
+                if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                 if let data = loader.value {
                     HistoryContent(data: data, unit: HistoryUnit(rawValue: data.zeitraum ?? "") ?? unit)
                         .opacity(loader.loading ? 0.6 : 1)

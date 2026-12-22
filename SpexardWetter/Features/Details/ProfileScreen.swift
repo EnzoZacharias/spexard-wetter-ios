@@ -39,7 +39,7 @@ struct ProfileScreen: View {
                 // the server's notes on the forecast profile (ICON-D2/ECMWF) when a value is conspicuous
                 GlossaryNotesView(Self.noteIds)
                 if view == .sonde {
-                    if sounding.fromCache { OfflineBanner(date: sounding.date) }
+                    if sounding.fromCache { OfflineBanner(date: sounding.date, problem: sounding.problem) }
                     if let data = sounding.value {
                         SoundingContent(data: data)
                     } else if let error = sounding.error {
@@ -49,7 +49,7 @@ struct ProfileScreen: View {
                     }
                     StandFooter(date: sounding.date, fromCache: sounding.fromCache, sources: "Quellen: DWD (TEMP), University of Wyoming, Open-Meteo.com (CC BY 4.0)")
                 } else {
-                    if section.fromCache { OfflineBanner(date: section.date) }
+                    if section.fromCache { OfflineBanner(date: section.date, problem: section.problem) }
                     if let data = section.value {
                         CrossSectionCard(data: data)
                             .opacity(section.loading ? 0.6 : 1)

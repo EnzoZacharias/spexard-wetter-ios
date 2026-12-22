@@ -158,7 +158,7 @@ struct StandFooter: View {
         VStack(spacing: 4) {
             if let date {
                 if fromCache {
-                    Label("Offline – gespeicherter Stand \(Fmt.relativeDateTime(date, reference: Date()))", systemImage: "icloud.slash")
+                    Label("Gespeicherter Stand \(Fmt.relativeDateTime(date, reference: Date()))", systemImage: "clock.arrow.circlepath")
                         .font(.caption.weight(.semibold))
                 } else {
                     Text("Stand \(Fmt.time(date)) Uhr")
@@ -176,20 +176,30 @@ struct StandFooter: View {
     }
 }
 
-/// Banner when a screen shows a stored answer because the server is not reachable.
+/// Banner when a screen shows a stored answer: why, and from when it is.
 struct OfflineBanner: View {
     let date: Date?
+    /// Why no fresh answer came (nil = not known).
+    var problem: FetchProblem?
+
+    private var text: String {
+        let stand = date.map { Fmt.relativeDateTime($0, reference: Date()) } ?? "unbekannt"
+        let saved = "Gespeicherter Stand \(stand)."
+        return problem.map { "\($0.sentence) \(saved)" } ?? saved
+    }
 
     var body: some View {
         Label {
-            Text("Keine Verbindung. Gespeicherter Stand \(date.map { Fmt.relativeDateTime($0, reference: Date()) } ?? "unbekannt").")
+            Text(text).fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: "icloud.slash")
+            Image(systemName: problem?.symbol ?? "clock.arrow.circlepath")
         }
         .font(.footnote.weight(.semibold))
+        .foregroundStyle(.white)
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.orange.opacity(0.35)))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(red: 0.45, green: 0.24, blue: 0.04).opacity(0.9)))
+        .accessibilityElement(children: .combine)
     }
 }
 

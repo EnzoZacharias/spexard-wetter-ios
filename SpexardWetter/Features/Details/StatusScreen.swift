@@ -11,7 +11,7 @@ struct StatusScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                if loader.fromCache { OfflineBanner(date: loader.date) }
+                if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                 if let data = loader.value {
                     StatusContent(data: data)
                 } else if let error = loader.error {

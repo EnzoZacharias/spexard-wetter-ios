@@ -30,7 +30,7 @@ struct EnvironmentScreen: View {
 
     private var content: some View {
             VStack(alignment: .leading, spacing: 12) {
-                if loader.fromCache { OfflineBanner(date: loader.date) }
+                if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                 if let data = loader.value {
                     EnvironmentContent(data: data)
                         .opacity(loader.loading ? 0.6 : 1)

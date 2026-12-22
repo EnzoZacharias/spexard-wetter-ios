@@ -20,7 +20,7 @@ struct VerificationScreen: View {
                 }
                 .pickerStyle(.segmented)
 
-                if loader.fromCache { OfflineBanner(date: loader.date) }
+                if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                 if let data = loader.value {
                     VerificationContent(data: data)
                         .opacity(loader.loading ? 0.6 : 1)
