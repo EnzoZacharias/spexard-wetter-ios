@@ -42,6 +42,9 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
+        # the report goes on being read aloud with the screen locked
+        UIBackgroundModes:
+          - audio
         UILaunchScreen:
           UIColorName: AccentColor
         UISupportedInterfaceOrientations:
