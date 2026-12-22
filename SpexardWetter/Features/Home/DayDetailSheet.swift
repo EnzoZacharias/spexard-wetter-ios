@@ -7,12 +7,18 @@ struct DaySelection: Identifiable {
 /// One day in detail (tap on a day row): ensemble range, every model's values and the hourly
 /// curve where the hourly forecast reaches.
 struct DayDetailSheet: View {
-    let dayId: String
     let model: HomeModel
+    /// The shown day (the buttons at the bottom go to the day before and after).
+    @State private var dayId: String
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isNight) private var night
     /// The day as a picture for messages (made once, when the sheet opens).
     @State private var picture: Image?
+
+    init(dayId: String, model: HomeModel) {
+        self.model = model
+        _dayId = State(initialValue: dayId)
+    }
 
     private static let showPicture = ProcessInfo.processInfo.arguments.contains("-tagBild")
 
@@ -27,6 +33,7 @@ struct DayDetailSheet: View {
                     if Self.showPicture, let picture { picture.resizable().scaledToFit() }
                     if let item {
                         header(item)
+                        DayPartsCard(parts: parts)
                         if let lead = item.lead { DayLeadCard(lead: lead) }
                     }
                     if let date = Fmt.parse(dayId) { GlossaryNotesView(day: date) }
@@ -36,11 +43,14 @@ struct DayDetailSheet: View {
                 }
                 .padding(16)
             }
+            // a new day starts at the top
+            .id(dayId)
+            .safeAreaInset(edge: .bottom) { neighbours }
             .sharedChartCursor()
             .screenBackground()
             .navigationTitle(shortTitle)
             .navigationBarTitleDisplayMode(.inline)
-            .task { picture = renderPicture() }
+            .task(id: dayId) { picture = renderPicture() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     if let picture {
@@ -57,10 +67,50 @@ struct DayDetailSheet: View {
         }
     }
 
+    private var parts: [DayPart] {
+        guard let day = Fmt.parse(dayId) else { return [] }
+        return WeatherDerived.dayParts(model.hours, day: day, reference: model.reference)
+    }
+
+    private var neighbours: some View {
+        let days = model.days
+        let index = days.firstIndex { $0.id == dayId }
+        let before = index.flatMap { $0 > 0 ? days[$0 - 1] : nil }
+        let after = index.flatMap { $0 + 1 < days.count ? days[$0 + 1] : nil }
+        return HStack {
+            if let before { neighbour(before, icon: "chevron.left", leading: true) }
+            Spacer(minLength: 12)
+            if let after { neighbour(after, icon: "chevron.right", leading: false) }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    private func neighbour(_ day: DayItem, icon: String, leading: Bool) -> some View {
+        Button {
+            dayId = day.id
+            Haptics.selection()
+        } label: {
+            HStack(spacing: 6) {
+                if leading { Image(systemName: icon) }
+                Text(day.label)
+                if !leading { Image(systemName: icon) }
+            }
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(Capsule().fill(BackgroundGradient.top(night: night).opacity(0.92)))
+            .overlay(Capsule().strokeBorder(.white.opacity(0.3)))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(leading ? "Zum Tag davor, \(day.label)" : "Zum nächsten Tag, \(day.label)")
+    }
+
     @MainActor
     private func renderPicture() -> Image? {
         guard let item else { return nil }
-        let card = DayPicture(item: item, title: title, place: model.locationLabel, night: night)
+        let card = DayPicture(item: item, parts: parts, title: title, place: model.locationLabel, night: night)
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
         return renderer.uiImage.map { Image(uiImage: $0) }
@@ -286,6 +336,7 @@ struct DayLeadCard: View {
 /// One day as a picture: made for sending to somebody without the app.
 struct DayPicture: View {
     let item: DayItem
+    let parts: [DayPart]
     let title: String
     let place: String
     let night: Bool
@@ -307,6 +358,7 @@ struct DayPicture: View {
                     }
                 }
             }
+            if !parts.isEmpty { DayPartsRow(parts: parts) }
             VStack(alignment: .leading, spacing: 4) {
                 Label(rain, systemImage: "cloud.rain")
                 if let gust = item.gust { Label("Böen bis \(Fmt.wind(gust))", systemImage: "wind") }

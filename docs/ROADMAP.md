@@ -179,7 +179,7 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
         auch in Ensemblefahne, Trend, Historie, Polarwirbel und Bericht
   - [x] Startseite: Tage aus den Leitwerten des Servers (`tage`), 7 Tage und „Alle 16 Tage“, Regenkarte einzeilig bei
         Trockenheit, 48 Stunden mit durchgehender Temperaturlinie, „Kurze Startseite“ in den Einstellungen,
-        Tag als Bild teilen
+        Tag als Bild teilen; Tagesansicht mit Vormittag, Nachmittag, Abend und Nacht und Knöpfen zum Tag davor und danach
   - [x] Warnungen: Abgelaufenes fällt weg, aus gespeicherten Antworten wird keine Entwarnung; Warnungen, die nur anderswo
         im Kreis gelten (`/api/v1/gefahren/kreis`)
   - [x] Widgets rücken zwischen zwei Abrufen stündlich weiter; neues Widget „Wetterbericht“ (mittel, groß, Sperrbildschirm)

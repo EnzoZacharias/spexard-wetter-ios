@@ -187,6 +187,8 @@ struct HoursResponse: Decodable {
         let windKmh: Series<Double>
         let windDirDeg: Series<Double>
         let gustMaxKmh: Series<Double>
+        /// Mean of the models (`gustMaxKmh`: the strongest one).
+        let gustKmh: Series<Double>?
         let symbol: Series<Int>
         /// "kurzfrist" (ICON-D2, ECMWF, GFS, AROME, with dew point and EPS) or "global".
         let basis: Series<String>?
