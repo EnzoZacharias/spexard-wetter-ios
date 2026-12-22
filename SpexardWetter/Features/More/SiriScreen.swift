@@ -21,6 +21,10 @@ struct SiriScreen: View {
              phrases: ["Spexard Wetter Warnungen", "gibt es eine Wetterwarnung bei Spexard Wetter?"]),
         Item(id: "wetter", title: "Wetter jetzt", icon: "cloud.sun",
              phrases: ["wie ist das Wetter bei Spexard Wetter?", "Wetter jetzt bei Spexard Wetter"]),
+        Item(id: "morgen", title: "Wetter morgen", icon: "calendar",
+             phrases: ["Spexard Wetter morgen", "wie wird das Wetter morgen bei Spexard Wetter?"]),
+        Item(id: "bericht", title: "Wetterbericht", icon: "newspaper",
+             phrases: ["Spexard Wetter Bericht", "lies den Wetterbericht von Spexard Wetter vor"]),
         Item(id: "umwelt", title: "Umwelt heute", icon: "aqi.medium",
              phrases: ["Spexard Wetter Pollen", "wie ist die Luft bei Spexard Wetter?"]),
     ]
@@ -110,12 +114,16 @@ struct SiriScreen: View {
         async let warnings = SiriAnswers.loadWarnings()
         async let weather = SiriAnswers.loadWeather()
         async let environment = SiriAnswers.loadEnvironment()
+        async let tomorrow = SiriAnswers.loadTomorrow()
+        async let report = SiriAnswers.loadReport()
         let g = await garden
         let r = await rain
         let w = await warnings
         let n = await weather
         let u = await environment
-        answers = ["garten": g, "regen": r, "warnungen": w, "wetter": n, "umwelt": u]
+        let t = await tomorrow
+        let b = await report
+        answers = ["garten": g, "regen": r, "warnungen": w, "wetter": n, "umwelt": u, "morgen": t, "bericht": b]
         date = Date()
     }
 }

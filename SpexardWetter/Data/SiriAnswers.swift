@@ -66,11 +66,14 @@ enum SiriAnswers {
 
     /// "Amtliche Warnung des DWD vor Sturmböen, Stufe 2, bis morgen 10:43 Uhr. Dazu 1 weitere."
     static func warnings(_ alerts: AlertsResponse, reference: Date, stand: Date, offline: Bool) -> String {
-        guard let block = alerts.warnungen, block.known else {
+        guard let block = alerts.warnungen?.running(at: reference), block.known else {
             return "Die Warnungen des DWD sind gerade nicht abrufbar."
         }
         guard let top = block.top else {
             let area = block.gebiet.map { " für \($0)" } ?? ""
+            if offline {
+                return "Aktuelle Warnungen des DWD sind gerade nicht abrufbar. Zuletzt, \(Fmt.relativeDateTime(stand, reference: Date())), gab es keine."
+            }
             return "Keine amtliche Warnung des DWD\(area)." + offlineNote(stand, offline: offline)
         }
         let what = top.ereignis.map { $0.capitalized } ?? top.title
@@ -109,6 +112,39 @@ enum SiriAnswers {
 
     /// "Amtliche WARNUNG vor STURMBÖEN" -> "Amtliche Warnung vor Sturmböen" (no shouting in speech).
     static func calm(_ text: String) -> String { CalmText.calm(text) }
+
+    // MARK: tomorrow and report
+
+    /// "Morgen, Donnerstag: 3 bis 9 Grad, leichter Regen. Regen 50 %, etwa 1,6 mm. Böen bis 58 km/h."
+    static func tomorrow(_ hours: HoursResponse, reference: Date, stand: Date, offline: Bool) -> String {
+        let days = WeatherDerived.days(hours, forecast: nil, reference: reference)
+        guard let next = Fmt.calendar.date(byAdding: .day, value: 1, to: reference),
+              let day = days.first(where: { Fmt.calendar.isDate($0.date, inSameDayAs: next) }),
+              let low = day.tmin, let high = day.tmax
+        else { return "Für morgen hat der Wetterserver gerade keine Werte." }
+        var text = "Morgen, \(Fmt.weekdayName(day.date)): \(spoken(low, decimals: 0)) bis \(spoken(high, decimals: 0)) Grad"
+        if let sky = day.lead?.wetter { text += ", \(sky)" }
+        text += "."
+        if let rain = day.rainText {
+            text += " Regen \(rain)" + (day.amountText.map { ", etwa \($0)" } ?? "") + "."
+        } else if day.rainProb != nil {
+            text += " Regen ist nicht zu erwarten."
+        }
+        if let gust = day.gustText { text += " \(gust)." }
+        return text + offlineNote(stand, offline: offline)
+    }
+
+    /// The short version of today's report, sentence by sentence as the server wrote it.
+    static func report(_ report: ReportResponse, stand: Date, offline: Bool) -> String {
+        let sentences = report.kurzfassung ?? []
+        let body = sentences.isEmpty ? (report.schlagzeile.map { $0 + "." } ?? "") : sentences.joined(separator: " ")
+        guard !body.isEmpty else { return "Der Wetterserver hat gerade keinen Bericht." }
+        let spokenBody = body
+            .replacingOccurrences(of: "\u{00A0}°C", with: " Grad")
+            .replacingOccurrences(of: " °C", with: " Grad")
+            .replacingOccurrences(of: "\u{2212}", with: "minus ")
+        return spokenBody + offlineNote(stand, offline: offline)
+    }
 
     // MARK: environment
 
@@ -171,6 +207,17 @@ enum SiriAnswers {
             // an older server answers 404: say so instead of "not reachable"
             return (error as? LocalizedError)?.errorDescription ?? noServer
         }
+    }
+
+    static func loadTomorrow() async -> String {
+        guard let result: Fetched<HoursResponse> = try? await APIClient().fetch(.hours, timeout: 8) else { return noServer }
+        let reference = APIClient.isMock ? (Fmt.parse(result.value.generatedAt) ?? Date()) : Date()
+        return tomorrow(result.value, reference: reference, stand: result.date, offline: result.fromCache)
+    }
+
+    static func loadReport() async -> String {
+        guard let result: Fetched<ReportResponse> = try? await APIClient().fetch(ReportKind.heute.endpoint, timeout: 8) else { return noServer }
+        return report(result.value, stand: result.date, offline: result.fromCache)
     }
 
     static func loadWeather() async -> String {

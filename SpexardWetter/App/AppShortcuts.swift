@@ -53,6 +53,26 @@ struct EnvironmentIntent: AppIntent {
     }
 }
 
+struct WeatherReportIntent: AppIntent {
+    static var title: LocalizedStringResource = "Wetterbericht"
+    static var description = IntentDescription("Liest die Kurzfassung des Wetterberichts für heute und morgen vor, zum Beispiel in einer Automation am Morgen.")
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let text = await SiriAnswers.loadReport()
+        return .result(value: text, dialog: "\(text)")
+    }
+}
+
+struct WeatherTomorrowIntent: AppIntent {
+    static var title: LocalizedStringResource = "Wetter morgen"
+    static var description = IntentDescription("Tiefst- und Höchstwert, Himmel, Regen und Böen von morgen.")
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let text = await SiriAnswers.loadTomorrow()
+        return .result(value: text, dialog: "\(text)")
+    }
+}
+
 /// The phrases Siri knows without any setup. Every phrase names the app (Apple's rule); the app
 /// shows them under Mehr → Siri & Kurzbefehle (`SiriScreen`, keep both lists the same).
 struct SpexardShortcuts: AppShortcutsProvider {
@@ -94,6 +114,24 @@ struct SpexardShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Wetter jetzt",
             systemImageName: "cloud.sun"
+        )
+        AppShortcut(
+            intent: WeatherTomorrowIntent(),
+            phrases: [
+                "\(.applicationName) morgen",
+                "Wie wird das Wetter morgen bei \(.applicationName)",
+            ],
+            shortTitle: "Wetter morgen",
+            systemImageName: "calendar"
+        )
+        AppShortcut(
+            intent: WeatherReportIntent(),
+            phrases: [
+                "\(.applicationName) Bericht",
+                "Lies den Wetterbericht von \(.applicationName) vor",
+            ],
+            shortTitle: "Wetterbericht",
+            systemImageName: "newspaper"
         )
         AppShortcut(
             intent: EnvironmentIntent(),
