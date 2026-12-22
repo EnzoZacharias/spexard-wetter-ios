@@ -17,6 +17,8 @@ struct AttentionCard: View {
             return .grosswetterlage
         case "frost", "bodenfrost", "glaette", "nebel":
             return .warnungen
+        case "modellspanne":
+            return .modelle
         case "taupunkt", "spread", "beaufort", "boee", "luftdruck", "drucktendenz":
             return .messwerte
         case "pollenflug", "uv_index", "luftqualitaet", "biowetter":
