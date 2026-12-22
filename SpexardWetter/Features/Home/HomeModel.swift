@@ -42,7 +42,8 @@ final class HomeModel {
     /// "Now" for the display: the real clock, or the time of the example data in mock mode.
     var reference: Date {
         if APIClient.isMock, let t = Fmt.parse(LaunchArgs.value("-time")) ?? Fmt.parse(now?.measuredTime) { return t }
-        return clock
+        // `clock` makes the open start page move on; screens of other tabs ask in between
+        return max(clock, Date())
     }
 
     // MARK: stored answers

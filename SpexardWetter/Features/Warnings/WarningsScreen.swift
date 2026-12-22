@@ -58,6 +58,8 @@ struct WarningsScreen: View {
                 _ = await (a, m, d)
             }
             .task {
+                // the example warnings run at the time of the example answers
+                if APIClient.isMock, home.now == nil { await home.load() }
                 async let a: Void = alerts.loadIfNeeded(.alerts)
                 async let m: Void = matrix.loadIfNeeded(.hazardMatrix, maxAge: 900)
                 async let d: Void = district.loadIfNeeded(.districtAlerts, maxAge: 300)
