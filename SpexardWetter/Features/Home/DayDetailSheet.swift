@@ -14,6 +14,8 @@ struct DayDetailSheet: View {
     /// The day as a picture for messages (made once, when the sheet opens).
     @State private var picture: Image?
 
+    private static let showPicture = ProcessInfo.processInfo.arguments.contains("-tagBild")
+
     private var day: ForecastResponse.Day? { model.forecast?.days.first { $0.date == dayId } }
     private var item: DayItem? { model.days.first { $0.id == dayId } }
 
@@ -21,6 +23,8 @@ struct DayDetailSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    // screenshots: `-tagBild` shows the picture for sharing itself
+                    if Self.showPicture, let picture { picture.resizable().scaledToFit() }
                     if let item {
                         header(item)
                         if let lead = item.lead { DayLeadCard(lead: lead) }

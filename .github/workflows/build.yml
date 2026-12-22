@@ -103,6 +103,8 @@ jobs:
           shot days -scrollDays
           shot home-umwelt -scrollUmwelt
           shot tag -showDay 2026-11-05
+          shot tag-bild -showDay 2026-11-05 -tagBild
+          shot einstellungen -einstellungen
           # another place (example answers of /api/v1/ort and /api/v1/orte/suche)
           shot ort -place
           shot orte-suche -placeSearch "Bad Salzuflen"
