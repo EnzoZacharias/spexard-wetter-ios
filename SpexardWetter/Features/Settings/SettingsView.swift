@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @AppStorage(ServerSettings.storageKey) private var serverURL = ""
+    @AppStorage(HomeStyle.key) private var shortHome = false
     @Environment(\.dismiss) private var dismiss
     @State private var testResult: String?
     @State private var testing = false
@@ -37,6 +38,14 @@ struct SettingsView: View {
                     Text("Wetterserver")
                 } footer: {
                     Text(footerText)
+                }
+
+                Section {
+                    Toggle("Kurze Startseite", isOn: $shortHome)
+                } header: {
+                    Text("Startseite")
+                } footer: {
+                    Text("Zeigt nur Jetzt, Regen, Stunden, Tage, Wetterbericht und Warnungen. Fachwerte und Umwelt bleiben unter „Mehr“.")
                 }
 
                 Section {

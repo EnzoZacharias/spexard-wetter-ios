@@ -3,12 +3,25 @@ import SwiftUI
 struct HomeView: View {
     let model: HomeModel
     var openTab: (AppTab) -> Void = { _ in }
+    /// Short start page: only now, rain, hours, days and the report (Einstellungen → Startseite).
+    @AppStorage(HomeStyle.key) private var short = ProcessInfo.processInfo.arguments.contains("-einfach")
     @State private var showSettings = false
     @State private var showWarnings = false
     @State private var showPlaces = false
     @State private var selectedDay: DaySelection?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openRoute) private var openRoute
+
+    /// Everything beyond the everyday questions.
+    @ViewBuilder
+    private var details: some View {
+        AttentionCard()
+        NowDetailsCard(now: model.now, sun: model.todaySun)
+        if let environment = model.environment {
+            EnvironmentHomeCard(data: environment) { openRoute(.more(.umwelt)) }
+                .id("umwelt")
+        }
+    }
 
     private static let scrollToDays = ProcessInfo.processInfo.arguments.contains("-scrollDays")
 
@@ -51,12 +64,7 @@ struct HomeView: View {
                         if let report = model.report {
                             ReportTeaser(report: report) { openTab(.bericht) }
                         }
-                        AttentionCard()
-                        NowDetailsCard(now: model.now, sun: model.todaySun)
-                        if let environment = model.environment {
-                            EnvironmentHomeCard(data: environment) { openRoute(.more(.umwelt)) }
-                                .id("umwelt")
-                        }
+                        if !short { details }
                         Footer(lastUpdate: model.lastUpdate)
                     }
                     .padding(.horizontal, 16)
@@ -132,6 +140,11 @@ struct HomeView: View {
 }
 
 // MARK: - current
+
+/// How much the start page shows.
+enum HomeStyle {
+    static let key = "startseiteKurz"
+}
 
 /// The big temperature with the sky, today's range and where the value comes from.
 struct CurrentHeader: View {

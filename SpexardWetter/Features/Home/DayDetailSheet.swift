@@ -10,6 +10,9 @@ struct DayDetailSheet: View {
     let dayId: String
     let model: HomeModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isNight) private var night
+    /// The day as a picture for messages (made once, when the sheet opens).
+    @State private var picture: Image?
 
     private var day: ForecastResponse.Day? { model.forecast?.days.first { $0.date == dayId } }
     private var item: DayItem? { model.days.first { $0.id == dayId } }
@@ -33,12 +36,30 @@ struct DayDetailSheet: View {
             .screenBackground()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
+            .task { picture = renderPicture() }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    if let picture {
+                        ShareLink(item: picture, preview: SharePreview("Wetter am \(title)", image: picture)) {
+                            Image(systemName: "square.and.arrow.up")
+                        }
+                        .accessibilityLabel("Tag als Bild teilen")
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }
                 }
             }
         }
+    }
+
+    @MainActor
+    private func renderPicture() -> Image? {
+        guard let item else { return nil }
+        let card = DayPicture(item: item, title: title, place: model.locationLabel, night: night)
+        let renderer = ImageRenderer(content: card)
+        renderer.scale = 3
+        return renderer.uiImage.map { Image(uiImage: $0) }
     }
 
     private var title: String {
@@ -245,5 +266,52 @@ struct DayLeadCard: View {
             if let remark { Text(remark).font(.caption).opacity(0.8).fixedSize(horizontal: false, vertical: true) }
         }
         .card()
+    }
+}
+
+/// One day as a picture: made for sending to somebody without the app.
+struct DayPicture: View {
+    let item: DayItem
+    let title: String
+    let place: String
+    let night: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.title3.weight(.semibold))
+                Text(place).font(.subheadline).opacity(0.85)
+            }
+            HStack(spacing: 16) {
+                Image(systemName: item.symbol)
+                    .symbolRenderingMode(.multicolor)
+                    .font(.system(size: 54))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(Fmt.temp(item.tmin)) bis \(Fmt.temp(item.tmax))").font(.largeTitle.weight(.semibold))
+                    if let sky = item.lead?.wetter {
+                        Text(sky.prefix(1).uppercased() + sky.dropFirst()).font(.headline)
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Label(rain, systemImage: "cloud.rain")
+                if let gust = item.gust { Label("Böen bis \(Fmt.wind(gust))", systemImage: "wind") }
+                if item.tendency { Label("Nur Tendenz", systemImage: "questionmark.circle") }
+            }
+            .font(.subheadline.weight(.medium))
+            Text("Stand \(Fmt.dayMonth(Date())) \(Fmt.time(Date())) Uhr · Daten: DWD, Open-Meteo.com (CC BY 4.0)")
+                .font(.caption2)
+                .opacity(0.8)
+        }
+        .foregroundStyle(.white)
+        .padding(20)
+        .frame(width: 360, alignment: .leading)
+        .background(BackgroundGradient(night: night))
+        .environment(\.locale, Fmt.locale)
+    }
+
+    private var rain: String {
+        guard let chance = item.rainText else { return "Kein Regen zu erwarten" }
+        return "Regen \(chance)" + (item.amountText.map { ", etwa \($0)" } ?? "")
     }
 }
