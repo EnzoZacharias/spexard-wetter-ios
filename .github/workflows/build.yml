@@ -35,6 +35,9 @@ jobs:
           sudo xcode-select -s "$XC"
           xcodebuild -version
 
+      - name: Read every example answer with the types of the app
+        run: bash scripts/decode-check/run.sh SpexardWetter/Resources
+
       - name: Generate the Xcode project
         run: |
           brew install xcodegen >/dev/null
@@ -93,6 +96,9 @@ jobs:
           WAIT=25 shot warmup
           rm -f screenshots/warmup.png
           shot home
+          # the same answers at one in the afternoon: the look of the day
+          shot home-tag -time 2026-11-04T13:10+01:00
+          shot days-tag -scrollDays -time 2026-11-04T13:10+01:00
           shot days -scrollDays
           shot home-umwelt -scrollUmwelt
           shot tag -showDay 2026-11-05
@@ -123,6 +129,9 @@ jobs:
           shot messwerte -screen messwerte
           shot historie -screen historie
           shot historie-monate -screen historie -option monate
+          # made-up answers of a misbehaving garden sensor (mock_historie_*_szenario_sensor.json)
+          shot sensor-historie -screen historie -scenario sensor
+          shot sensor-monate -screen historie -option monate -scenario sensor
           shot meteogramm -screen meteogramm
           shot meteogramm-ecmwf -screen meteogramm -option ecmwf
           shot modelle -screen modelle
