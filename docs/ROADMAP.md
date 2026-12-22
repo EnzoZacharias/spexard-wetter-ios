@@ -182,7 +182,7 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
   - [x] Warnungen: Abgelaufenes fällt weg, aus gespeicherten Antworten wird keine Entwarnung; Warnungen, die nur anderswo
         im Kreis gelten (`/api/v1/gefahren/kreis`)
   - [x] Widgets rücken zwischen zwei Abrufen stündlich weiter; neues Widget „Wetterbericht“ (mittel, groß, Sperrbildschirm)
-  - [x] Siri liest den Wetterbericht vor und beantwortet „morgen“
+  - [x] Siri liest den Wetterbericht vor und beantwortet „morgen“; Lautsprecher-Knopf im Bericht liest den ganzen Text vor
   - [x] Vertikalschnitt mit unterscheidbaren Linien, Großwetterlage ohne Kürzel zeigt die Zeile des DWD, Lexikon mit 70 Einträgen
   - [x] CI: Startargumente `-time <ISO>` und `-einfach`, Szenarien `sensor` und `uebergang`, Bilder mit großer Schrift
 

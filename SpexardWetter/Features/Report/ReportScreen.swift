@@ -22,6 +22,7 @@ enum ReportKind: String, CaseIterable, Identifiable {
 /// Bericht tab: the server's written report for today, the weekend or the week.
 struct ReportScreen: View {
     @StateObject private var loader = Loader<ReportResponse>()
+    @StateObject private var speaker = ReportSpeaker()
     @AppStorage("berichtArt") private var kind: ReportKind = LaunchArgs.option.flatMap(ReportKind.init(rawValue:)) ?? .heute
 
     var body: some View {
@@ -64,6 +65,14 @@ struct ReportScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if let report = loader.value {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            speaker.toggle(Self.spokenParts(report))
+                        } label: {
+                            Image(systemName: speaker.speaking ? "stop.fill" : "speaker.wave.2")
+                        }
+                        .accessibilityLabel(speaker.speaking ? "Vorlesen beenden" : "Bericht vorlesen")
+                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         ShareLink(item: Self.shareText(report)) {
                             Image(systemName: "square.and.arrow.up")
@@ -74,6 +83,7 @@ struct ReportScreen: View {
             }
         }
         .task(id: kind) { await loader.loadIfNeeded(kind.endpoint, maxAge: 600) }
+        .onChange(of: kind) { _, _ in speaker.stop() }
         .reloadOnReturn { await loader.loadIfNeeded(kind.endpoint, maxAge: 600) }
     }
 }
