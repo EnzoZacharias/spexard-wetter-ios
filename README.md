@@ -25,6 +25,7 @@ Die App zeigt nur, was der Server liefert (keine eigene Meteorologie, nur Darste
   Wetterkarte Europa (Isobaren, Hochs und Tiefs)
 - **Regen im Blick** (Live-Aktivität): Countdown bis zum Regen auf dem Sperrbildschirm und in der Dynamic Island, gestartet
   auf der Regenkarte oder mit dem Kurzbefehl „Regen im Blick behalten“; ohne Push, „Neu laden“ holt das nächste Radarbild
+- **Kontrollzentrum** (iOS 18): Knopf „Regen in 2 Stunden“, auch für den Sperrbildschirm und die Aktionstaste
 - **Rennrad-Fenster**: die besten Stunden heute und morgen, dazu alles, was an beiden Tagen auffällt
 - **Straße & Winter**: Fahrbahntemperatur und Glätte, Schneehöhe, weiße Weihnacht; bei Glätte auch auf der Startseite
 - **Lauf für Lauf**: Ändern die Modelle ihre Vorhersage von Lauf zu Lauf? Dazu das KI-Modell AIFS des ECMWF
@@ -47,7 +48,8 @@ Die App zeigt nur, was der Server liefert (keine eigene Meteorologie, nur Darste
 Der Stand der Arbeit steht in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 Die App enthält keine Standortdaten und keine Geheimnisse. Sie spricht nur mit der eingestellten
-Server-Adresse.
+Server-Adresse. „Mein Standort“ fragt das iPhone nur auf Tippen und nur ungefähr, schickt die Stelle auf zwei
+Nachkommastellen gerundet an diesen Server und speichert sie nicht.
 
 ## Bauen ohne Mac
 
@@ -89,7 +91,7 @@ Screenshots in CI: `-tab radar|bericht|mehr`, `-screen <seite>` (z. B. `messwert
 `-scenario belastung` = ausgedachte Pollen-, UV- und Luftwerte aus `scripts/make_environment_scenario.py`), `-scrollDays`, `-showDay 2026-11-05`, `-radarFrame N`,
 `-radarPoint`, `-scrollBottom`, `-mapFrame N` (Karten, Wetterkarte), `-mapZoom 2` (Wetterkarte), `-mapPoint 51.30,7.00`
 (getippte Stelle der Regenmenge), `-station <id>` (Messwertkarte), `-scenario nacht` (Nebelbild), `-scenario glaette`
-(ausgedachte Glätte, dazu die Weihnachtskarte), `-scrollTo winter|rennrad`, `-showBriefing`, `-rainActivity`
+(ausgedachte Glätte, dazu die Weihnachtskarte), `-scrollTo winter|rennrad`, `-showBriefing`, `-rainActivity`, `-myLocation`
 (startet den Regen-Countdown, mit `-scenario regen`). Die Beispieldaten dieser Seiten kommen aus
 `python scripts/make_page_mocks.py <wetter-mcp>`; die Satellitenbilder darin sind von EUMETSAT (Meteosat). Die Karten-Beispieldaten kommen aus einem echten
 Lauf, den der Server-Code verarbeitet hat: `python scripts/make_map_mocks.py <karten.json> <Laufordner>`.

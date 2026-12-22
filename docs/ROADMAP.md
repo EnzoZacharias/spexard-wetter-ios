@@ -193,10 +193,13 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
       App zu öffnen; nach 45 Minuten „veraltet“ (`-scenario regen -rainActivity`)
 - [x] Startseite: Rennrad-Fenster heute und morgen (`weather_briefing`), Tipp öffnet beide Tage mit Einschränkungen,
       Auffälligkeiten und der Einschätzung des DWD (`-scrollTo rennrad`, `-showBriefing`)
+- [x] Orte → „Mein Standort“: einmal fragen, ungefähre Stelle, zwei Nachkommastellen, nichts speichern (`-myLocation`)
+- [x] Knopf „Regen in 2 Stunden“ fürs Kontrollzentrum (iOS 18), Tipp öffnet das Regenradar
 - [x] Beispieldaten dazu aus den Fixtures der Webseite: `python scripts/make_page_mocks.py <wetter-mcp>`
 
 ## Als Nächstes
 
+- [ ] „Mein Standort“ und den Knopf im Kontrollzentrum auf dem Gerät prüfen
 - [ ] „Regen im Blick“ auf dem Gerät prüfen (Sperrbildschirm, Dynamic Island, „Neu laden“, Aktion in einer Automation)
 - [ ] Neue Karten und Straße & Winter auf dem Gerät prüfen (Tippen auf Stationen, Zoomen der Wetterkarte, Film des
       Satelliten im Mobilfunk: je Bild etwa 75 KB)

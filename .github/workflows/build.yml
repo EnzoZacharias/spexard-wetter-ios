@@ -99,6 +99,10 @@ jobs:
           # another place (example answers of /api/v1/ort and /api/v1/orte/suche)
           shot ort -place
           shot orte-suche -placeSearch "Bad Salzuflen"
+          # the current location (Osnabrück, set in the simulator; the answer is the example place)
+          xcrun simctl privacy "$DEVICE" grant location "$BUNDLE_ID" || true
+          xcrun simctl location "$DEVICE" set 52.28,8.05 || true
+          WAIT=10 shot standort -myLocation
           shot mehr -tab mehr
           shot warnungen -screen warnungen
           WAIT=14 shot radar -tab radar
