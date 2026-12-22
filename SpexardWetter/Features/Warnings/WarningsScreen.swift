@@ -25,6 +25,8 @@ struct WarningsScreen: View {
                         StateMessage(kind: .loading).card()
                     }
 
+                    RoadLinkRow()
+
                     CardTitle("Gefahren vor Ort", systemImage: "thermometer.snowflake", info: "mosmix")
                         .padding(.top, 8)
                         .id("matrix")

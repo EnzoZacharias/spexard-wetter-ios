@@ -32,11 +32,13 @@ struct HomeView: View {
                         if let error = model.errorText {
                             ErrorCard(text: error) { showSettings = true }
                         }
+                        RoadHomeRow()
                         RainNowcastCard(nowcast: model.nowcast, error: model.nowcastError, surroundings: model.radarSummary?.umkreis?.text) { openTab(.radar) }
                         HourlyStrip(items: model.hourItems, sunEvents: model.sunEvents) { openRoute(.more(.meteogramm)) }
                         if let report = model.report {
                             ReportTeaser(report: report) { openTab(.bericht) }
                         }
+                        ChristmasHomeCard().id("winter")
                         AttentionCard()
                         NowDetailsCard(now: model.now, sun: model.todaySun)
                         if let environment = model.environment {
@@ -74,6 +76,11 @@ struct HomeView: View {
                     if Self.scrollToDays {
                         try? await Task.sleep(nanoseconds: 300_000_000)
                         proxy.scrollTo("days", anchor: .top)
+                    }
+                    // screenshots: `-scrollWinter` shows the card on white Christmas
+                    if ProcessInfo.processInfo.arguments.contains("-scrollWinter") {
+                        try? await Task.sleep(nanoseconds: 1_200_000_000)
+                        proxy.scrollTo("winter", anchor: .top)
                     }
                     // screenshots: `-scrollUmwelt` shows the Umwelt card
                     if ProcessInfo.processInfo.arguments.contains("-scrollUmwelt") {

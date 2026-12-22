@@ -68,9 +68,11 @@ struct RootView: View {
         .task {
             await Glossary.shared.refresh()
             await GlossaryNotes.shared.refresh()
+            await SeasonStore.shared.refresh()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await GlossaryNotes.shared.refresh() } }
+            if phase == .active { Task { await SeasonStore.shared.refresh() } }
         }
         .onOpenURL { url in
             guard let route = AppRoute(url: url) else { return }
