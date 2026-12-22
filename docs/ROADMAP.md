@@ -195,6 +195,9 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
       Auffälligkeiten und der Einschätzung des DWD (`-scrollTo rennrad`, `-showBriefing`)
 - [x] Orte → „Mein Standort“: einmal fragen, ungefähre Stelle, zwei Nachkommastellen, nichts speichern (`-myLocation`)
 - [x] Knopf „Regen in 2 Stunden“ fürs Kontrollzentrum (iOS 18), Tipp öffnet das Regenradar
+- [x] Profil → Skew-T & Hodograph (`/profil/sonde`): Temperatur und Taupunkt der Sonde schräg über dem Druck, Weg der
+      Bodenluft mit Auftriebsfläche, Adiabaten vom Server, Windfiedern; Tipp zeigt die Werte einer Schicht
+      (`-screen skewt -option 850`, Hodograph mit `-scrollBottom`)
 - [x] Suche des iPhones findet alle Seiten und die Lexikon-Begriffe (`App/SpotlightIndex.swift`)
 - [x] Beispieldaten dazu aus den Fixtures der Webseite: `python scripts/make_page_mocks.py <wetter-mcp>`
 
