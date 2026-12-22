@@ -69,7 +69,8 @@ struct RainNowcastCard: View {
     private var lineDetail: String? {
         guard let nowcast else { return error }
         if !nowcast.isDry, let text = nowcast.summary?.text, !text.isEmpty { return text }
-        return surroundings?.nilIfEmpty
+        // only where the next rain is; the radar screen tells the rest
+        return surroundings?.nilIfEmpty.map(Fmt.firstSentence)
     }
 
     private var radarTime: String? {
@@ -109,7 +110,7 @@ struct RainNowcastCard: View {
         }
         if let surroundings, !surroundings.isEmpty {
             Label {
-                Text(surroundings).font(.footnote).lineLimit(3)
+                Text(Fmt.firstSentence(surroundings)).font(.footnote).fixedSize(horizontal: false, vertical: true)
             } icon: {
                 Image(systemName: "scope")
             }

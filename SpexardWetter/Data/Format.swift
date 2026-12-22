@@ -18,6 +18,12 @@ enum Fmt {
         )
     }
 
+    /// "Nächster Niederschlag 44 km südlich. Nur verstreute ..." -> its first sentence.
+    static func firstSentence(_ text: String) -> String {
+        guard let end = text.range(of: "(?<=\\p{L}{2})\\.\\s+(?=\\p{Lu})", options: .regularExpression) else { return text }
+        return String(text[..<end.lowerBound]) + "."
+    }
+
     static let zone = TimeZone(identifier: "Europe/Berlin") ?? .current
     static let locale = Locale(identifier: "de_DE")
 
