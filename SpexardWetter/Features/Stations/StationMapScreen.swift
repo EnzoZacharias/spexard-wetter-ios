@@ -97,6 +97,7 @@ struct StationMapScreen: View {
                 StationMapView(
                     size: geo.size,
                     bounds: data.map.bounds,
+                    focus: Self.nrwBounds(data),
                     plates: plates,
                     home: home(data, q),
                     accessibilityText: spoken,
@@ -135,6 +136,15 @@ struct StationMapScreen: View {
         var own: String?
         if let value = data.zuhause?.werte?[q.id] ?? nil { own = StationWords.value(q, value) }
         return MapMark.home(latitude: data.location?.lat, longitude: data.location?.lon, label: data.location?.label, value: own)
+    }
+
+    /// The box of the stations in NRW, else the whole map.
+    static func nrwBounds(_ data: StationMapResponse) -> RadarResponse.Bounds {
+        let own = data.stationen.filter { $0.nrw == true }
+        guard own.count > 2,
+              let south = own.map(\.lat).min(), let north = own.map(\.lat).max(),
+              let west = own.map(\.lon).min(), let east = own.map(\.lon).max() else { return data.map.bounds }
+        return RadarResponse.Bounds(south: south, west: west, north: north, east: east)
     }
 
     /// The plates of the map: the first of each list in front, then from home outwards.
@@ -207,8 +217,11 @@ struct QuantityChips: View {
                     }
                 }
             }
+            // the row runs to the edges of the screen, the first chip starts at the margin of the page
+            .contentMargins(.horizontal, 16, for: .scrollContent)
             .onAppear { proxy.scrollTo(current, anchor: .center) }
         }
+        .padding(.horizontal, -16)
     }
 
     private func chip(_ q: StationMapResponse.Quantity) -> some View {

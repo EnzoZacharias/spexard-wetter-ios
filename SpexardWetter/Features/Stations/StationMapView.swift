@@ -81,6 +81,8 @@ final class StationPlateView: MKAnnotationView {
 struct StationMapView: UIViewRepresentable {
     let size: CGSize
     let bounds: RadarResponse.Bounds
+    /// The part of `bounds` that is visible at first.
+    let focus: RadarResponse.Bounds
     let plates: [StationPlate]
     let home: MapMark?
     let accessibilityText: String
@@ -104,7 +106,8 @@ struct StationMapView: UIViewRepresentable {
         let pad = rect.width * 0.2
         map.cameraBoundary = MKMapView.CameraBoundary(mapRect: rect.insetBy(dx: -pad, dy: -pad))
         map.cameraZoomRange = MKMapView.CameraZoomRange(minCenterCoordinateDistance: 12_000, maxCenterCoordinateDistance: 2_500_000)
-        map.setVisibleMapRect(rect, animated: false)
+        let first = RadarOverlay(bounds: focus).boundingMapRect
+        map.setVisibleMapRect(first, edgePadding: UIEdgeInsets(top: 14, left: 18, bottom: 14, right: 18), animated: false)
         map.isAccessibilityElement = true
         map.accessibilityLabel = accessibilityText
         context.coordinator.onSelect = onSelect
