@@ -182,6 +182,8 @@ jobs:
           shot laeufe -screen laeufe
           shot laeufe-temperatur -screen laeufe -option tmax
           shot laeufe-ki -screen laeufe -scrollBottom
+          shot skewt -screen skewt -option 850
+          shot hodograph -screen skewt -scrollBottom
           xcrun simctl ui "$DEVICE" appearance dark
           shot home-dark
           shot messkarte-station-dark -screen messkarte -station 0-20000-0-10427
