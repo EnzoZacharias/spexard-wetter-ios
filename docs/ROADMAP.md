@@ -169,6 +169,22 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
 - [x] Neues Widget „Messwert“ (einstellbar per App Intent, neue Art `SpexardMesswert`): klein, Sperrbildschirm rund,
       rechteckig und einzeilig; Wert der DWD-Station (Böen: stärkste der letzten Stunde), Station, Uhrzeit, Modellwert
       ICON-D2 daneben, Zusatz (Taupunkt: Spread, Wind/Böen: Richtung und Beaufort); Vorschau `-screen widgets -option messwert`
+- [x] Nachtarbeit 22./23.12.2026, Bestand der App:
+  - [x] Antworten des aktuellen Servers: Beispieldaten erneuert, Historie liest `sensor_unplausibel` und lässt solche Tage
+        aus Rekorden und Diagrammen; `scripts/decode-check` liest vor jedem Bau alle Beispielantworten mit den Typen der App
+  - [x] Fehlertexte sagen, warum ein gespeicherter Stand da steht (offline, Server ausgelastet, Serverfehler, nicht lesbar);
+        nach einem Wechsel der Auswahl bleibt nie der Wert der alten Auswahl stehen; offene Seiten laden bei Rückkehr neu
+  - [x] Tageslook mit genügend Kontrast, Schrift auf Farbplaketten (Luft, Pollen, UV) dunkel oder weiß je nach Farbe
+  - [x] Diagramme: Werte unter dem Finger mit Ablesezeile und leichtem Tick, gemeinsame Zeit für alle Diagramme einer Seite
+  - [x] Startseite: Tage aus den Leitwerten des Servers (`tage`), 7 Tage und „Alle 16 Tage“, Regenkarte einzeilig bei
+        Trockenheit, 48 Stunden mit durchgehender Temperaturlinie, „Kurze Startseite“ in den Einstellungen,
+        Tag als Bild teilen
+  - [x] Warnungen: Abgelaufenes fällt weg, aus gespeicherten Antworten wird keine Entwarnung; Warnungen, die nur anderswo
+        im Kreis gelten (`/api/v1/gefahren/kreis`)
+  - [x] Widgets rücken zwischen zwei Abrufen stündlich weiter; neues Widget „Wetterbericht“ (mittel, groß, Sperrbildschirm)
+  - [x] Siri liest den Wetterbericht vor und beantwortet „morgen“
+  - [x] Vertikalschnitt mit unterscheidbaren Linien, Großwetterlage ohne Kürzel zeigt die Zeile des DWD, Lexikon mit 70 Einträgen
+  - [x] CI: Startargumente `-time <ISO>` und `-einfach`, Szenarien `sensor` und `uebergang`, Bilder mit großer Schrift
 
 ## Als Nächstes
 
@@ -185,8 +201,8 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
       schöner wäre eine Anzeigeform vom Server (an über 30 Stellen der App benutzt, daher nicht in der App umgeschrieben)
 - [ ] Lexikon: „J/kg“ bricht am Schrägstrich um („2500 J/“ – „kg“); zwei (i)-Knöpfe nebeneinander bei Ensembles und
       Modellgüte (gewollt: zwei Begriffe), evtl. als ein Knopf mit Auswahl
-- [ ] Lite-Ansicht anderer Orte: „In den nächsten 12 Stunden trocken“ steht unter „Leichter Nieselregen“, wenn das Modell
-      Niesel ohne messbare Menge rechnet (Regel der Webseite); Wortlaut mit der Webseite zusammen klären
+- [ ] Auf dem Gerät prüfen, was der Simulator nicht zeigt: Tick und Ablesezeile unter dem Finger, Rasten der Stundenleiste,
+      „Tag als Bild teilen“, Widget „Wetterbericht“, Siri „morgen“ und „Wetterbericht“
 - [ ] Widgets auf einem echten Gerät prüfen (Platzbedarf, Aktualisierung, Tippziele, Neuladen-Knopf)
 - [ ] Widget „Messwert“ auf dem Gerät prüfen (Einstellung „Widget bearbeiten“, Aktualisierung)
 - [ ] Siri auf dem Gerät prüfen (Siri-Sprache Deutsch; „Spexard“ muss Siri verstehen, sonst eigenen Kurzbefehl anlegen)
