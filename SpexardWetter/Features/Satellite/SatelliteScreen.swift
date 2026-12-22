@@ -184,6 +184,7 @@ struct SatelliteScreen: View {
                         ticks: ticks(shown)
                     )
                 }
+                Text(data.quelle ?? "Bild: EUMETSAT, Meteosat").font(.caption2).opacity(0.85)
             }
             .padding(.horizontal, 14)
             .padding(.bottom, 12)
