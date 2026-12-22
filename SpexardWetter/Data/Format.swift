@@ -59,16 +59,56 @@ enum Fmt {
     /// "2026-11-04T17:00+01:00" (with or without seconds) or "2026-11-04".
     static func parse(_ text: String?) -> Date? {
         guard let text, !text.isEmpty else { return nil }
-        return stampParser.date(from: text) ?? stampParserSeconds.date(from: text) ?? localParser.date(from: text)
+        return stamp(text) ?? stampParser.date(from: text) ?? stampParserSeconds.date(from: text) ?? localParser.date(from: text)
             ?? dayParser.date(from: text)
     }
 
-    static var calendar: Calendar {
+    /// "2026-11-04T17:00+01:00", "...T17:00:30Z": read by hand, because an answer holds hundreds of
+    /// them and a formatter needs a hundred times as long. Nil for every other form.
+    static func stamp(_ text: String) -> Date? {
+        let u = Array(text.utf8)
+        func number(_ from: Int, _ length: Int) -> Int? {
+            var out = 0
+            for c in u[from..<(from + length)] {
+                guard c >= 48, c <= 57 else { return nil }
+                out = out * 10 + Int(c - 48)
+            }
+            return out
+        }
+        guard u.count >= 17, u[4] == 45, u[7] == 45, u[10] == 84, u[13] == 58,
+              let year = number(0, 4), let month = number(5, 2), let day = number(8, 2),
+              let hour = number(11, 2), let minute = number(14, 2),
+              (1...12).contains(month), hour < 24, minute < 60 else { return nil }
+        var at = 16
+        var second = 0
+        if u[at] == 58 {
+            guard u.count >= 20, let s = number(17, 2), s < 60 else { return nil }
+            second = s
+            at = 19
+        }
+        var offset = 0
+        if u[at] == 43 || u[at] == 45 {
+            guard u.count == at + 6, u[at + 3] == 58, let h = number(at + 1, 2), let m = number(at + 4, 2) else { return nil }
+            offset = (h * 60 + m) * (u[at] == 43 ? 60 : -60)
+        } else {
+            guard u[at] == 90, u.count == at + 1 else { return nil }
+        }
+        let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
+        let lengths = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        guard day >= 1, day <= lengths[month - 1], year >= 1970 else { return nil }
+        // days since 1970 in years that begin in March
+        let y = month <= 2 ? year - 1 : year
+        let dayOfYear = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1
+        let days = y * 365 + y / 4 - y / 100 + y / 400 + dayOfYear - 719_468
+        return Date(timeIntervalSince1970: Double(days * 86_400 + hour * 3600 + minute * 60 + second - offset))
+    }
+
+    static let calendar: Calendar = {
         var c = Calendar(identifier: .gregorian)
         c.timeZone = zone
         c.locale = locale
         return c
-    }
+    }()
 
     static func hour(_ date: Date) -> String { hourFormatter.string(from: date) }
     static func time(_ date: Date?) -> String { date.map { timeFormatter.string(from: $0) } ?? "–" }

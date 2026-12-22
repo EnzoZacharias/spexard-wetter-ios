@@ -24,6 +24,7 @@ struct RuleCheck {
         try dayParts()
         try warnings()
         try nowcast()
+        times()
         texts()
     }
 
@@ -59,6 +60,21 @@ struct RuleCheck {
         expect("Regen in Sicht", rain.bringsRain, true)
         expect("das Radar gilt noch", rain.isOver(at: time("2026-11-04T18:00+01:00")), false)
         expect("das Radar ist vorbei", rain.isOver(at: time("2026-11-04T20:30+01:00")), true)
+    }
+
+    /// The fast reading of a time gives the same moment as the system's formatter.
+    private mutating func times() {
+        let slow = ISO8601DateFormatter()
+        for text in ["2026-11-04T17:00+01:00", "2026-12-31T23:59+01:00", "2028-02-29T00:00+01:00", "2027-03-01T06:30-05:00",
+                     "2026-07-01T00:15+02:00", "2000-02-29T12:00+00:00", "1991-01-01T00:00+01:00"] {
+            let full = String(text.prefix(16)) + ":00" + String(text.suffix(6))
+            expect("Zeit \(text)", Fmt.stamp(text), slow.date(from: full))
+            expect("Zeit \(full)", Fmt.stamp(full), slow.date(from: full))
+        }
+        expect("Weltzeit", Fmt.stamp("2026-11-04T18:11Z"), slow.date(from: "2026-11-04T18:11:00Z"))
+        for text in ["2026-11-04", "2026-02-30T10:00+01:00", "2026-11-04T17:00", "2026-13-01T00:00Z", "2026-11-04T17:00+0100", "heute um 17:00 Uhr!"] {
+            expect("keine Zeit: \(text)", Fmt.stamp(text), nil)
+        }
     }
 
     private mutating func texts() {
