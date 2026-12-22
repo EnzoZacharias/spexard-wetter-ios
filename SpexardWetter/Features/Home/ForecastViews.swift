@@ -69,7 +69,6 @@ struct HourlyStrip: View {
 
     /// Width of one hour.
     private static let step: CGFloat = 54
-    @State private var firstVisible: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -130,8 +129,19 @@ struct HourlyStrip: View {
         }
         .scrollIndicators(.hidden)
         .scrollTargetBehavior(.viewAligned)
-        .scrollPosition(id: $firstVisible)
-        .sensoryFeedback(.selection, trigger: firstVisible) { old, new in old != nil && new != nil }
+        .modifier(StripTicks())
+    }
+}
+
+/// A light tick for every hour that passes the left edge. Own modifier: its state changes while
+/// scrolling without drawing the hours again.
+struct StripTicks: ViewModifier {
+    @State private var first: String?
+
+    func body(content: Content) -> some View {
+        content
+            .scrollPosition(id: $first)
+            .sensoryFeedback(.selection, trigger: first) { old, new in old != nil && new != nil }
     }
 }
 
