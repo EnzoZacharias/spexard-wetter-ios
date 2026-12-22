@@ -253,7 +253,9 @@ struct AIModelTable: View {
             CardTitle("Tag für Tag", systemImage: "tablecells")
             Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 7) {
                 GridRow {
-                    Text("Tag").gridColumnAlignment(.leading)
+                    Text("Tag")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .gridColumnAlignment(.leading)
                     Text("KI").foregroundStyle(Palette.model("aifs")).gridCellColumns(2)
                     Text("ECMWF").foregroundStyle(Palette.model("ecmwf")).gridCellColumns(2)
                 }
