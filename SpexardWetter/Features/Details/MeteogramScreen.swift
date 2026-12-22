@@ -38,6 +38,7 @@ struct MeteogramScreen: View {
                 if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                 if let data = loader.value {
                     MeteogramContent(data: data)
+                        .sharedChartCursor()
                         .opacity(loader.loading ? 0.6 : 1)
                 } else if let error = loader.error {
                     StateMessage(kind: .error, text: error) { await loader.reload() }.card()
@@ -53,6 +54,7 @@ struct MeteogramScreen: View {
             await loader.load(model.endpoint)
         }
         .task(id: model) { await loader.loadIfNeeded(model.endpoint, maxAge: 900) }
+        .reloadOnReturn { await loader.loadIfNeeded(model.endpoint, maxAge: 900) }
         .screenBackground()
         .navigationTitle("Meteogramm")
         .navigationBarTitleDisplayMode(.inline)
@@ -121,7 +123,8 @@ struct MeteogramContent: View {
                     series: [
                         ChartSeries("Wind", color: Palette.wind, times: times, values: values(data.hourly.windKmh)),
                         ChartSeries("Böen", color: .white, dashed: true, times: times, values: values(data.hourly.gustKmh)),
-                    ],
+                        ChartSeries(highWindLabel, color: Color(red: 0.80, green: 0.70, blue: 1.0), times: times, values: values(data.hourly.windHiKmh)),
+                    ].filter { !$0.isEmpty },
                     domain: domain,
                     nights: nights,
                     zeroBased: true,
@@ -187,9 +190,13 @@ struct MeteogramContent: View {
         }
     }
 
+    /// "in 180 m Höhe": the wind there tells how strong gusts can get when the air mixes.
+    private var highWindLabel: String {
+        data.model?.heightM.map { "in \(Fmt.number($0, decimals: 0)) m Höhe" } ?? "in der Höhe"
+    }
+
     private func modelNote(_ model: MeteogramResponse.Model) -> String {
         var parts: [String] = []
-        if let h = model.heightM { parts.append("Modellhöhe \(Fmt.number(h, decimals: 0)) m") }
         if let until = Fmt.parse(model.dataUntil) { parts.append("Daten bis \(Fmt.relativeDateTime(until, reference: Date()))") }
         for step in model.steps ?? [] {
             if let from = Fmt.parse(step.from), let hours = step.hours {
@@ -200,7 +207,7 @@ struct MeteogramContent: View {
     }
 }
 
-/// Weather symbols every few hours above the charts.
+/// Weather symbols above the charts: as many as fit side by side, for long ranges one per day (noon).
 struct SymbolStrip: View {
     let times: [Date?]
     let codes: [Int?]
@@ -213,14 +220,15 @@ struct SymbolStrip: View {
         let symbol: String
     }
 
-    private var items: [Item] {
+    private func items(width: CGFloat) -> [Item] {
         let span = domain.upperBound.timeIntervalSince(domain.lowerBound) / 3600
-        let every = span <= 30 ? 3 : (span <= 72 ? 6 : 12)
+        let fitting = Double(max(width / 28, 4))
+        let every = [1, 2, 3, 6, 12].first { span / Double($0) <= fitting } ?? 24
         var out: [Item] = []
         for (i, date) in times.enumerated() {
             guard let date, codes.indices.contains(i), let code = codes[i] else { continue }
             let hour = Fmt.calendar.component(.hour, from: date)
-            guard hour % every == 0 else { continue }
+            guard every == 24 ? hour == 12 : hour % every == 0 else { continue }
             let night = nights.contains { $0.contains(date) }
             out.append(Item(id: i, date: date, symbol: WeatherSymbol.name(code: code, night: night)))
         }
@@ -230,7 +238,7 @@ struct SymbolStrip: View {
     var body: some View {
         GeometryReader { geo in
             let total = domain.upperBound.timeIntervalSince(domain.lowerBound)
-            ForEach(items) { item in
+            ForEach(items(width: geo.size.width - 30)) { item in
                 Image(systemName: item.symbol)
                     .symbolRenderingMode(.multicolor)
                     .font(.system(size: 16))

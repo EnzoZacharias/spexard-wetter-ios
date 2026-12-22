@@ -133,6 +133,7 @@ struct MeteogramResponse: Decodable {
 
         let id: String?
         let label: String?
+        /// Height of `windHiKmh` above the ground, not the height of the model's terrain.
         @Lenient var heightM: Double?
         let dataUntil: String?
         /// From `from` on the model computes only every `hours` hours.
@@ -154,6 +155,8 @@ struct MeteogramResponse: Decodable {
         let windKmh: Series<Double>?
         let windDirDeg: Series<Double>?
         let gustKmh: Series<Double>?
+        /// Wind in `model.heightM` metres (180 m, GFS 80 m).
+        let windHiKmh: Series<Double>?
         let capeJkg: Series<Double>?
         let sunMin: Series<Double>?
         let weatherCode: Series<Int>?
