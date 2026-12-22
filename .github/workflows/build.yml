@@ -169,14 +169,14 @@ jobs:
           shot belastung-umwelt -screen umwelt -scrollBottom -scenario belastung
           shot belastung-pollen -screen umwelt -scrollBottom -option pollen -scenario belastung
           shot belastung-biowetter -screen umwelt -scrollBottom -option bio -scenario belastung
-          xcrun simctl ui "$DEVICE" appearance dark
-          shot home-dark
           # large text of the system settings
           xcrun simctl ui "$DEVICE" content_size accessibility-large
           shot gross-home
           shot gross-days -scrollDays
           shot gross-warnungen -screen warnungen
           xcrun simctl ui "$DEVICE" content_size large
+          xcrun simctl ui "$DEVICE" appearance dark
+          shot home-dark
           ls -la screenshots
 
       - name: Build the app for the iPhone (unsigned .ipa, AltStore signs it)
