@@ -5,12 +5,13 @@ Native SwiftUI-App für den eigenen Wetterserver
 Die App zeigt nur, was der Server liefert (keine eigene Meteorologie, nur Darstellung):
 
 - **Wetter**: amtliche DWD-Warnung als Banner, aktuelle Temperatur (eigener Außensensor vor der
-  DWD-Station und dem Modell), Regen in den nächsten 2 Stunden (Radar-Nowcast), 24 Stunden mit
-  Regen/Wind und Sonnenauf- und -untergang, Wetterbericht-Anriss, aktuelle Details, 16 Tage
-  (Tippen öffnet den Tag mit allen Modellen und dem Ensemble)
+  DWD-Station und dem Modell), Regen in den nächsten 2 Stunden (Radar-Nowcast), 48 Stunden mit
+  Temperaturlinie, Regen/Wind/Luft und Sonnenauf- und -untergang, 16 Tage (Tippen öffnet den Tag mit
+  Vormittag bis Nacht, allen Modellen und dem Ensemble; der Tag lässt sich als Bild teilen),
+  Wetterbericht-Anriss, aktuelle Details; kürzer mit Einstellungen → „Kurze Startseite“
 - **Radar**: DWD-Radar und Nowcast als animierte Karte mit Legende, Umkreis-Satz, Regenrate unter
   dem Finger und „Radar am Standort“
-- **Bericht**: Wetterbericht für heute, das Wochenende und die Woche
+- **Bericht**: Wetterbericht für heute, das Wochenende und die Woche, auf Wunsch vorgelesen
 - **Andere Orte** (`/api/v1/orte/suche`, `/api/v1/ort`): „Orte“ oben links im Wetter-Tab; Suche (erst beim Absenden),
   Favoriten nur auf dem Gerät; für andere Orte eine schlanke Ansicht (Modellwert jetzt, nächster Regen, Radar-Nowcast,
   Warnungen und Hinweise der Gemeinde, 48 Stunden, 16 Tage). Spexard behält alles; Widgets und Siri zeigen weiter Spexard, außer dem Widget
@@ -26,9 +27,9 @@ Die App zeigt nur, was der Server liefert (keine eigene Meteorologie, nur Darste
 - **Lernen**: (i) an den Profi-Werten öffnet die Erklärung des Servers; ist ein Wert gerade auffällig,
   steht direkt daneben „Was heißt das jetzt“ (Schwellen nur auf dem Server, `/api/v1/glossar/hinweise`)
 - **Widgets**: klein, mittel, groß (mit Hinweis-Zeile), Sperrbildschirm (rechteckig, rund, einzeilig),
-  „Verlauf & Live“, „Regen in 2 Stunden“ und „Historie Garten“
+  „Verlauf & Live“, „Regen in 2 Stunden“, „Wetterbericht“ und „Historie Garten“
 - **Siri & Kurzbefehle**: „Hey Siri, Spexard Wetter Garten“ (Temperatur im Garten), „… Regen“ (Radar-Nowcast),
-  „… Warnungen“ (DWD), „… Pollen“ (Luft, Pollen, UV, Sonne, Mond) und „Wie ist das Wetter bei Spexard Wetter?“; dieselben Aktionen in der Kurzbefehle-App, die
+  „… Warnungen“ (DWD), „… Pollen“ (Luft, Pollen, UV, Sonne, Mond), „… morgen“, „… Bericht“ und „Wie ist das Wetter bei Spexard Wetter?“; dieselben Aktionen in der Kurzbefehle-App, die
   Sätze und die aktuellen Antworten unter Mehr → Siri & Kurzbefehle
 - **Widgets aktualisieren**: die Uhrzeit im Widget antippen lädt alle Widgets neu (iOS 17)
 - **Widget „Messwert“** (klein, Sperrbildschirm): eine Messgröße nach Wahl (Temperatur, Taupunkt, Luftfeuchte, Wind,
@@ -71,6 +72,11 @@ brew install xcodegen
 xcodegen generate
 open SpexardWetter.xcodeproj
 ```
+
+Ohne Xcode prüft `scripts/decode-check/run.sh` (Swift genügt), ob die App alle Beispielantworten lesen kann; der Ordner
+darf auch frische Antworten eines Servers enthalten. Für die Bilder in CI gibt es außerdem `-time <ISO>` (Uhrzeit der App),
+`-finger <ISO>` (gewählte Stunde in den Diagrammen), `-einfach` (kurze Startseite), `-tagBild` (mit `-showDay`),
+`-einstellungen` und die Szenarien `sensor` und `uebergang` aus `scripts/make_sensor_scenario.py`.
 
 Startargument `-mock` lädt die Beispieldaten aus `SpexardWetter/Resources/mock_*.json`
 (erzeugt mit `python scripts/make_mocks.py <wetter-mcp>` aus den Fixtures der Webseite). Für die
