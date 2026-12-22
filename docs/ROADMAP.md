@@ -172,6 +172,7 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
 - [x] Nachtarbeit 22./23.12.2026, Bestand der App:
   - [x] Antworten des aktuellen Servers: Beispieldaten erneuert, Historie liest `sensor_unplausibel` und lässt solche Tage
         aus Rekorden und Diagrammen; `scripts/decode-check` liest vor jedem Bau alle Beispielantworten mit den Typen der App
+        und prüft Regeln ohne Oberfläche (Tagesteile, laufende Warnungen, Ende des Radars, Texte)
   - [x] Fehlertexte sagen, warum ein gespeicherter Stand da steht (offline, Server ausgelastet, Serverfehler, nicht lesbar);
         nach einem Wechsel der Auswahl bleibt nie der Wert der alten Auswahl stehen; offene Seiten laden bei Rückkehr neu
   - [x] Tageslook mit genügend Kontrast, Schrift auf Farbplaketten (Luft, Pollen, UV) dunkel oder weiß je nach Farbe

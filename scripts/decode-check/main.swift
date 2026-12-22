@@ -86,4 +86,18 @@ for file in names {
     }
 }
 print("\(read) Antworten gelesen, \(failed) nicht lesbar")
+
+// the rules only hold for the example answers of the repository, not for fresh ones
+if names.contains("mock_hours_szenario_regen.json") {
+    var rules = RuleCheck(folder: folder)
+    do {
+        try rules.run()
+    } catch {
+        print("FEHLER Regeln: \(error.localizedDescription)")
+        failed += 1
+    }
+    rules.problems.forEach { print("FEHLER Regel: \($0)") }
+    failed += rules.problems.count
+    print("\(rules.count) Regeln geprüft, \(rules.problems.count) verletzt")
+}
 exit(failed == 0 && read > 0 ? 0 : 1)
