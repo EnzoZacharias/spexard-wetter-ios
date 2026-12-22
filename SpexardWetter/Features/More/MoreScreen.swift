@@ -5,6 +5,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
     case regenmenge
     case satellit
     case karten
+    case wetterkarte
     case strasse
     case warnungen
     case umwelt
@@ -30,6 +31,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .regenmenge: return ("Regenmenge", "Gefallen in 1 Stunde bis 30 Tagen, mit dem üblichen Wert", "drop.fill", "/regenmenge")
         case .satellit: return ("Satellit", "Wolken über Mitteleuropa, nachts das Nebelbild", "cloud.fill", "/satellit")
         case .karten: return ("Modellkarten", "ICON-D2 für NRW: Regen, Schnee, Böen, CAPE …", "map.fill", "/karten")
+        case .wetterkarte: return ("Wetterkarte Europa", "Hochs, Tiefs und Isobaren für fünf Tage", "hurricane", nil)
         case .strasse: return ("Straße & Winter", "Fahrbahntemperatur, Glätte und Schnee", "road.lanes", nil)
         case .warnungen: return ("Warnungen & Gefahren", "Amtliche Warnungen des DWD", "exclamationmark.triangle.fill", "/gefahren")
         case .umwelt: return ("Umwelt & Himmel", "Pollen, UV, Luftqualität, Sonne und Mond", "aqi.medium", "/umwelt")
@@ -58,7 +60,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
 
     /// The list of the "Mehr" tab in topics.
     static let groups: [MoreGroup] = [
-        MoreGroup(title: "Karten", items: [.regenmenge, .satellit, .karten]),
+        MoreGroup(title: "Karten", items: [.regenmenge, .satellit, .karten, .wetterkarte]),
         MoreGroup(title: "Jetzt und heute", items: [.warnungen, .strasse, .umwelt, .messwerte]),
         MoreGroup(title: "Rückblick", items: [.historie]),
         MoreGroup(title: "Vorhersage", items: [.meteogramm, .modelle, .laeufe, .ensembles, .trend]),
@@ -73,6 +75,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .regenmenge: RainSumsScreen()
         case .satellit: SatelliteScreen()
         case .karten: MapsScreen()
+        case .wetterkarte: PressureChartScreen()
         case .strasse: RoadScreen()
         case .warnungen: WarningsScreen(home: home)
         case .umwelt: EnvironmentScreen()

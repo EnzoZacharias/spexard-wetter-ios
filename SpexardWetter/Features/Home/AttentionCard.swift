@@ -23,6 +23,8 @@ struct AttentionCard: View {
             return .strasse
         case "laufsprung", "ki_modell":
             return .laeufe
+        case "wetterkarte":
+            return .wetterkarte
         case "radolan":
             return .regenmenge
         case "pollenflug", "uv_index", "luftqualitaet", "biowetter":
