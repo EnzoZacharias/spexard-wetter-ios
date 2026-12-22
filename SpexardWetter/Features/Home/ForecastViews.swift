@@ -399,7 +399,7 @@ struct DailyList: View {
                         Image(systemName: expanded ? "chevron.up" : "chevron.down")
                     }
                     .font(.footnote.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 32)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

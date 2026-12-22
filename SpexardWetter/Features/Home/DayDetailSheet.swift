@@ -127,6 +127,18 @@ struct DayDetailSheet: View {
         return "\(Fmt.weekdayShort(d)),\(date)"
     }
 
+    /// "3° wärmer als heute": the highest value next to that of the day before.
+    private func change(_ item: DayItem) -> String? {
+        let days = model.days
+        guard !item.tendency, let i = days.firstIndex(where: { $0.id == item.id }), i > 0,
+              let high = item.tmax, let before = days[i - 1].tmax else { return nil }
+        // the difference of the shown numbers
+        let step = Int(high.rounded()) - Int(before.rounded())
+        let day = i == 1 && days[0].label == "Heute" ? "heute" : "am Tag davor"
+        if step == 0 { return "So warm wie \(day)" }
+        return "\(abs(step))° \(step > 0 ? "wärmer" : "kälter") als \(day)"
+    }
+
     private func header(_ item: DayItem) -> some View {
         HStack(spacing: 14) {
             Image(systemName: item.symbol)
@@ -143,6 +155,9 @@ struct DayDetailSheet: View {
                     Text(text.prefix(1).uppercased() + text.dropFirst()).font(.subheadline)
                 } else if let p = item.rainProb {
                     Text("Regen \(Fmt.percent(p))").font(.subheadline).foregroundStyle(Palette.rain)
+                }
+                if let step = change(item) {
+                    Text(step).font(.footnote).opacity(0.85).fixedSize(horizontal: false, vertical: true)
                 }
                 if item.tendency {
                     Text("Nur Tendenz").font(.caption.weight(.semibold)).opacity(0.85)
