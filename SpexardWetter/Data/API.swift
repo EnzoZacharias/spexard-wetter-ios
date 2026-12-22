@@ -98,6 +98,11 @@ enum ResponseCache {
         try? data.write(to: url, options: .atomic)
     }
 
+    static func remove(_ path: String) {
+        guard let url = file(path) else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+
     /// Size of all stored answers in bytes.
     static var size: Int {
         guard let folder, let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey]) else { return 0 }

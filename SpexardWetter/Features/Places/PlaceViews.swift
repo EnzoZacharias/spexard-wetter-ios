@@ -40,6 +40,7 @@ struct PlacePickerSheet: View {
                     } label: {
                         row(name: homeLabel, detail: "Heimat: alle Seiten, eigene Messwerte, Radar, Karten", icon: "house.fill", chosen: store.selected == nil)
                     }
+                    MyLocationRow { dismiss() }
                 }
                 if !store.favorites.isEmpty {
                     Section("Meine Orte") {
@@ -208,8 +209,12 @@ struct PlaceLiteScreen: View {
             .refreshable {
                 Haptics.armRefresh()
                 await loader.load(place.forecastEndpoint)
+                forgetHere()
             }
-            .task(id: place.id) { await loader.loadIfNeeded(place.forecastEndpoint, maxAge: 600) }
+            .task(id: place.query) {
+                await loader.loadIfNeeded(place.forecastEndpoint, maxAge: 600)
+                forgetHere()
+            }
             .screenBackground()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -220,6 +225,11 @@ struct PlaceLiteScreen: View {
                 PlacePickerSheet(homeLabel: homeLabel)
             }
         }
+    }
+
+    /// The answer for the current location does not stay on the device: its name holds the place.
+    private func forgetHere() {
+        if place.id == Place.hereId { ResponseCache.remove(place.forecastEndpoint.path) }
     }
 
     static func range(_ days: [DayItem]) -> ClosedRange<Double> {

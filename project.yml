@@ -55,6 +55,9 @@ targets:
           - CFBundleURLName: com.enzozacharias.spexardwetter
             CFBundleURLSchemes:
               - spexardwetter
+        NSLocationWhenInUseUsageDescription: Für „Mein Standort“ fragt die App einmal, wo du ungefähr bist, und schickt die Stelle auf etwa 1 km gerundet an deinen Wetterserver.
+        # the approximate location is enough for the weather
+        NSLocationDefaultAccuracyReduced: true
         NSLocalNetworkUsageDescription: Die App holt die Wetterdaten von deinem Wetterserver im Heimnetz.
         NSAppTransportSecurity:
           # private app talking to the own server (LAN over http or the tailnet over https)

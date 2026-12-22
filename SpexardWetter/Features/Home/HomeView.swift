@@ -71,6 +71,7 @@ struct HomeView: View {
                     if model.lastUpdate == nil { await model.load() }
                     // screenshots: `-placeSearch "Bad Salzuflen"` opens the place list with the hits
                     if LaunchArgs.value("-placeSearch") != nil { showPlaces = true }
+                    if ProcessInfo.processInfo.arguments.contains("-myLocation") { showPlaces = true }
                     if let day = LaunchArgs.value("-showDay") {
                         selectedDay = DaySelection(id: day)
                     }
