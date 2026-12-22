@@ -1,5 +1,5 @@
 """Mock files of the map and season screens (rain sums, satellite, station map, weather chart, road,
-winter, model runs, cycling window) from the recorded answers of the weather server's website.
+winter, model runs, cycling window, DWD reports) from the recorded answers of the weather server's website.
 
     python scripts/make_page_mocks.py <path to the wetter-mcp checkout>
 
@@ -112,6 +112,15 @@ def stations(api: Path) -> None:
     print(f"  {len(data['stationen'])} stations")
 
 
+def reports(web: Path) -> None:
+    data = read(web / "fixtures" / "weather_alerts__detail-full.json")
+    data.pop("warnungen", None)
+    # the names of the forecasters stay out of the public repository
+    for report in data["berichte"].values():
+        report.pop("autor", None)
+    write("mock_dwd_berichte", data)
+
+
 def main() -> int:
     web = Path(sys.argv[1]) / "web"
     api = web / "fixtures" / "api"
@@ -126,6 +135,7 @@ def main() -> int:
         write(f"mock_laeufe_{quantity}", read(api / f"modelle__laeufe__groesse-{quantity}.json"))
     write("mock_ki", read(api / "modelle__ki.json"))
     write("mock_briefing", read(web / "fixtures" / "weather_briefing.json"))
+    reports(web)
     shutil.copyfile(api / "glossar.json", TARGET / "glossar.json")
     return 0
 

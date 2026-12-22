@@ -18,6 +18,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
     case ensembles
     case trend
     case grosswetterlage
+    case dwdberichte
     case profil
     /// Reached from the profile page, not listed.
     case skewt
@@ -47,6 +48,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .ensembles: return ("Ensembles", "Temperaturfahnen, Regenrisiko, Sicherheit je Tag", "point.3.filled.connected.trianglepath.dotted", "/ensembles")
         case .trend: return ("Trend", "Tag 8 bis 16 und die Wochen danach", "chart.line.uptrend.xyaxis", "/trend")
         case .grosswetterlage: return ("Großwetterlage", "Wetterlage, Regime, Polarwirbel, AO und NAO", "globe.europe.africa.fill", "/grosswetterlage")
+        case .dwdberichte: return ("DWD-Berichte", "Was die Meteorologen schreiben: Deutschland und NRW", "doc.text.fill", nil)
         case .profil: return ("Profil", "Radiosonde: Temperatur über der Höhe", "arrow.up.and.down.text.horizontal", "/profil")
         case .skewt: return ("Skew-T & Hodograph", "Der Aufstieg der Radiosonde als Fachdiagramm", "point.topleft.down.to.point.bottomright.curvepath", nil)
         case .modellguete: return ("Modellgüte", "Welches Modell lag zuletzt richtig?", "checkmark.seal.fill", "/verifikation")
@@ -69,7 +71,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         MoreGroup(title: "Jetzt und heute", items: [.warnungen, .strasse, .umwelt, .messwerte]),
         MoreGroup(title: "Rückblick", items: [.historie]),
         MoreGroup(title: "Vorhersage", items: [.meteogramm, .modelle, .laeufe, .ensembles, .trend]),
-        MoreGroup(title: "Hintergrund", items: [.grosswetterlage, .profil, .modellguete]),
+        MoreGroup(title: "Hintergrund", items: [.grosswetterlage, .dwdberichte, .profil, .modellguete]),
         MoreGroup(title: "Wissen", items: [.lexikon]),
         MoreGroup(title: "App und Server", items: [.widgets, .siri, .status]),
     ]
@@ -93,6 +95,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .ensembles: EnsemblesScreen()
         case .trend: TrendScreen()
         case .grosswetterlage: LargeScaleScreen()
+        case .dwdberichte: OfficeReportsScreen()
         case .profil: ProfileScreen()
         case .skewt: SkewTScreen()
         case .modellguete: VerificationScreen()

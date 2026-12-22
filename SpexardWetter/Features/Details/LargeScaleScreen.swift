@@ -23,6 +23,7 @@ struct LargeScaleScreen: View {
                 } else {
                     StateMessage(kind: .loading).card()
                 }
+                OfficeReportsLinkRow()
                 StandFooter(date: loader.date, fromCache: loader.fromCache, sources: "Quellen: DWD (Synoptische Übersichten), NOAA CPC (AO/NAO), Open-Meteo.com (CC BY 4.0)")
             }
             .padding(16)
