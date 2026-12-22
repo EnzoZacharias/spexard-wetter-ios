@@ -96,10 +96,13 @@ jobs:
           WAIT=25 shot warmup
           rm -f screenshots/warmup.png
           shot home
+          shot home-kurz -einfach -scrollTo ende
+          shot stunden -scrollTo stunden
+          shot stunden-regen -scrollTo stunden -scenario regen
           # the same answers at one in the afternoon: the look of the day
-          shot home-kurz -einfach
           shot home-tag -time 2026-11-04T13:10+01:00
           shot days-tag -scrollDays -time 2026-11-04T13:10+01:00
+          shot tag-heute -showDay 2026-11-04 -time 2026-11-04T13:10+01:00
           shot days -scrollDays
           shot home-umwelt -scrollUmwelt
           shot tag -showDay 2026-11-05

@@ -53,6 +53,7 @@ struct HomeView: View {
                             surroundings: model.radarSummary?.umkreis?.text
                         ) { openTab(.radar) }
                         HourlyStrip(items: model.hourItems, sunEvents: model.sunEvents) { openRoute(.more(.meteogramm)) }
+                            .id("stunden")
                         DailyList(
                             items: model.days,
                             range: model.daysRange,
@@ -65,7 +66,7 @@ struct HomeView: View {
                             ReportTeaser(report: report) { openTab(.bericht) }
                         }
                         if !short { details }
-                        Footer(lastUpdate: model.lastUpdate)
+                        Footer(lastUpdate: model.lastUpdate).id("ende")
                     }
                     .padding(.horizontal, 16)
                     .padding(.bottom, 24)
@@ -90,6 +91,11 @@ struct HomeView: View {
                     if Self.scrollToDays {
                         try? await Task.sleep(nanoseconds: 300_000_000)
                         proxy.scrollTo("days", anchor: .top)
+                    }
+                    // screenshots: `-scrollTo stunden` or `-scrollTo ende` shows that card
+                    if let target = LaunchArgs.value("-scrollTo") {
+                        try? await Task.sleep(nanoseconds: 1_200_000_000)
+                        proxy.scrollTo(target, anchor: .top)
                     }
                     // screenshots: `-scrollUmwelt` shows the Umwelt card
                     if ProcessInfo.processInfo.arguments.contains("-scrollUmwelt") {
