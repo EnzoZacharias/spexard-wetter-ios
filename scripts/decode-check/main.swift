@@ -37,6 +37,7 @@ let checks: [String: Check] = [
     "mock_radar": check(RadarResponse.self) { _ in "ok" },
     "mock_radar_umkreis": check(RadarSummaryResponse.self) { $0.umkreis?.text },
     "mock_bericht": check(ReportResponse.self) { $0.schlagzeile },
+    "mock_gefahren_kreis": check(AlertsResponse.self) { $0.warnungen?.status },
     "mock_gefahren_matrix": check(HazardMatrixResponse.self) { _ in "ok" },
     "mock_messwerte": check(MeasurementsResponse.self) { _ in "ok" },
     "mock_meteogramm": check(MeteogramResponse.self) { _ in "ok" },

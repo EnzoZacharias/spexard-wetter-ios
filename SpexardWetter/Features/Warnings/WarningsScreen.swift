@@ -2,6 +2,8 @@ import Charts
 import SwiftUI
 
 extension Endpoint {
+    /// Warnings of the whole district (the start page asks only for the municipality).
+    static let districtAlerts = Endpoint(path: "/api/v1/gefahren/kreis", mock: "mock_gefahren_kreis")
     static let hazardMatrix = Endpoint(path: "/api/v1/gefahren/matrix", mock: "mock_gefahren_matrix")
 }
 
@@ -10,6 +12,7 @@ struct WarningsScreen: View {
     let home: HomeModel
     @StateObject private var alerts = Loader<AlertsResponse>()
     @StateObject private var matrix = Loader<HazardMatrixResponse>()
+    @StateObject private var district = Loader<AlertsResponse>()
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -26,6 +29,10 @@ struct WarningsScreen: View {
                         StateMessage(kind: .error, text: error) { await alerts.reload() }.card()
                     } else {
                         StateMessage(kind: .loading).card()
+                    }
+
+                    if let block = district.value?.warnungen?.running(at: home.reference), block.known, !district.fromCache {
+                        DistrictWarnings(block: block, known: alerts.value?.warnungen, reference: home.reference)
                     }
 
                     CardTitle("Gefahren vor Ort", systemImage: "thermometer.snowflake", info: "mosmix")
@@ -47,12 +54,14 @@ struct WarningsScreen: View {
                 Haptics.armRefresh()
                 async let a: Void = alerts.reload()
                 async let m: Void = matrix.reload()
-                _ = await (a, m)
+                async let d: Void = district.reload()
+                _ = await (a, m, d)
             }
             .task {
                 async let a: Void = alerts.loadIfNeeded(.alerts)
                 async let m: Void = matrix.loadIfNeeded(.hazardMatrix, maxAge: 900)
-                _ = await (a, m)
+                async let d: Void = district.loadIfNeeded(.districtAlerts, maxAge: 300)
+                _ = await (a, m, d)
                 if ProcessInfo.processInfo.arguments.contains("-scrollBottom") {
                     try? await Task.sleep(nanoseconds: 400_000_000)
                     proxy.scrollTo("matrix", anchor: .top)
@@ -62,10 +71,41 @@ struct WarningsScreen: View {
         .reloadOnReturn {
             await alerts.loadIfNeeded(.alerts, maxAge: 300)
             await matrix.loadIfNeeded(.hazardMatrix, maxAge: 900)
+            await district.loadIfNeeded(.districtAlerts, maxAge: 300)
         }
         .screenBackground()
         .navigationTitle("Warnungen & Gefahren")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Warnings that run in the district but not in the own municipality (a storm nearby).
+struct DistrictWarnings: View {
+    let block: WarningBlock
+    /// The warnings of the municipality, already shown above.
+    let known: WarningBlock?
+    let reference: Date
+
+    private func new(_ list: [DwdWarning], _ old: [DwdWarning]) -> [DwdWarning] {
+        let ids = Set(old.map(\.id))
+        return list.filter { !ids.contains($0.id) }
+    }
+
+    var body: some View {
+        let area = block.gebiet ?? "Kreis"
+        let warnings = new(block.warnings, known?.warnings ?? [])
+        let early = new(block.preWarnings, known?.preWarnings ?? [])
+        if warnings.isEmpty && early.isEmpty {
+            Text("Im \(area) gilt darüber hinaus keine weitere Warnung.").font(.footnote).opacity(0.85)
+        } else {
+            CardTitle("Nur anderswo im \(area)", systemImage: "map").padding(.top, 8)
+            ForEach(warnings) { warning in
+                WarningCard(warning: warning, pre: false, reference: reference)
+            }
+            ForEach(early) { warning in
+                WarningCard(warning: warning, pre: true, reference: reference)
+            }
+        }
     }
 }
 
