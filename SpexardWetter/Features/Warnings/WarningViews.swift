@@ -120,6 +120,8 @@ struct WarningCard: View {
 struct WarningList: View {
     let block: WarningBlock?
     let reference: Date
+    /// Set for a stored answer: "keine Warnungen" from earlier is no promise for now.
+    var storedFrom: Date?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -127,6 +129,19 @@ struct WarningList: View {
                 if !block.known {
                     StateMessage(kind: .error, text: "Die Warnungen des DWD sind gerade nicht abrufbar (\(block.status ?? "unbekannt")).")
                         .card()
+                } else if block.totalCount == 0, let storedFrom {
+                    HStack(spacing: 12) {
+                        Image(systemName: "questionmark.circle").font(.title)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Aktuelle Warnungen unbekannt").font(.headline)
+                            Text("Zuletzt (\(Fmt.relativeDateTime(storedFrom, reference: Date()))) gab es keine. Gerade kommt keine frische Antwort, im Zweifel auf dwd.de nachsehen.")
+                                .font(.footnote)
+                                .opacity(0.85)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .card()
+                    .accessibilityElement(children: .combine)
                 } else if block.totalCount == 0 {
                     HStack(spacing: 12) {
                         Image(systemName: "checkmark.shield.fill")

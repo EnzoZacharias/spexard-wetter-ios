@@ -15,10 +15,13 @@ struct WarningsScreen: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if alerts.fromCache || matrix.fromCache { OfflineBanner(date: alerts.date ?? matrix.date) }
+                    if alerts.fromCache || matrix.fromCache {
+                        // the older of the two answers
+                        OfflineBanner(date: [alerts.date, matrix.date].compactMap { $0 }.min(), problem: alerts.problem ?? matrix.problem)
+                    }
                     CardTitle("Amtliche Warnungen", systemImage: "exclamationmark.triangle")
                     if let value = alerts.value {
-                        WarningList(block: value.warnungen, reference: home.reference)
+                        WarningList(block: value.warnungen?.running(at: home.reference), reference: home.reference, storedFrom: alerts.fromCache ? alerts.date : nil)
                     } else if let error = alerts.error {
                         StateMessage(kind: .error, text: error) { await alerts.reload() }.card()
                     } else {
@@ -36,7 +39,7 @@ struct WarningsScreen: View {
                     } else {
                         StateMessage(kind: .loading).card()
                     }
-                    StandFooter(date: matrix.date ?? alerts.date, fromCache: alerts.fromCache || matrix.fromCache, sources: "Quelle: Deutscher Wetterdienst (DWD), MOSMIX und Warnungen via Bright Sky")
+                    StandFooter(date: [alerts.date, matrix.date].compactMap { $0 }.min(), fromCache: alerts.fromCache || matrix.fromCache, sources: "Quelle: Deutscher Wetterdienst (DWD), MOSMIX und Warnungen via Bright Sky")
                 }
                 .padding(16)
             }
@@ -55,6 +58,10 @@ struct WarningsScreen: View {
                     proxy.scrollTo("matrix", anchor: .top)
                 }
             }
+        }
+        .reloadOnReturn {
+            await alerts.loadIfNeeded(.alerts, maxAge: 300)
+            await matrix.loadIfNeeded(.hazardMatrix, maxAge: 900)
         }
         .screenBackground()
         .navigationTitle("Warnungen & Gefahren")
