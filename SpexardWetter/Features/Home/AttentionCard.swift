@@ -21,6 +21,8 @@ struct AttentionCard: View {
             return .messwerte
         case "strassentemperatur", "reifglaette", "weisse_weihnacht", "schneehoehe", "neuschnee":
             return .strasse
+        case "laufsprung", "ki_modell":
+            return .laeufe
         case "radolan":
             return .regenmenge
         case "pollenflug", "uv_index", "luftqualitaet", "biowetter":

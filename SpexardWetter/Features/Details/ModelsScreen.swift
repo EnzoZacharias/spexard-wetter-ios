@@ -154,6 +154,7 @@ struct ModelsScreen: View {
             if let summary = data.summary {
                 spread(summary, times: times, n: n, domain: first...last)
             }
+            RunsLinkRow()
             DailyModelTable(data: data)
         } else {
             StateMessage(kind: .empty, text: "Keine Stundenwerte der Modelle").card()

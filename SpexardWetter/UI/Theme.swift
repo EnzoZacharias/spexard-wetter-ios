@@ -67,6 +67,7 @@ enum Palette {
     /// Identity colours of the weather models (same model = same colour on every screen).
     static func model(_ id: String) -> Color {
         let key = id.lowercased()
+        if key.contains("aifs") { return Color(red: 1.0, green: 0.62, blue: 0.95) }
         if key.hasPrefix("icon") { return Color(red: 0.36, green: 0.78, blue: 1.0) }
         if key.hasPrefix("ecmwf") || key.hasPrefix("ec46") || key == "ifs" { return Color(red: 1.0, green: 0.72, blue: 0.30) }
         if key.hasPrefix("gfs") || key.hasPrefix("gefs") { return Color(red: 0.62, green: 0.90, blue: 0.45) }

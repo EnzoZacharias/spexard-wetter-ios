@@ -12,6 +12,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
     case historie
     case meteogramm
     case modelle
+    case laeufe
     case ensembles
     case trend
     case grosswetterlage
@@ -36,6 +37,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .historie: return ("Historie", "Gartensensor und DWD-Stationen: Tage, Wochen, Monate, Rekorde", "clock.arrow.circlepath", "/historie")
         case .meteogramm: return ("Meteogramm", "Stunde für Stunde je Modell", "chart.bar.xaxis", "/meteogramm")
         case .modelle: return ("Modellvergleich", "ICON, ECMWF, GFS und UKMO nebeneinander", "square.stack.3d.up.fill", "/modelle")
+        case .laeufe: return ("Lauf für Lauf", "Ändern die Modelle ihre Meinung? Dazu das KI-Modell", "clock.arrow.2.circlepath", nil)
         case .ensembles: return ("Ensembles", "Temperaturfahnen, Regenrisiko, Sicherheit je Tag", "point.3.filled.connected.trianglepath.dotted", "/ensembles")
         case .trend: return ("Trend", "Tag 8 bis 16 und die Wochen danach", "chart.line.uptrend.xyaxis", "/trend")
         case .grosswetterlage: return ("Großwetterlage", "Wetterlage, Regime, Polarwirbel, AO und NAO", "globe.europe.africa.fill", "/grosswetterlage")
@@ -59,7 +61,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         MoreGroup(title: "Karten", items: [.regenmenge, .satellit, .karten]),
         MoreGroup(title: "Jetzt und heute", items: [.warnungen, .strasse, .umwelt, .messwerte]),
         MoreGroup(title: "Rückblick", items: [.historie]),
-        MoreGroup(title: "Vorhersage", items: [.meteogramm, .modelle, .ensembles, .trend]),
+        MoreGroup(title: "Vorhersage", items: [.meteogramm, .modelle, .laeufe, .ensembles, .trend]),
         MoreGroup(title: "Hintergrund", items: [.grosswetterlage, .profil, .modellguete]),
         MoreGroup(title: "Wissen", items: [.lexikon]),
         MoreGroup(title: "App und Server", items: [.widgets, .siri, .status]),
@@ -78,6 +80,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .historie: HistoryScreen()
         case .meteogramm: MeteogramScreen()
         case .modelle: ModelsScreen()
+        case .laeufe: RunsScreen()
         case .ensembles: EnsemblesScreen()
         case .trend: TrendScreen()
         case .grosswetterlage: LargeScaleScreen()
