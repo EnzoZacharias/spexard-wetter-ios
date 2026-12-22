@@ -103,7 +103,122 @@ enum ChartTime {
     }
 }
 
-/// Card with a title, a small legend and a Swift Charts time chart.
+/// The time under the finger. Charts of one screen share it (`\.chartCursor`), so all of them show
+/// their values for the same hour.
+@Observable
+final class ChartCursor {
+    var date: Date?
+
+    /// Moves to the point closest to the finger, with a light tick for every new one.
+    func move(to finger: Date?, points: [Date]) {
+        guard let finger else {
+            if date != nil { date = nil }
+            return
+        }
+        let target = points.min { abs($0.timeIntervalSince(finger)) < abs($1.timeIntervalSince(finger)) }
+        guard let target, target != date else { return }
+        date = target
+        Haptics.selection()
+    }
+}
+
+private struct ChartCursorKey: EnvironmentKey {
+    static let defaultValue: ChartCursor? = nil
+}
+
+extension EnvironmentValues {
+    /// Set by screens with several charts on one time axis.
+    var chartCursor: ChartCursor? {
+        get { self[ChartCursorKey.self] }
+        set { self[ChartCursorKey.self] = newValue }
+    }
+}
+
+/// The vertical line at the chosen time. Own view: only it is drawn again while the finger moves.
+struct ChartCursorLine: View {
+    let cursor: ChartCursor
+    let proxy: ChartProxy
+
+    var body: some View {
+        GeometryReader { geo in
+            if let date = cursor.date, let x = proxy.position(forX: date), let anchor = proxy.plotFrame {
+                let plot = geo[anchor]
+                if x >= 0, x <= plot.width {
+                    Rectangle()
+                        .fill(.white.opacity(0.9))
+                        .frame(width: 1.5, height: plot.height)
+                        .position(x: plot.minX + x, y: plot.midY)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Unit of the chart, or the chosen time (with the value when the chart has only one series).
+struct ChartReadout: View {
+    let cursor: ChartCursor
+    let unit: String
+    let series: [ChartSeries]
+    let decimals: Int
+    /// Bars cover the hour that ends at their time.
+    let periodEnds: Bool
+
+    var body: some View {
+        Text(text)
+            .font(cursor.date == nil ? .caption : .caption.weight(.bold).monospacedDigit())
+            .opacity(cursor.date == nil ? 0.75 : 1)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .contentTransition(.identity)
+    }
+
+    private var text: String {
+        guard let date = cursor.date else { return unit }
+        var time = "\(Fmt.weekdayShort(date)) \(Fmt.time(date))"
+        if periodEnds { time = "\(Fmt.weekdayShort(date)) \(Fmt.hour(date.addingTimeInterval(-3600))) bis \(Fmt.hour(date)) Uhr" }
+        guard series.count == 1, let only = series.first else { return time }
+        return "\(time) · \(ChartReadout.value(only, at: date, decimals: decimals)) \(ChartReadout.short(unit))"
+    }
+
+    /// "mm je Stunde" is said by the time already.
+    static func short(_ unit: String) -> String { unit.replacingOccurrences(of: " je Stunde", with: "") }
+
+    static func value(_ series: ChartSeries, at date: Date, decimals: Int) -> String {
+        guard let point = series.points.first(where: { $0.date == date }) else { return "–" }
+        return Fmt.number(point.value, decimals: decimals)
+    }
+}
+
+/// Legend entry of one series; while a time is chosen its value stands next to the name.
+struct ChartLegendItem: View {
+    let cursor: ChartCursor
+    let series: ChartSeries
+    let decimals: Int
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if series.style == .points {
+                Circle().fill(series.color).frame(width: 7, height: 7)
+            } else {
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(series.color)
+                    .frame(width: 12, height: series.style == .line ? 3 : 8)
+            }
+            Text(series.id).font(.caption2)
+            if let date = cursor.date {
+                Text(ChartReadout.value(series, at: date, decimals: decimals))
+                    .font(.caption2.weight(.bold).monospacedDigit())
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+    }
+}
+
+/// Card with a title, a small legend and a Swift Charts time chart. Touch and drag shows the values
+/// of one hour.
 struct TimeChart: View {
     let title: String
     var subtitle: String?
@@ -123,6 +238,22 @@ struct TimeChart: View {
     var info: String?
     /// Glossary ids whose current notes of the server ("Was heißt das jetzt") appear under the chart.
     var notes: [String] = []
+    @Environment(\.chartCursor) private var shared: ChartCursor?
+    @State private var own = ChartCursor()
+
+    private var cursor: ChartCursor { shared ?? own }
+
+    /// One digit more than on the axis where the server gives it (temperature, rain).
+    private var valueDecimals: Int { unit == "°C" || unit.hasPrefix("mm") ? 1 : decimals }
+
+    /// All series are bars of one hour (rain, sunshine).
+    private var periodEnds: Bool { barWidth == 3600 && !series.isEmpty && series.allSatisfy { $0.style == .bars } }
+
+    /// Times that can be chosen: those of the longest series.
+    private var chosenTimes: [Date] {
+        let longest = series.max { $0.points.count < $1.points.count }
+        return (longest?.points ?? []).map(\.date)
+    }
 
     private var values: [Double] { series.flatMap { $0.points.map(\.value) } }
 
@@ -152,7 +283,8 @@ struct TimeChart: View {
                 Text(title).font(.subheadline.weight(.semibold)).accessibilityHidden(true)
                 if let info { InfoButton(info, compact: true) }
                 Spacer(minLength: 6)
-                Text(unit).font(.caption).opacity(0.7).accessibilityHidden(true)
+                ChartReadout(cursor: cursor, unit: unit, series: series, decimals: valueDecimals, periodEnds: periodEnds)
+                    .accessibilityHidden(true)
             }
             chartBlock
             if !notes.isEmpty { GlossaryNotesView(notes, compact: true) }
@@ -168,16 +300,7 @@ struct TimeChart: View {
             if series.count > 1 {
                 HStack(spacing: 12) {
                     ForEach(series) { s in
-                        HStack(spacing: 4) {
-                            if s.style == .points {
-                                Circle().fill(s.color).frame(width: 7, height: 7)
-                            } else {
-                                RoundedRectangle(cornerRadius: 1.5)
-                                    .fill(s.color)
-                                    .frame(width: 12, height: s.style == .line ? 3 : 8)
-                            }
-                            Text(s.id).font(.caption2)
-                        }
+                        ChartLegendItem(cursor: cursor, series: s, decimals: valueDecimals)
                     }
                 }
                 .opacity(0.9)
@@ -258,6 +381,13 @@ struct TimeChart: View {
         }
         .chartXScale(domain: domain)
         .chartYScale(domain: y)
+        .chartXSelection(value: Binding<Date?>(
+            get: { cursor.date },
+            set: { finger in cursor.move(to: finger, points: chosenTimes) }
+        ))
+        .chartOverlay { proxy in
+            ChartCursorLine(cursor: cursor, proxy: proxy)
+        }
         .chartXAxis {
             AxisMarks(values: ticks) { value in
                 AxisGridLine().foregroundStyle(.white.opacity(0.12))
