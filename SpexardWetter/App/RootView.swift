@@ -73,6 +73,7 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await GlossaryNotes.shared.refresh() } }
             if phase == .active { Task { await SeasonStore.shared.refresh() } }
+            if phase == .active { Task { await RainActivityCenter.refresh() } }
         }
         .onOpenURL { url in
             guard let route = AppRoute(url: url) else { return }

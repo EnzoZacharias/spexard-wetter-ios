@@ -47,6 +47,8 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIApplicationSupportsIndirectInputEvents: true
+        # countdown to the rain on the lock screen (local, no push)
+        NSSupportsLiveActivities: true
         SpexardAPIBaseURL: $(API_BASE_URL)
         # links from the widgets (spexardwetter://radar, ://warnungen, ...)
         CFBundleURLTypes:

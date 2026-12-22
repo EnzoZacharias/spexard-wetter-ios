@@ -351,5 +351,6 @@ struct SpexardWidgetBundle: WidgetBundle {
         SpexardHistoryWidget()
         SpexardMeasurementWidget()
         SpexardPlaceWidget()
+        RainLiveActivity()
     }
 }

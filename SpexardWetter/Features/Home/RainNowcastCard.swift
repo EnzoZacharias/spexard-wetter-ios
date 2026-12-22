@@ -60,6 +60,7 @@ struct RainNowcastCard: View {
             Fact(label: "Stärkste Phase", value: peakText(s))
             Fact(label: "Umkreis 3 km", value: nearText(s))
         }
+        RainActivityButton(state: RainActivityCenter.State(nc))
         if let surroundings, !surroundings.isEmpty {
             Label {
                 Text(surroundings).font(.footnote).lineLimit(3)
