@@ -25,14 +25,13 @@ struct WarningsScreen: View {
                     CardTitle("Amtliche Warnungen", systemImage: "exclamationmark.triangle")
                     if let value = alerts.value {
                         WarningList(block: value.warnungen?.running(at: home.reference), reference: home.reference, storedFrom: alerts.fromCache ? alerts.date : nil)
+                        if let block = district.value?.warnungen?.running(at: home.reference), block.known, !district.fromCache {
+                            DistrictWarnings(block: block, known: value.warnungen, reference: home.reference)
+                        }
                     } else if let error = alerts.error {
                         StateMessage(kind: .error, text: error) { await alerts.reload() }.card()
                     } else {
                         StateMessage(kind: .loading).card()
-                    }
-
-                    if let block = district.value?.warnungen?.running(at: home.reference), block.known, !district.fromCache {
-                        DistrictWarnings(block: block, known: alerts.value?.warnungen, reference: home.reference)
                     }
 
                     CardTitle("Gefahren vor Ort", systemImage: "thermometer.snowflake", info: "mosmix")
