@@ -1,20 +1,7 @@
 import Foundation
 
-/// The sentences Siri and the Shortcuts app answer with. Built only from the server's answers (no
-/// own meteorology); the app shows the same sentences under Mehr → Siri & Kurzbefehle.
-enum SiriAnswers {
-    /// "5,4" / "minus 0,5" (spoken, so no minus sign that a voice might skip).
-    static func spoken(_ value: Double, decimals: Int = 1) -> String {
-        value < 0 ? "minus " + Fmt.number(-value, decimals: decimals) : Fmt.number(value, decimals: decimals)
-    }
-
-    /// " (gespeicherter Stand von 17:30, der Wetterserver antwortet gerade nicht)" for stored answers.
-    static func offlineNote(_ date: Date, offline: Bool) -> String {
-        offline ? " Das ist der gespeicherte Stand von \(Fmt.time(date)) Uhr, der Wetterserver antwortet gerade nicht." : ""
-    }
-
-    static let noServer = "Der Wetterserver ist gerade nicht erreichbar."
-
+/// The answers on the garden, the rain, the warnings, the weather, the air and the report.
+extension SiriAnswers {
     // MARK: garden
 
     /// "Im Garten sind es 5,4 Grad, gemessen um 17:30 Uhr. Heute bisher zwischen minus 0,5 und 1,4 Grad."
@@ -137,11 +124,7 @@ enum SiriAnswers {
         let sentences = report.kurzfassung ?? []
         let body = sentences.isEmpty ? (report.schlagzeile.map { $0 + "." } ?? "") : sentences.joined(separator: " ")
         guard !body.isEmpty else { return "Der Wetterserver hat gerade keinen Bericht." }
-        let spokenBody = body
-            .replacingOccurrences(of: "\u{00A0}°C", with: " Grad")
-            .replacingOccurrences(of: " °C", with: " Grad")
-            .replacingOccurrences(of: "\u{2212}", with: "minus ")
-        return spokenBody + offlineNote(stand, offline: offline)
+        return spokenText(body) + offlineNote(stand, offline: offline)
     }
 
     // MARK: environment
@@ -216,6 +199,21 @@ enum SiriAnswers {
     static func loadReport() async -> String {
         guard let result: Fetched<ReportResponse> = try? await APIClient().fetch(ReportKind.heute.endpoint, timeout: 8) else { return noServer }
         return report(result.value, stand: result.date, offline: result.fromCache)
+    }
+
+    static func loadRoad() async -> String {
+        guard let result: Fetched<RoadResponse> = try? await APIClient().fetch(.road, timeout: 8) else { return noServer }
+        return road(result.value, stand: result.date, offline: result.fromCache)
+    }
+
+    static func loadRainSums() async -> String {
+        guard let result: Fetched<RainSumsResponse> = try? await APIClient().fetch(.rainSums, timeout: 8) else { return noServer }
+        return rainSums(result.value, stand: result.date, offline: result.fromCache)
+    }
+
+    static func loadRide() async -> String {
+        guard let result: Fetched<BriefingResponse> = try? await APIClient().fetch(.briefing, timeout: 8) else { return noServer }
+        return ride(result.value, stand: result.date, offline: result.fromCache)
     }
 
     static func loadWeather() async -> String {

@@ -27,6 +27,12 @@ struct SiriScreen: View {
              phrases: ["Spexard Wetter Bericht", "lies den Wetterbericht von Spexard Wetter vor"]),
         Item(id: "umwelt", title: "Umwelt heute", icon: "aqi.medium",
              phrases: ["Spexard Wetter Pollen", "wie ist die Luft bei Spexard Wetter?"]),
+        Item(id: "strasse", title: "Glätte auf der Straße", icon: "road.lanes",
+             phrases: ["Spexard Wetter Glätte", "wird es glatt laut Spexard Wetter?"]),
+        Item(id: "regenmenge", title: "Regenmenge", icon: "drop.fill",
+             phrases: ["Spexard Wetter Regenmenge", "wie viel hat es geregnet laut Spexard Wetter?"]),
+        Item(id: "rennrad", title: "Rennrad-Fenster", icon: "bicycle",
+             phrases: ["Spexard Wetter Rennrad", "wann kann ich Rad fahren laut Spexard Wetter?"]),
     ]
 
     @State private var answers: [String: String] = [:]
@@ -46,7 +52,7 @@ struct SiriScreen: View {
                 // screenshots: `-scrollBottom` shows the last answers
                 if ProcessInfo.processInfo.arguments.contains("-scrollBottom") {
                     try? await Task.sleep(nanoseconds: 400_000_000)
-                    proxy.scrollTo("wetter", anchor: .top)
+                    proxy.scrollTo("umwelt", anchor: .top)
                 }
             }
         }
@@ -81,7 +87,7 @@ struct SiriScreen: View {
                     ShortcutsLink()
                 }
                 .card()
-                StandFooter(date: date, sources: "Antworten aus denselben Daten wie die App: Gartensensor, DWD-Radar, DWD-Warnungen, Umwelt")
+                StandFooter(date: date, sources: "Antworten aus denselben Daten wie die App: Gartensensor, Radar, Warnungen und Straßenwetter des DWD, Umwelt")
             }
             .padding(16)
     }
@@ -116,6 +122,9 @@ struct SiriScreen: View {
         async let environment = SiriAnswers.loadEnvironment()
         async let tomorrow = SiriAnswers.loadTomorrow()
         async let report = SiriAnswers.loadReport()
+        async let road = SiriAnswers.loadRoad()
+        async let sums = SiriAnswers.loadRainSums()
+        async let ride = SiriAnswers.loadRide()
         let g = await garden
         let r = await rain
         let w = await warnings
@@ -123,7 +132,13 @@ struct SiriScreen: View {
         let u = await environment
         let t = await tomorrow
         let b = await report
-        answers = ["garten": g, "regen": r, "warnungen": w, "wetter": n, "umwelt": u, "morgen": t, "bericht": b]
+        let s = await road
+        let m = await sums
+        let d = await ride
+        answers = [
+            "garten": g, "regen": r, "warnungen": w, "wetter": n, "umwelt": u, "morgen": t, "bericht": b,
+            "strasse": s, "regenmenge": m, "rennrad": d,
+        ]
         date = Date()
     }
 }

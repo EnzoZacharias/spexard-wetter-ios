@@ -19,9 +19,10 @@ enum SpotlightIndex {
         var items: [CSSearchableItem] = [
             item(id: "spexardwetter://radar", domain: "seiten", title: "Regenradar", text: "Radar und Prognose für zwei Stunden", words: ["Regen", "Radar"]),
             item(id: "spexardwetter://bericht", domain: "seiten", title: "Wetterbericht", text: "Heute, Wochenende und Woche", words: ["Bericht", "Vorhersage"]),
+            item(id: "spexardwetter://wetter", domain: "seiten", title: "Rennrad-Fenster", text: "Die besten Stunden heute und morgen, auf der Startseite", words: ["Rennrad", "Fahrrad", "Radfahren"]),
         ]
         for page in MoreDestination.allCases {
-            items.append(item(id: "spexardwetter://\(page.rawValue)", domain: "seiten", title: page.title, text: page.subtitle, words: ["Wetter", page.title]))
+            items.append(item(id: "spexardwetter://\(page.rawValue)", domain: "seiten", title: page.title, text: page.subtitle, words: ["Wetter", page.title] + page.searchWords))
         }
         for entry in entries {
             items.append(item(id: termPrefix + entry.id, domain: "lexikon", title: entry.begriff, text: entry.kurz, words: [entry.begriff] + (entry.aliase ?? [])))

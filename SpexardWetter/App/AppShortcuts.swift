@@ -73,8 +73,39 @@ struct WeatherTomorrowIntent: AppIntent {
     }
 }
 
+struct RoadIceIntent: AppIntent {
+    static var title: LocalizedStringResource = "Glätte auf der Straße"
+    static var description = IntentDescription("Sagt, ob in den nächsten 48 Stunden Straßen oder Brücken der Umgebung glatt werden (Straßenwetter des DWD, Oktober bis April).")
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let text = await SiriAnswers.loadRoad()
+        return .result(value: text, dialog: "\(text)")
+    }
+}
+
+struct RainSumIntent: AppIntent {
+    static var title: LocalizedStringResource = "Regenmenge"
+    static var description = IntentDescription("Sagt, wie viel Regen in 24 Stunden und in 7 Tagen gefallen ist und was üblich wäre.")
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let text = await SiriAnswers.loadRainSums()
+        return .result(value: text, dialog: "\(text)")
+    }
+}
+
+struct RideIntent: AppIntent {
+    static var title: LocalizedStringResource = "Rennrad-Fenster"
+    static var description = IntentDescription("Sagt die besten Stunden zum Rennradfahren heute und morgen, mit Wind und Richtung.")
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let text = await SiriAnswers.loadRide()
+        return .result(value: text, dialog: "\(text)")
+    }
+}
+
 /// The phrases Siri knows without any setup. Every phrase names the app (Apple's rule); the app
-/// shows them under Mehr → Siri & Kurzbefehle (`SiriScreen`, keep both lists the same).
+/// shows them under Mehr → Siri & Kurzbefehle (`SiriScreen`, keep both lists the same). Ten shortcuts
+/// are the most that iOS allows: a new one has to replace another.
 struct SpexardShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -142,6 +173,34 @@ struct SpexardShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Umwelt heute",
             systemImageName: "aqi.medium"
+        )
+        AppShortcut(
+            intent: RoadIceIntent(),
+            phrases: [
+                "\(.applicationName) Glätte",
+                "\(.applicationName) Straße",
+                "Wird es glatt laut \(.applicationName)",
+            ],
+            shortTitle: "Glätte?",
+            systemImageName: "road.lanes"
+        )
+        AppShortcut(
+            intent: RainSumIntent(),
+            phrases: [
+                "\(.applicationName) Regenmenge",
+                "Wie viel hat es geregnet laut \(.applicationName)",
+            ],
+            shortTitle: "Regenmenge",
+            systemImageName: "drop.fill"
+        )
+        AppShortcut(
+            intent: RideIntent(),
+            phrases: [
+                "\(.applicationName) Rennrad",
+                "Wann kann ich Rad fahren laut \(.applicationName)",
+            ],
+            shortTitle: "Rennrad",
+            systemImageName: "bicycle"
         )
     }
 }

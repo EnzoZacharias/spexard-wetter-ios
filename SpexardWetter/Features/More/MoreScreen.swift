@@ -59,6 +59,36 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         }
     }
 
+    /// Further words the search of the iPhone finds the page with.
+    var searchWords: [String] {
+        switch self {
+        case .regenmenge: return ["Regensumme", "Niederschlag", "gießen", "Garten"]
+        case .satellit: return ["Wolken", "Nebel", "Satellitenbild"]
+        case .messkarte: return ["Stationen", "Temperatur", "Wind", "Böen"]
+        case .karten: return ["ICON-D2", "Regenkarte", "Schnee"]
+        case .wetterkarte: return ["Isobaren", "Hoch", "Tief", "Luftdruck", "Druckkarte"]
+        case .strasse: return ["Glätte", "Glatteis", "Schnee", "Frost", "Fahrbahn", "weiße Weihnacht"]
+        case .warnungen: return ["Unwetter", "Sturm", "Gewitter", "Gefahren"]
+        case .umwelt: return ["Pollen", "UV-Index", "Luftqualität", "Biowetter", "Saharastaub", "Mond"]
+        case .messwerte: return ["Station", "Taupunkt", "Luftdruck"]
+        case .historie: return ["Garten", "Rekorde", "Monat", "Gradtage"]
+        case .meteogramm: return ["Diagramm", "Stunden"]
+        case .modelle: return ["ECMWF", "GFS", "ICON", "UKMO"]
+        case .laeufe: return ["KI", "AIFS", "Modelllauf"]
+        case .ensembles: return ["Regenrisiko", "Wahrscheinlichkeit"]
+        case .trend: return ["Langfrist", "Wochen"]
+        case .grosswetterlage: return ["Polarwirbel", "NAO", "Regime"]
+        case .dwdberichte: return ["Synoptische Übersicht", "Wetterdienst", "Offenbach"]
+        case .profil: return ["Radiosonde", "Inversion", "Höhe"]
+        case .skewt: return ["CAPE", "Windscherung", "Radiosonde"]
+        case .modellguete: return ["Verifikation", "Trefferquote"]
+        case .status: return ["Server", "Quellen"]
+        case .widgets: return ["Homescreen", "Sperrbildschirm"]
+        case .siri: return ["Kurzbefehle", "Sprache"]
+        case .lexikon: return ["Begriffe", "Erklärung", "Glossar"]
+        }
+    }
+
     var title: String { info.title }
     var subtitle: String { info.subtitle }
     var systemImage: String { info.icon }
