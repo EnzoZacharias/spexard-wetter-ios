@@ -42,7 +42,7 @@ struct EnvironmentScreen: View {
                 StandFooter(
                     date: loader.date,
                     fromCache: loader.fromCache,
-                    sources: "Pollen und UV: Deutscher Wetterdienst · Luft: Umweltbundesamt · Sonne und Mond: vom Wetterserver berechnet"
+                    sources: "Pollen und UV: Deutscher Wetterdienst · Luft: Umweltbundesamt, Vorhersage mit veränderten Daten von Copernicus (CAMS) über Open-Meteo.com · Sonne und Mond: vom Wetterserver berechnet"
                 )
             }
             .padding(16)
@@ -58,7 +58,7 @@ struct EnvironmentContent: View {
     }
 
     private func notes(_ block: String) -> [GlossaryNote] {
-        (data.hinweise ?? []).filter { ($0.bezug ?? "").hasPrefix("umwelt.\(block)") }
+        data.notes(for: block)
     }
 
     var body: some View {
@@ -77,6 +77,14 @@ struct EnvironmentContent: View {
                 }
             }
             .id("luft")
+            if let outlook = data.luftVorhersage, !outlook.days(at: reference).isEmpty {
+                AirOutlookCard(
+                    outlook: outlook,
+                    showsSentences: data.airSentencesHold(at: reference),
+                    notes: notes("luft_vorhersage"),
+                    reference: reference
+                )
+            }
             if let air = data.luft {
                 AirHistoryChart(air: air)
             }
@@ -369,6 +377,69 @@ struct AirCard: View {
         var parts = ["Station " + (air.station ?? "–")]
         if let km = air.entfernungKm { parts.append("\(Fmt.number(km, decimals: 0)) km") }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// The air of the next days from the model of Copernicus: the worst hour of each day in the classes of
+/// the measured index, and whether Saharan dust is coming.
+struct AirOutlookCard: View {
+    let outlook: EnvironmentResponse.AirOutlook
+    let showsSentences: Bool
+    let notes: [GlossaryNote]
+    let reference: Date
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            CardTitle("Luft der nächsten Tage", systemImage: "calendar", trailing: "Vorhersage", info: "luftqualitaet")
+            if showsSentences, let sentence = outlook.satz, !sentence.isEmpty {
+                Text(sentence).font(.footnote).fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(outlook.days(at: reference)) { day in
+                row(day)
+            }
+            if showsSentences, let dust = outlook.staubSatz, !dust.isEmpty {
+                Label {
+                    Text(dust).fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "sun.dust")
+                }
+                .font(.footnote)
+            }
+            ForEach(notes, id: \.self) { note in
+                NoteCallout(note: note)
+            }
+            Text(sourceText).font(.caption2).opacity(0.7)
+        }
+        .card()
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private func row(_ day: EnvironmentResponse.AirDay) -> some View {
+        let color: Color = EnvironmentScale.airColor(day.index)
+        return HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(dayLabel(day)).font(.footnote.weight(.semibold)).frame(width: 84, alignment: .leading)
+            Text(day.worst).font(.caption).opacity(0.85).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            Text(day.text ?? "–")
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 9)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(color))
+                .foregroundStyle(color.ink)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "Heute", "Morgen", "Samstag".
+    private func dayLabel(_ day: EnvironmentResponse.AirDay) -> String {
+        guard let date = Fmt.parse(day.datum) else { return day.datum }
+        return Fmt.weekday(date, reference: reference)
+    }
+
+    private var sourceText: String {
+        var text = "Schlechteste Stunde je Tag. \(outlook.modell ?? "Copernicus (CAMS)")"
+        if let km = outlook.rasterKm { text += ", \(Fmt.number(km, decimals: 0)) km Raster" }
+        return text + ". Das Modell zeigt die Luft abseits der Straßen."
     }
 }
 

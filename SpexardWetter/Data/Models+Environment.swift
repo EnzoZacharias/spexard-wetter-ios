@@ -10,6 +10,8 @@ struct EnvironmentResponse: Decodable {
     let pollen: Pollen?
     let uv: UV?
     let luft: Air?
+    /// Air and Saharan dust of the next days from a model (newer servers).
+    @Lenient var luftVorhersage: AirOutlook?
     /// DWD health weather for weather-sensitive people (NRW), per half day. Lenient (added later): a
     /// block the app cannot read must not blank the screen.
     @Lenient var biowetter: Bio?
@@ -104,6 +106,53 @@ struct EnvironmentResponse: Decodable {
         let veraltet: Bool?
         let werte: [AirValue]?
         let verlauf: AirHistory?
+    }
+
+    /// The worst hour of a day in the classes of the measured index.
+    struct AirDay: Decodable, Identifiable {
+        let datum: String
+        @Lenient var index: Int?
+        let text: String?
+        /// Pollutant that sets the class ("Stickstoffdioxid") and its hour ("07:00").
+        let stoffName: String?
+        let um: String?
+
+        var id: String { datum }
+
+        /// "Stickstoffdioxid gegen 7 Uhr": a model hour is no minute.
+        var worst: String {
+            let hour: String? = um.flatMap { Int($0.prefix(2)) }.map { "gegen \($0)\u{00A0}Uhr" }
+            return [stoffName, hour].compactMap { $0 }.joined(separator: " ")
+        }
+    }
+
+    struct AirOutlook: Decodable {
+        let modell: String?
+        @Lenient var rasterKm: Double?
+        /// The server's sentence about the air, and the one about Saharan dust.
+        let satz: String?
+        let staubSatz: String?
+        let tage: [AirDay]?
+
+        /// The days that are not over at `date` (a stored answer moves on with the day).
+        func days(at date: Date) -> [AirDay] {
+            let today = Fmt.calendar.startOfDay(for: date)
+            return (tage ?? []).filter { day in
+                guard let start = Fmt.parse(day.datum) else { return false }
+                return start >= today
+            }
+        }
+    }
+
+    /// The sentences of the air forecast speak of "heute" and "morgen", so they hold only on their day.
+    func airSentencesHold(at date: Date) -> Bool {
+        guard let written = Fmt.parse(generatedAt) else { return false }
+        return Fmt.calendar.isDate(written, inSameDayAs: date)
+    }
+
+    /// The server's notes for one block ("luft", but not "luft_vorhersage").
+    func notes(for block: String) -> [GlossaryNote] {
+        (hinweise ?? []).filter { $0.bezug == "umwelt.\(block)" || ($0.bezug ?? "").hasPrefix("umwelt.\(block).") }
     }
 
     // MARK: health weather (Biowetter)
