@@ -6,7 +6,7 @@ import Foundation
 struct HazardMatrixResponse: Decodable {
     struct Station: Decodable {
         let id: String?
-        let name: String?
+        @StationName var name: String?
         @Lenient var entfernungKm: Double?
         @Lenient var hoeheM: Double?
         let lauf: String?

@@ -143,9 +143,9 @@ struct SunCard: View {
                     .accessibilityLabel("Sonnenaufgang \(Fmt.time(rise)) Uhr, Sonnenuntergang \(Fmt.time(set)) Uhr")
             }
             HStack(alignment: .top, spacing: 8) {
-                Fact(label: "Tageslänge", value: EnvironmentScale.duration(sun.tageslaengeMin) + (EnvironmentScale.change(sun.aenderungMin).map { "\n\($0)" } ?? ""))
-                Fact(label: "Dämmerung (bürgerlich)", value: "\(Fmt.time(Fmt.parse(sun.daemmerungBeginn))) – \(Fmt.time(Fmt.parse(sun.daemmerungEnde)))", info: "daemmerung")
-                Fact(label: "Höchststand", value: (sun.hoechststandGrad.map { Fmt.number($0, decimals: 1) + "°" } ?? "–") + " um " + Fmt.time(Fmt.parse(sun.mittag)), info: "sonnenhoehe")
+                Fact(label: "Tageslänge", value: EnvironmentScale.duration(sun.tageslaengeMin), note: EnvironmentScale.change(sun.aenderungMin))
+                Fact(label: "Dämmerung", value: "\(Fmt.time(Fmt.parse(sun.daemmerungBeginn))) – \(Fmt.time(Fmt.parse(sun.daemmerungEnde)))", note: "bürgerlich", info: "daemmerung")
+                Fact(label: "Höchststand", value: sun.hoechststandGrad.map { Fmt.number($0, decimals: 1) + "°" } ?? "–", note: Fmt.parse(sun.mittag).map { "\(Fmt.time($0)) Uhr" }, info: "sonnenhoehe")
             }
             if let days = sun.tage, days.count > 1 {
                 Divider().overlay(.white.opacity(0.2))

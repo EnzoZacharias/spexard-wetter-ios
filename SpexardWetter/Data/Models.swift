@@ -97,8 +97,8 @@ extension KeyedDecodingContainer {
     }
 }
 
-/// Name of a DWD station the way people write it: the lists of the DWD know no umlauts and turn
-/// names around ("Guetersloh/Ems", "Lippspringe, Bad").
+/// Name of a DWD station the way people write it: the lists of the DWD know no umlauts, turn names
+/// around and shout ("Guetersloh/Ems", "Lippspringe, Bad", "GUETERSLOH/EMS").
 @propertyWrapper
 struct StationName: Decodable {
     private var name: String?
@@ -122,7 +122,7 @@ struct StationName: Decodable {
     ]
 
     static func tidy(_ raw: String) -> String {
-        var name = raw
+        var name = raw == raw.uppercased() ? raw.capitalized : raw
         if name.hasSuffix(", Bad") { name = "Bad " + name.dropLast(5) }
         for (plain, right) in spellings { name = name.replacingOccurrences(of: plain, with: right) }
         return name

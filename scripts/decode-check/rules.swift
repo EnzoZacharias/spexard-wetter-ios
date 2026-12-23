@@ -218,8 +218,8 @@ struct RuleCheck {
 
     /// The raw names of the DWD lists, everywhere they are read.
     private mutating func stationNames() throws {
-        expect("Stationsnamen", ["Guetersloh/Ems", "Delbrueck", "Lippspringe, Bad", "Coesfeld", "Soest"].map(StationName.tidy),
-               ["Gütersloh/Ems", "Delbrück", "Bad Lippspringe", "Coesfeld", "Soest"])
+        expect("Stationsnamen", ["GUETERSLOH/EMS", "Guetersloh/Ems", "Delbrueck", "Lippspringe, Bad", "Coesfeld", "Soest"].map(StationName.tidy),
+               ["Gütersloh/Ems", "Gütersloh/Ems", "Delbrück", "Bad Lippspringe", "Coesfeld", "Soest"])
         let now = try answer("mock_now", as: WeatherNow.self).now
         expect("Stationen der aktuellen Werte", [now?.windSpeedKmh?.station, now?.precipitationMm?.station, now?.pressureMslHpa?.station],
                ["Gütersloh/Ems", "Delbrück", "Bad Lippspringe"])

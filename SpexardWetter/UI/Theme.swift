@@ -252,14 +252,18 @@ struct OfflineBanner: View {
 struct Fact: View {
     let label: String
     let value: String
+    /// When and where, in small letters below the value.
+    var note: String?
     var info: String?
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(label).font(.caption2).opacity(0.75)
-                Text(value).font(.footnote.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                Text(value).font(.footnote.weight(.semibold))
+                if let note { Text(note).font(.caption2).opacity(0.85) }
             }
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
             if let info {
                 InfoButton(info, compact: true)

@@ -189,17 +189,19 @@ struct TodayCard: View {
         VStack(alignment: .leading, spacing: 10) {
             CardTitle("Heute bisher", systemImage: "calendar.badge.clock")
             HStack(alignment: .top, spacing: 8) {
-                Fact(label: "Höchstwert", value: extreme(today.tmax, unit: "°", decimals: 1))
-                Fact(label: "Tiefstwert", value: extreme(today.tmin, unit: "°", decimals: 1))
-                Fact(label: "Stärkste Böe", value: extreme(today.gustMax, unit: " km/h", decimals: 0), info: "boee")
+                Fact(label: "Höchstwert", value: value(today.tmax, "°", decimals: 1), note: whenAndWhere(today.tmax))
+                Fact(label: "Tiefstwert", value: value(today.tmin, "°", decimals: 1), note: whenAndWhere(today.tmin))
+                Fact(label: "Stärkste Böe", value: value(today.gustMax, " km/h", decimals: 0), note: whenAndWhere(today.gustMax), info: "boee")
             }
             HStack(alignment: .top, spacing: 8) {
-                Fact(label: "Niederschlag", value: precipText)
+                Fact(label: "Niederschlag", value: Fmt.precip(today.precipitation?.value), note: precipNote)
                 Fact(label: "Sonnenschein", value: today.sunshine?.value.map { Fmt.number($0, decimals: 1) + " h" } ?? "keine Messung")
-                Fact(label: "Luftdruck", value: tendency?.text.map { t in
-                    let change = tendency?.changeHpa.map { " (" + ($0 >= 0 ? "+" : "") + Fmt.number($0, decimals: 1) + " hPa in 3 h)" } ?? ""
-                    return t + change
-                } ?? "–", info: "drucktendenz")
+                Fact(
+                    label: "Luftdruck",
+                    value: tendency?.text ?? "–",
+                    note: tendency?.changeHpa.map { ($0 > 0 ? "+" : "") + Fmt.number($0, decimals: 1) + " hPa in 3 h" },
+                    info: "drucktendenz"
+                )
             }
             GlossaryNotesView(["boee", "drucktendenz", "taupunkt", "spread"])
             if let normal = today.normal {
@@ -211,20 +213,23 @@ struct TodayCard: View {
         .card()
     }
 
-    private func extreme(_ e: MeasurementsResponse.Extreme?, unit: String, decimals: Int) -> String {
-        guard let e, let v = e.value else { return "–" }
-        var text = Fmt.number(v, decimals: decimals) + unit
-        if let t = Fmt.parse(e.time) { text += " um \(Fmt.time(t))" }
-        if let s = e.station { text += "\n\(s)" }
-        return text
+    private func value(_ e: MeasurementsResponse.Extreme?, _ unit: String, decimals: Int) -> String {
+        e?.value.map { Fmt.number($0, decimals: decimals) + unit } ?? "–"
     }
 
-    private var precipText: String {
-        guard let p = today.precipitation, let v = p.value else { return "–" }
-        var text = Fmt.precip(v)
-        if let h = p.hours, let e = p.expected, h < e { text += " (\(h) von \(e) Stunden)" }
-        if let s = p.station { text += "\n\(s)" }
-        return text
+    /// "13:40 Uhr, Bielefeld-Deppendorf"
+    private func whenAndWhere(_ e: MeasurementsResponse.Extreme?) -> String? {
+        guard let e, e.value != nil else { return nil }
+        let parts = [Fmt.parse(e.time).map { "\(Fmt.time($0)) Uhr" }, e.station].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
+
+    private var precipNote: String? {
+        guard let p = today.precipitation, p.value != nil else { return nil }
+        var parts: [String] = []
+        if let h = p.hours, let e = p.expected, h < e { parts.append("\(h) von \(e) Stunden") }
+        if let s = p.station { parts.append(s) }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 }
 
