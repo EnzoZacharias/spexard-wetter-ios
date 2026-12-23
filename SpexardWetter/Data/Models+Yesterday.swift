@@ -66,8 +66,9 @@ struct AgainstYesterday: Equatable {
     private static func row(_ measure: Measure, _ answer: MeasurementsResponse, now: Int, then: Int) -> Row? {
         guard let found = answer.series(measure.key), found.values.indices.contains(max(now, then)),
               let today = found.values[now], let yesterday = found.values[then] else { return nil }
+        // from the values as they are shown, so that the difference fits them
         let factor = pow(10, Double(measure.decimals))
-        let difference = ((today - yesterday) * factor).rounded() / factor
+        let difference = ((today * factor).rounded() - (yesterday * factor).rounded()) / factor
         let unit = measure.unit == "°C" ? "Grad" : measure.unit
         let change = abs(difference) < measure.same
             ? measure.equal

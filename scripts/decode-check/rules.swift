@@ -452,6 +452,24 @@ extension RuleCheck {
         expect("Sonnenschein in Stunden", answer.monat?.sonne.map { ClimateWords.value($0).hasSuffix("Stunden") }, true)
     }
 
+    /// The comparison of the example answer with this air pressure yesterday and today at 20 o'clock.
+    private func pressure(_ yesterday: Double, _ today: Double) throws -> String? {
+        let file = try Data(contentsOf: URL(fileURLWithPath: "\(folder)/mock_messwerte_48.json"))
+        var json = try JSONSerialization.jsonObject(with: file) as? [String: Any] ?? [:]
+        let times = json["time"] as? [String] ?? []
+        json["stations"] = (json["stations"] as? [[String: Any]])?.map { station -> [String: Any] in
+            var station = station
+            var series = station["series"] as? [String: Any] ?? [:]
+            guard series["pressure_msl_hpa"] != nil else { return station }
+            series["pressure_msl_hpa"] = times.map { $0.hasPrefix("2026-11-04T20:00") ? today : yesterday }
+            station["series"] = series
+            return station
+        }
+        let answer = try APIClient.decode(JSONSerialization.data(withJSONObject: json), as: MeasurementsResponse.self)
+        let row = AgainstYesterday(answer, reference: time("2026-11-04T20:40+01:00"))?.rows.first { $0.id == "pressure_msl_hpa" }
+        return row.map { "\($0.change), \($0.detail)".replacingOccurrences(of: "\u{00A0}", with: " ") }
+    }
+
     private mutating func yesterday() throws {
         let answer = try answer("mock_messwerte_48", as: MeasurementsResponse.self)
         let now = time("2026-11-04T20:40+01:00")
@@ -459,6 +477,8 @@ extension RuleCheck {
         expect("Vergleich um 20 Uhr", against?.hour, time("2026-11-04T20:00+01:00"))
         let warmth = against?.rows.first { $0.id == "temperature_c" }
         expect("gegen gestern", warmth.map { [$0.change, $0.detail].map { $0.replacingOccurrences(of: "\u{00A0}", with: " ") } }, ["2,0 Grad kälter", "heute 5,4 °C, gestern 7,4 °C"])
+        expect("Unterschied der gezeigten Werte", try [(1005.4, 1005.8), (1006.1, 1007.5)].map { try pressure($0.0, $0.1) },
+               ["1 hPa höher, heute 1006 hPa, gestern 1005 hPa", "2 hPa höher, heute 1008 hPa, gestern 1006 hPa"])
         expect("ein alter Messwert ist nicht jetzt", AgainstYesterday(answer, reference: time("2026-11-04T22:00+01:00")) == nil, true)
         let short = try self.answer("mock_messwerte_24", as: MeasurementsResponse.self)
         let hours = short.time.map { Fmt.parse($0) }
