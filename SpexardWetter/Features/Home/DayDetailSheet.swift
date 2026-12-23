@@ -34,7 +34,7 @@ struct DayDetailSheet: View {
                     if let item {
                         header(item)
                         DayPartsCard(parts: parts)
-                        if let lead = item.lead { DayLeadCard(lead: lead) }
+                        if let lead = item.lead { DayLeadCard(lead: lead, low: item.spreadLow, high: item.spreadHigh) }
                     }
                     if let date = Fmt.parse(dayId) { GlossaryNotesView(day: date) }
                     if let ens = day?.ecmwfEns { ensembleCard(ens) }
@@ -287,6 +287,9 @@ struct DayDetailSheet: View {
 /// what was already measured.
 struct DayLeadCard: View {
     let lead: HoursResponse.LeadDay
+    /// The same range as the pale bar in the list of days: it includes what was measured today.
+    let low: Double?
+    let high: Double?
 
     private struct Row: Identifiable {
         let id: String
@@ -305,11 +308,14 @@ struct DayLeadCard: View {
                 note: "DWD-Station \(m.station ?? "")\(until)"
             ))
         }
-        if let lo = lead.spanneC?.first ?? nil, let hi = lead.spanneC?.last ?? nil {
+        if let from = lead.spanneC?.first ?? nil, let to = lead.spanneC?.last ?? nil {
+            let lo = min(from, low ?? from)
+            let hi = max(to, high ?? to)
+            let wider = Fmt.temp(lo) != Fmt.temp(from) || Fmt.temp(hi) != Fmt.temp(to)
             out.append(Row(
                 id: "spanne", icon: "arrow.up.and.down",
                 value: "Möglich: \(Fmt.temp(lo)) bis \(Fmt.temp(hi))",
-                note: "Spanne der Modelle und von 8 aus 10 Ensemble-Läufen"
+                note: "Spanne der Modelle und von 8 aus 10 Ensemble-Läufen" + (wider && lead.gemessen != nil ? ", erweitert um das schon Gemessene" : "")
             ))
         }
         if let p = lead.regenPct {
