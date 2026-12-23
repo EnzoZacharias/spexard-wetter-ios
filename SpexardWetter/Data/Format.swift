@@ -176,6 +176,12 @@ enum Fmt {
         return rounded < 0 ? "\u{2212}" + text : text
     }
 
+    /// "Nebel, Böen und Schnee"
+    static func list(_ words: [String]) -> String {
+        guard words.count > 1, let last = words.last else { return words.first ?? "" }
+        return words.dropLast().joined(separator: ", ") + " und " + last
+    }
+
     static func percent(_ value: Double?) -> String {
         guard let value else { return "–" }
         return "\(Int(value.rounded())) %"

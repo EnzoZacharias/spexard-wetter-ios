@@ -233,6 +233,7 @@ struct RuleCheck {
     /// The chances per day begin with today, also in a stored answer.
     private mutating func chances() throws {
         let data = try answer("mock_local_hazards", as: HazardChancesResponse.self)
+        expect("Aufzählung", ["", "Nebel", "Nebel und Böen", "Nebel, Böen und Schnee"], [[], ["Nebel"], ["Nebel", "Böen"], ["Nebel", "Böen", "Schnee"]].map(Fmt.list))
         expect("drei Tage", data.openDays(reference: time("2026-11-04T17:43+01:00")).map(\.pBoeGe46kmhPct), [23, 6, 4])
         expect("gestern zählt nicht mehr", data.openDays(reference: time("2026-11-05T09:00+01:00")).first?.t5cmMinC, -0.1)
         expect("Station in Worten", data.station?.name, "Gütersloh/Ems")

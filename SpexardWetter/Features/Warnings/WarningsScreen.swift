@@ -122,14 +122,6 @@ struct HazardMatrixView: View {
     let matrix: HazardMatrixResponse
     let reference: Date
 
-    struct Cell: Identifiable {
-        let id: String
-        let row: String
-        let start: Date
-        let end: Date
-        let level: Int
-    }
-
     static func color(_ level: Int) -> Color {
         let teal = Color(red: 0.25, green: 0.85, blue: 0.80)
         switch level {
@@ -144,18 +136,8 @@ struct HazardMatrixView: View {
 
     private var rows: [HazardMatrixResponse.Row] { matrix.zeilen.filter { $0.verfuegbar != false } }
 
-    private var cells: [Cell] {
-        var out: [Cell] = []
-        for row in rows {
-            let levels = row.stufen?.expanded(times.count) ?? []
-            for (i, date) in times.enumerated() {
-                guard let date else { continue }
-                let level = levels.indices.contains(i) ? (levels[i] ?? 0) : 0
-                out.append(Cell(id: "\(row.id)-\(i)", row: row.name, start: date, end: date.addingTimeInterval(3600), level: level))
-            }
-        }
-        return out
-    }
+    /// Lanes without any level: named in one sentence instead of a list of "keine".
+    private var calm: [HazardMatrixResponse.Row] { rows.filter { ($0.maxStufe ?? 0) <= 0 } }
 
     private var domain: ClosedRange<Date>? {
         let dates = times.compactMap { $0 }
@@ -178,8 +160,10 @@ struct HazardMatrixView: View {
 
                 HStack(spacing: 10) {
                     ForEach(1..<4) { level in
-                        HStack(spacing: 4) {
-                            RoundedRectangle(cornerRadius: 2).fill(Self.color(level)).frame(width: 14, height: 10)
+                        HStack(alignment: .bottom, spacing: 4) {
+                            RoundedRectangle(cornerRadius: 1.5).fill(Self.color(level))
+                                .frame(width: 14, height: 12 * HazardTimeline.share(level))
+                                .padding(.bottom, 2)
                             Text((matrix.stufenNamen ?? []).indices.contains(level) ? matrix.stufenNamen![level] : "Stufe \(level)")
                                 .font(.caption2)
                         }
@@ -189,8 +173,13 @@ struct HazardMatrixView: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                ForEach(matrix.zeilen) { row in
+                ForEach(matrix.zeilen.filter { row in !calm.contains { $0.id == row.id } }) { row in
                     HazardRowSummary(row: row, reference: reference)
+                }
+                if !calm.isEmpty {
+                    Text("Nichts Auffälliges bei \(Fmt.list(calm.map(\.name))).")
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             if let missing = matrix.nichtVerfuegbar, !missing.isEmpty {
@@ -258,6 +247,9 @@ struct HazardTimeline: View {
 
     private static let labelWidth: CGFloat = 86
 
+    /// Part of the lane a level fills: the height says it too, not only the shade.
+    static func share(_ level: Int) -> CGFloat { [0, 0.4, 0.7, 1][min(max(level, 0), 3)] }
+
     struct Run {
         let start: Date
         var end: Date
@@ -297,7 +289,8 @@ struct HazardTimeline: View {
                         for run in HazardTimeline.runs(times: times, levels: levels) where run.level > 0 {
                             let x = CGFloat(run.start.timeIntervalSince(domain.lowerBound) / span) * size.width
                             let w = CGFloat(run.end.timeIntervalSince(run.start) / span) * size.width
-                            context.fill(Path(CGRect(x: x, y: 0, width: w, height: size.height)), with: .color(HazardMatrixView.color(run.level)))
+                            let h = size.height * Self.share(run.level)
+                            context.fill(Path(CGRect(x: x, y: size.height - h, width: w, height: h)), with: .color(HazardMatrixView.color(run.level)))
                         }
                         for tick in ChartTime.ticks(from: domain.lowerBound, to: domain.upperBound) {
                             let x = CGFloat(tick.timeIntervalSince(domain.lowerBound) / span) * size.width
