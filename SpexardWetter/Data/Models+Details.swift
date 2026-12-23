@@ -44,7 +44,7 @@ struct HazardMatrixResponse: Decodable {
 struct MeasurementsResponse: Decodable {
     struct Station: Decodable, Identifiable {
         let id: String
-        let name: String?
+        @StationName var name: String?
         @Lenient var distanceKm: Double?
         let direction: String?
         @Lenient var heightM: Double?
@@ -56,7 +56,7 @@ struct MeasurementsResponse: Decodable {
     struct Extreme: Decodable {
         @Lenient var value: Double?
         let time: String?
-        let station: String?
+        @StationName var station: String?
     }
 
     struct Precipitation: Decodable {
@@ -64,7 +64,7 @@ struct MeasurementsResponse: Decodable {
         @Lenient var hours: Int?
         @Lenient var expected: Int?
         let until: String?
-        let station: String?
+        @StationName var station: String?
     }
 
     struct Normal: Decodable {
@@ -89,7 +89,7 @@ struct MeasurementsResponse: Decodable {
         @Lenient var changeHpa: Double?
         @Lenient var toHpa: Double?
         let text: String?
-        let station: String?
+        @StationName var station: String?
         let from: String?
         let to: String?
     }

@@ -32,6 +32,7 @@ struct RuleCheck {
         try road()
         try ride()
         try spoken()
+        try stationNames()
         try catalogues()
         times()
         texts()
@@ -212,6 +213,16 @@ struct RuleCheck {
                "In den letzten 24 Stunden ist in Spexard kein Niederschlag gefallen. In den letzten 7 Tagen sind in Spexard 1,4\u{00A0}mm gefallen, üblich sind etwa 16\u{00A0}mm.")
         let ride = SiriAnswers.ride(try answer("mock_briefing", as: BriefingResponse.self), stand: stand, offline: false)
         expect("Rennrad", ride, "Morgen passt es von 07:27 bis 16:51 Uhr: Ost 13 km/h, Böen bis 28 km/h. Hinweg gegen den Wind Richtung Ost, Rückweg mit Rückenwind.")
+    }
+
+    /// The raw names of the DWD lists, everywhere they are read.
+    private mutating func stationNames() throws {
+        expect("Stationsnamen", ["Guetersloh/Ems", "Delbrueck", "Lippspringe, Bad", "Coesfeld", "Soest"].map(StationName.tidy),
+               ["Gütersloh/Ems", "Delbrück", "Bad Lippspringe", "Coesfeld", "Soest"])
+        let now = try answer("mock_now", as: WeatherNow.self).now
+        expect("Stationen der aktuellen Werte", [now?.windSpeedKmh?.station, now?.precipitationMm?.station, now?.pressureMslHpa?.station],
+               ["Gütersloh/Ems", "Delbrück", "Bad Lippspringe"])
+        expect("ohne Station bleibt sie leer", try APIClient.decoder.decode(WeatherNow.Pair.self, from: Data(#"{"model":1}"#.utf8)).station, nil)
     }
 
     /// The catalogues and the example pictures belong together.

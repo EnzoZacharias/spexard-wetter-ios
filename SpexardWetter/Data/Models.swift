@@ -97,6 +97,44 @@ extension KeyedDecodingContainer {
     }
 }
 
+/// Name of a DWD station the way people write it: the lists of the DWD know no umlauts and turn
+/// names around ("Guetersloh/Ems", "Lippspringe, Bad").
+@propertyWrapper
+struct StationName: Decodable {
+    private var name: String?
+
+    var wrappedValue: String? {
+        get { name }
+        set { name = newValue.map(Self.tidy) }
+    }
+
+    init(wrappedValue: String?) { name = wrappedValue.map(Self.tidy) }
+
+    init(from decoder: Decoder) throws {
+        self.init(wrappedValue: try? decoder.singleValueContainer().decode(String.self))
+    }
+
+    /// Only names that are known: "ue" and "oe" are often right (Coesfeld, Soest).
+    private static let spellings = [
+        "Guetersloh": "Gütersloh", "brueck": "brück", "Muenster": "Münster", "Duesseldorf": "Düsseldorf",
+        "Koeln": "Köln", "Luedenscheid": "Lüdenscheid", "Luegde": "Lügde", "Moehne": "Möhne", "muehl": "mühl",
+        "Buende": "Bünde", "Loehne": "Löhne", "Hoexter": "Höxter",
+    ]
+
+    static func tidy(_ raw: String) -> String {
+        var name = raw
+        if name.hasSuffix(", Bad") { name = "Bad " + name.dropLast(5) }
+        for (plain, right) in spellings { name = name.replacingOccurrences(of: plain, with: right) }
+        return name
+    }
+}
+
+extension KeyedDecodingContainer {
+    func decode(_ type: StationName.Type, forKey key: Key) throws -> StationName {
+        (try? decodeIfPresent(type, forKey: key)) ?? StationName(wrappedValue: nil)
+    }
+}
+
 /// Entry of `source_errors`: a source that failed or is stale.
 struct SourceProblem: Decodable, Hashable {
     let source: String?
@@ -114,7 +152,7 @@ struct WeatherNow: Decodable {
     struct Pair: Decodable {
         @Lenient var model: Double?
         @Lenient var measured: Double?
-        let station: String?
+        @StationName var station: String?
         /// Gusts only: strongest measured gust of the last hour.
         @Lenient var measuredMax60min: Double?
 
@@ -130,13 +168,13 @@ struct WeatherNow: Decodable {
         @Lenient var model15min: Double?
         @Lenient var measured10min: Double?
         @Lenient var measured60min: Double?
-        let station: String?
+        @StationName var station: String?
     }
 
     struct Temperature: Decodable {
         let model: Double?
         let measured: Double?
-        let station: String?
+        @StationName var station: String?
         /// The own outdoor sensor (Home Assistant), only while its last report is current.
         let local: Double?
     }
@@ -144,7 +182,7 @@ struct WeatherNow: Decodable {
     struct Sky: Decodable {
         let model: String?
         let measured: String?
-        let station: String?
+        @StationName var station: String?
     }
 
     struct Now: Decodable {
@@ -225,7 +263,7 @@ struct HoursResponse: Decodable {
         struct Measured: Decodable {
             let minC: Double?
             let maxC: Double?
-            let station: String?
+            @StationName var station: String?
             let bis: String?
         }
 
