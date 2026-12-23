@@ -46,7 +46,8 @@ struct ModelMapView: UIViewRepresentable {
     func makeUIView(context: Context) -> MKMapView {
         let map = MKMapView()
         map.delegate = context.coordinator
-        map.preferredConfiguration = MKStandardMapConfiguration(emphasisStyle: .muted)
+        // the strong style: muted labels are lost on light image colours
+        map.preferredConfiguration = MKStandardMapConfiguration(emphasisStyle: .default)
         map.pointOfInterestFilter = .excludingAll
         map.showsCompass = false
         map.isRotateEnabled = false

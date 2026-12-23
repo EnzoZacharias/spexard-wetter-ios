@@ -4,7 +4,7 @@
 
 <karten.json> is the answer of /api/v1/karten for that run, <run folder> is DATA_DIR/karten/<run>
 with the PNGs (<layer>_<hhh>.png). Writes mock_karten.json (cleaned like make_mocks.py: no
-coordinates in the location block, no how_to_read or sources) and copies the PNGs of the given
+how_to_read or sources, the coarse point of make_page_mocks.py as home mark) and copies the PNGs of the given
 layers as mock_karte_<layer>_<hhh>.png (default: the small layers and temperature and gusts; the
 cloud layer is left out because its frames are large). Check mock_karten.json with
 privacy_problems() of wetter-mcp/web/scripts/record_fixtures.py before committing.
@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 from make_mocks import clean
+from make_page_mocks import COARSE
 
 DEFAULT_LAYERS = (
     "schneehoehe",
@@ -38,7 +39,9 @@ def main() -> int:
     wanted = tuple(sys.argv[3:]) or DEFAULT_LAYERS
     target = Path(__file__).resolve().parent.parent / "SpexardWetter" / "Resources"
     data = json.loads(catalog_path.read_text(encoding="utf-8"))
-    text = json.dumps(clean(data), ensure_ascii=False, separators=(",", ":"))
+    cleaned = clean(data)
+    cleaned["location"] |= {"lat": COARSE[0], "lon": COARSE[1]}
+    text = json.dumps(cleaned, ensure_ascii=False, separators=(",", ":"))
     (target / "mock_karten.json").write_text(text + "\n", encoding="utf-8", newline="\n")
     print(f"mock_karten.json ({len(text)} chars)")
     for old in target.glob("mock_karte_*.png"):
