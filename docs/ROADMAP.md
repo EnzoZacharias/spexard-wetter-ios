@@ -248,6 +248,16 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
       (`-offline 17 -time 2026-11-05T10:30+01:00`)
 - [x] Suche des iPhones findet alle Seiten und die Lexikon-Begriffe (`App/SpotlightIndex.swift`)
 - [x] Beispieldaten dazu aus den Fixtures der Webseite: `python scripts/make_page_mocks.py <wetter-mcp>`
+- [x] Mehr → Beste Zeit (`/api/v1/beste-zeit`): Spaziergang, Rennrad, Laufen, Wäsche und Sterne mit Zeit, Begründung, weiteren
+      Zeiten und den Grenzen dahinter; die Karte der Startseite nimmt dieselbe Antwort, das Blatt „Was heute und morgen
+      auffällt“ hängt jetzt an der Rennrad-Karte dort (`-screen bestezeit -showBriefing`)
+- [x] Mehr → Boden und Wasser (`/api/v1/boden`): Gießen, Frost im Boden, Bodentemperatur in fünf Tiefen, Verlauf seit 1. Januar
+      für Sand und Lehm, Vorschau auf sieben Tage, vier Pegel mit Wochenkurve (`-screen boden -scenario frost|trocken`)
+- [x] Mehr → Zugweg (`/api/v1/zugweg`): Apple-Karte mit dem Weg der Luft in drei Höhen, Regler und Tipp für die Stunde der
+      Ankunft, Kreis der Unsicherheit, Regen auf dem Weg, Herkunft der Luftmasse; freundlicher Hinweis, solange der Server die
+      Seite nicht kennt (`-screen zugweg -option fehlt`) oder noch rechnet (`-scenario leer`)
+- [x] Mehr → Einordnung (`/api/v1/klima`), auch oben in der Historie: Tag, zwölf Monate, Monat und Klimastreifen
+- [x] Messwerte: Vergleich mit gestern um dieselbe Stunde an derselben Station (`Data/Models+Yesterday.swift`)
 
 ## Als Nächstes
 

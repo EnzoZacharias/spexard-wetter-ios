@@ -7,11 +7,15 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
     case messkarte
     case karten
     case wetterkarte
-    case strasse
+    case zugweg
+    case bestezeit
     case warnungen
+    case strasse
+    case boden
     case umwelt
     case messwerte
     case historie
+    case einordnung
     case meteogramm
     case modelle
     case laeufe
@@ -37,11 +41,15 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .messkarte: return ("Messwertkarte", "Rund 290 Stationen: Temperatur, Wind, Regen, Sicht …", "mappin.and.ellipse", "/messkarte")
         case .karten: return ("Modellkarten", "ICON-D2 für NRW: Regen, Schnee, Böen, CAPE …", "map.fill", "/karten")
         case .wetterkarte: return ("Wetterkarte Europa", "Hochs, Tiefs und Isobaren für fünf Tage", "hurricane", nil)
+        case .zugweg: return ("Zugweg", "Wo die Luft jetzt ist, die in 48 Stunden hier ankommt", "wind", "/zugweg")
+        case .bestezeit: return ("Beste Zeit", "Spaziergang, Rennrad, Laufen, Wäsche und Sterne", "clock.badge.checkmark", "/beste-zeit")
         case .strasse: return ("Straße & Winter", "Fahrbahntemperatur, Glätte und Schnee", "road.lanes", nil)
         case .warnungen: return ("Warnungen & Gefahren", "Amtliche Warnungen des DWD", "exclamationmark.triangle.fill", "/gefahren")
+        case .boden: return ("Boden und Wasser", "Gießen, Frost im Boden, Pegel von Dalke, Ölbach, Ems und Lutter", "drop.halffull", "/boden")
         case .umwelt: return ("Umwelt & Himmel", "Pollen, UV, Luftqualität, Sonne und Mond", "aqi.medium", "/umwelt")
         case .messwerte: return ("Messwerte", "Stationen der Umgebung, 24 bis 72 Stunden", "chart.xyaxis.line", "/messwerte")
         case .historie: return ("Historie", "Gartensensor und DWD-Stationen: Tage, Wochen, Monate, Rekorde", "clock.arrow.circlepath", "/historie")
+        case .einordnung: return ("Einordnung", "Ist das normal? Der Tag, der Monat und die Jahre seit 1881", "chart.bar.fill", nil)
         case .meteogramm: return ("Meteogramm", "Stunde für Stunde je Modell", "chart.bar.xaxis", "/meteogramm")
         case .modelle: return ("Modellvergleich", "ICON, ECMWF, GFS und UKMO nebeneinander", "square.stack.3d.up.fill", "/modelle")
         case .laeufe: return ("Lauf für Lauf", "Ändern die Modelle ihre Meinung? Dazu das KI-Modell", "clock.arrow.2.circlepath", nil)
@@ -97,9 +105,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
 
     /// The list of the "Mehr" tab in topics.
     static let groups: [MoreGroup] = [
-        MoreGroup(title: "Karten", items: [.regenmenge, .satellit, .messkarte, .karten, .wetterkarte]),
-        MoreGroup(title: "Jetzt und heute", items: [.warnungen, .strasse, .umwelt, .messwerte]),
-        MoreGroup(title: "Rückblick", items: [.historie]),
+        MoreGroup(title: "Karten", items: [.regenmenge, .satellit, .messkarte, .karten, .wetterkarte, .zugweg]),
+        MoreGroup(title: "Jetzt und heute", items: [.warnungen, .bestezeit, .strasse, .boden, .umwelt, .messwerte]),
+        MoreGroup(title: "Rückblick", items: [.historie, .einordnung]),
         MoreGroup(title: "Vorhersage", items: [.meteogramm, .modelle, .laeufe, .ensembles, .trend]),
         MoreGroup(title: "Hintergrund", items: [.grosswetterlage, .dwdberichte, .profil, .modellguete]),
         MoreGroup(title: "Wissen", items: [.lexikon]),
@@ -114,11 +122,15 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .messkarte: StationMapScreen()
         case .karten: MapsScreen()
         case .wetterkarte: PressureChartScreen()
+        case .zugweg: AirPathScreen()
+        case .bestezeit: BestTimeScreen()
         case .strasse: RoadScreen()
+        case .boden: SoilScreen()
         case .warnungen: WarningsScreen(home: home)
         case .umwelt: EnvironmentScreen()
         case .messwerte: MeasurementsScreen()
         case .historie: HistoryScreen()
+        case .einordnung: ClimateScreen()
         case .meteogramm: MeteogramScreen()
         case .modelle: ModelsScreen()
         case .laeufe: RunsScreen()

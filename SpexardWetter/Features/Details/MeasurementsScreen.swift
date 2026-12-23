@@ -4,10 +4,19 @@ import SwiftUI
 /// Measured values of the DWD stations around the location over 24, 48 or 72 hours.
 struct MeasurementsScreen: View {
     @StateObject private var loader = Loader<MeasurementsResponse>()
+    /// 48 hours for the comparison with yesterday, when only 24 are shown.
+    @StateObject private var past = Loader<MeasurementsResponse>()
     @AppStorage("messwerteStunden") private var hours = Int(LaunchArgs.option ?? "") ?? 24
 
-    private var endpoint: Endpoint {
+    private var endpoint: Endpoint { Self.endpoint(hours) }
+
+    private static func endpoint(_ hours: Int) -> Endpoint {
         Endpoint(path: "/api/v1/messwerte/verlauf?stunden=\(hours)", mock: "mock_messwerte_\(hours)")
+    }
+
+    private func load(maxAge: TimeInterval) async {
+        await loader.loadIfNeeded(endpoint, maxAge: maxAge)
+        if hours < 48 { await past.loadIfNeeded(Self.endpoint(48), maxAge: maxAge) }
     }
 
     var body: some View {
@@ -22,7 +31,7 @@ struct MeasurementsScreen: View {
 
                 if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                 if let data = loader.value {
-                    MeasurementsContent(data: data)
+                    MeasurementsContent(data: data, longer: hours < 48 ? past.value : data)
                         .sharedChartCursor()
                         .opacity(loader.loading ? 0.6 : 1)
                 } else if let error = loader.error {
@@ -34,12 +43,14 @@ struct MeasurementsScreen: View {
             }
             .padding(16)
         }
+        .screenshotAtBottom()
         .refreshable {
             Haptics.armRefresh()
             await loader.load(endpoint)
+            if hours < 48 { await past.load(Self.endpoint(48)) }
         }
-        .task(id: hours) { await loader.loadIfNeeded(endpoint, maxAge: 300) }
-        .reloadOnReturn { await loader.loadIfNeeded(endpoint, maxAge: 300) }
+        .task(id: hours) { await load(maxAge: 300) }
+        .reloadOnReturn { await load(maxAge: 300) }
         .screenBackground()
         .navigationTitle("Messwerte")
         .navigationBarTitleDisplayMode(.inline)
@@ -48,6 +59,8 @@ struct MeasurementsScreen: View {
 
 struct MeasurementsContent: View {
     let data: MeasurementsResponse
+    /// An answer that reaches back over yesterday.
+    var longer: MeasurementsResponse?
 
     private var times: [Date?] { ChartTime.dates(data.time) }
 
@@ -64,6 +77,9 @@ struct MeasurementsContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if let longer, let against = AgainstYesterday(longer, reference: APIClient.reference(longer.generatedAt)) {
+                YesterdayCard(against: against)
+            }
             if let today = data.today { TodayCard(today: today, tendency: data.pressureTendency) }
             if let domain {
                 charts(domain)
@@ -72,6 +88,13 @@ struct MeasurementsContent: View {
             }
             StationsCard(stations: data.stations)
         }
+    }
+
+    /// Yesterday's temperatures behind those of the last 24 hours.
+    private var dayBefore: [ChartSeries] {
+        guard let longer, longer.time.count > data.time.count else { return [] }
+        let line = ChartSeries("Vortag", color: .white.opacity(0.6), dashed: true, times: times, values: AgainstYesterday.dayBefore(longer, of: times))
+        return line.isEmpty ? [] : [line]
     }
 
     @ViewBuilder
@@ -85,8 +108,8 @@ struct MeasurementsContent: View {
                 unit: "°C",
                 series: [
                     ChartSeries("Temperatur", color: Palette.warm, times: times, values: temp?.values ?? []),
-                    ChartSeries("Taupunkt", color: Palette.cold, dashed: true, times: times, values: dew?.values ?? []),
-                ],
+                    ChartSeries("Taupunkt", color: Palette.cold, times: times, values: dew?.values ?? []),
+                ] + dayBefore,
                 domain: domain,
                 nights: nights,
                 minSpan: 4,

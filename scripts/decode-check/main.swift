@@ -35,6 +35,20 @@ let checks: [String: Check] = [
         guard answer.hours.time.count > 0, days > 0 else { return nil }
         return "\(answer.hours.time.count) Stunden, \(days) Tage"
     },
+    "mock_boden": check(SoilResponse.self) { answer in
+        guard let soil = answer.boden, let course = soil.verlauf, let gauges = answer.pegel?.orte, !gauges.isEmpty else { return nil }
+        return "\(course.datum.count) Tage Boden, \(gauges.filter { $0.standCm != nil }.count) von \(gauges.count) Pegeln"
+    },
+    "mock_beste_zeit": check(BestTimeResponse.self) { answer in
+        answer.taetigkeiten.isEmpty ? nil : answer.taetigkeiten.map { "\($0.name) \($0.fenster?.count ?? 0)" }.joined(separator: ", ")
+    },
+    "mock_zugweg": check(AirPathResponse.self) { answer in
+        answer.hoehen.isEmpty ? "noch nicht berechnet" : answer.hoehen.map { "\($0.label): \($0.punkte.count) Stunden" }.joined(separator: ", ")
+    },
+    "mock_klima": check(ClimateResponse.self) { answer in
+        guard answer.tag != nil, answer.monat != nil, answer.jahr != nil, let stripes = answer.streifen else { return nil }
+        return "\(ClimateWords.days(answer.jahr).count) Tage, \(stripes.mittelC.count) Jahre"
+    },
     "mock_forecast": check(ForecastResponse.self) { $0.days.isEmpty ? nil : "\($0.days.count) Tage" },
     "mock_alerts": check(AlertsResponse.self) { $0.warnungen?.status },
     "mock_nowcast": check(NowcastResponse.self) { $0.steps.isEmpty ? nil : $0.headline },

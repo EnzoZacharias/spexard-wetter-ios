@@ -42,6 +42,9 @@ struct SourceProblemsView: View {
         switch source {
         case "dwd-strasse": return "Straßenwetter des DWD"
         case "dwd-radolan": return "Regensummen des DWD"
+        case "dwd-boden": return "Bodenwerte des DWD"
+        case "pegel-nrw": return "Wasserstände des Landes NRW"
+        case "lhp": return "Hochwasserzentralen der Länder"
         case "dwd-klima": return "Klimastationen des DWD"
         case "dwd-mosmix": return "Punktvorhersage des DWD"
         case "dwd-kurzfrist": return "Kurzfristbericht des DWD"
