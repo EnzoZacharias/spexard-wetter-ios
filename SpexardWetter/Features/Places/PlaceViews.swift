@@ -31,6 +31,9 @@ struct PlacePickerSheet: View {
     @State private var searched = false
     let homeLabel: String
 
+    /// The rows look like the cards of the other screens.
+    private var rowFill: Color { CardBackground.fill(night: night) }
+
     var body: some View {
         NavigationStack {
             List {
@@ -42,6 +45,7 @@ struct PlacePickerSheet: View {
                         row(name: homeLabel, detail: "Heimat: alle Seiten, eigene Messwerte, Radar, Karten", icon: "house.fill", chosen: store.selected == nil)
                     }
                 }
+                .listRowBackground(rowFill)
                 if !store.favorites.isEmpty {
                     Section("Meine Orte") {
                         ForEach(store.favorites) { place in
@@ -54,11 +58,12 @@ struct PlacePickerSheet: View {
                         }
                         .onDelete { store.remove(at: $0) }
                     }
+                    .listRowBackground(rowFill)
                 }
                 if searching {
-                    Section { ProgressView("Suche …") }
+                    Section { ProgressView("Suche …") }.listRowBackground(rowFill)
                 } else if let message {
-                    Section { Text(message).font(.footnote) }
+                    Section { Text(message).font(.footnote) }.listRowBackground(rowFill)
                 } else if searched {
                     Section("Treffer") {
                         if results.isEmpty {
@@ -84,12 +89,14 @@ struct PlacePickerSheet: View {
                             }
                         }
                     }
+                    .listRowBackground(rowFill)
                 }
                 Section {
                     Text("Für andere Orte zeigt die App eine schlanke Ansicht: Modellwerte jetzt, 48 Stunden, 16 Tage und die amtlichen Warnungen der Gemeinde. Die Liste bleibt nur auf diesem iPhone. Radar, Bericht, Mehr, Widgets und Siri zeigen immer \(homeLabel).")
                         .font(.caption)
                     Text("Ortssuche: Open-Meteo Geocoding (GeoNames, CC BY 4.0)").font(.caption2).opacity(0.7)
                 }
+                .listRowBackground(rowFill)
             }
             .scrollContentBackground(.hidden)
             .background(BackgroundGradient(night: night).ignoresSafeArea())
@@ -246,6 +253,7 @@ struct PlaceLiteScreen: View {
 struct PlaceHeader: View {
     let place: Place
     let data: PlaceForecastResponse
+    let reference: Date
 
     var body: some View {
         let now = data.jetzt
@@ -253,7 +261,6 @@ struct PlaceHeader: View {
         VStack(spacing: 4) {
             // the searched name (the warn cell may name the larger municipality around it)
             Text(place.name)
-    let reference: Date
                 .font(.title3.weight(.semibold))
                 .padding(.top, 8)
             if let region = place.region ?? [data.ort?.kreis, data.ort?.land].compactMap({ $0 }).joined(separator: ", ").nilIfEmpty {
@@ -324,9 +331,12 @@ struct PlaceNowcastCard: View {
 
 /// The DWD warnings of the place's municipality, or the calm state.
 struct PlaceWarnings: View {
+    /// As the server sent them: those that are over are left out here.
     let warnings: [DwdWarning]?
     let area: String
     let reference: Date
+    /// Set for a stored answer: it is no all-clear for now.
+    var storedFrom: Date?
 
     var body: some View {
         if let warnings {
@@ -334,12 +344,9 @@ struct PlaceWarnings: View {
             if running.isEmpty, let storedFrom {
                 UnknownWarnings(ended: warnings.count, stand: storedFrom)
             } else if running.isEmpty {
-    /// As the server sent them: those that are over are left out here.
                 HStack(spacing: 10) {
                     Image(systemName: "checkmark.shield.fill").font(.title3).foregroundStyle(.green, .white)
                     Text("Keine amtliche Warnung des DWD für \(area).").font(.footnote)
-    /// Set for a stored answer: it is no all-clear for now.
-    var storedFrom: Date?
                     Spacer(minLength: 0)
                 }
                 .card()

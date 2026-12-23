@@ -4,9 +4,13 @@ struct SettingsView: View {
     @AppStorage(ServerSettings.storageKey) private var serverURL = ""
     @AppStorage(HomeStyle.key) private var shortHome = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isNight) private var night
     @State private var testResult: String?
     @State private var testing = false
     @State private var cacheBytes = ResponseCache.size
+
+    /// The rows look like the cards of the other screens.
+    private var rowFill: Color { CardBackground.fill(night: night) }
 
     private var cacheText: String {
         cacheBytes < 1_000_000
@@ -39,6 +43,7 @@ struct SettingsView: View {
                 } footer: {
                     Text(footerText)
                 }
+                .listRowBackground(rowFill)
 
                 Section {
                     Toggle("Kurze Startseite", isOn: $shortHome)
@@ -47,6 +52,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Zeigt nur Jetzt, Regen, Stunden, Tage, Wetterbericht und Warnungen. Fachwerte und Umwelt bleiben unter „Mehr“.")
                 }
+                .listRowBackground(rowFill)
 
                 Section {
                     LabeledContent("Gespeichert", value: cacheText)
@@ -60,13 +66,17 @@ struct SettingsView: View {
                 } footer: {
                     Text("Die App merkt sich die letzte Antwort jeder Seite und zeigt sie ohne Verbindung mit ihrem Stand an.")
                 }
+                .listRowBackground(rowFill)
 
                 Section("Über die App") {
                     LabeledContent("Version", value: version)
                     Text("Spexard Wetter zeigt die Daten deines eigenen Wetterservers: DWD (Warnungen, Messungen, MOSMIX, Radar), Open-Meteo.com (Modelle, CC BY 4.0) und Bright Sky.")
                         .font(.footnote)
                 }
+                .listRowBackground(rowFill)
             }
+            .scrollContentBackground(.hidden)
+            .background(BackgroundGradient(night: night).ignoresSafeArea())
             .navigationTitle("Einstellungen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
