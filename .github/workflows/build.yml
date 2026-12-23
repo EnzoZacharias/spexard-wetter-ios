@@ -23,8 +23,6 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 45
     env:
-      # server address built into the app (repository variable); empty = the app asks on first start
-      API_BASE_URL: ${{ vars.API_BASE_URL }}
       BUNDLE_ID: com.enzozacharias.spexardwetter
     steps:
       - uses: actions/checkout@v4
@@ -188,11 +186,17 @@ jobs:
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/dev \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" API_BASE_URL="$API_BASE_URL" \
-            build 2>&1 | tee build-dev.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
+            build 2>&1 | sed "s|$HIDE|<server address>|g" | tee build-dev.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
           mkdir -p build/ipa/Payload
           cp -R build/dev/Build/Products/Release-iphoneos/SpexardWetter.app build/ipa/Payload/
           (cd build/ipa && zip -qry ../../SpexardWetter.ipa Payload)
+        env:
+          # Server address built into the app; empty = the app asks on first start. Only the build of
+          # main gets it. A repository secret goes before the variable, because GitHub hides secrets.
+          API_BASE_URL: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (secrets.API_BASE_URL || vars.API_BASE_URL) || '' }}
           ls -la SpexardWetter.ipa
+          # no address in the kept log
+          HIDE="${API_BASE_URL:-no address in this build}"
 
       - uses: actions/upload-artifact@v4
         if: always()
