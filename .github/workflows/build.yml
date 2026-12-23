@@ -228,6 +228,8 @@ jobs:
           # the server is gone and the stored answer is of yesterday: its "morgen" is today now
           shot rennrad-gestern -scrollTo rennrad -time 2026-11-05T10:30+01:00 -offline 17
           WAIT=12 shot messkarte-gestern -screen messkarte -time 2026-11-05T10:30+01:00 -offline 17
+          WAIT=12 shot zugweg-gestern -screen zugweg -time 2026-11-05T10:30+01:00 -offline 17
+          shot zugweg-gestern-unten -screen zugweg -scrollBottom -time 2026-11-05T10:30+01:00 -offline 17
           # best hours, soil and rivers, air path, climate, comparison with yesterday
           shot bestezeit -screen bestezeit
           shot bestezeit-unten -screen bestezeit -scrollBottom
