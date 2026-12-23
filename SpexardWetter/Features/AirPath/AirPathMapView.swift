@@ -63,10 +63,13 @@ struct AirPathMapView: UIViewRepresentable {
         let text: String
         /// Nil = the chosen hour.
         let rank: Int?
+        /// Below the dot instead of above.
+        let below: Bool
 
-        init(_ text: String, at spot: AirPathShape.Spot, rank: Int?) {
+        init(_ text: String, at spot: AirPathShape.Spot, rank: Int?, below: Bool = false) {
             self.text = text
             self.rank = rank
+            self.below = below
             coordinate = AirPathMapView.coordinate(spot)
             super.init()
         }
@@ -157,8 +160,16 @@ struct AirPathMapView: UIViewRepresentable {
             map.addOverlay(DoubtCircle(center: center, radius: new.uncertainKm * 1000), level: .aboveLabels)
             let way = new.way.map { AirPathMapView.coordinate($0) }
             if way.count > 1 { map.addOverlay(WayLine(coordinates: way, count: way.count), level: .aboveLabels) }
-            map.addAnnotation(LabelAnnotation(new.label, at: new.spot, rank: nil))
+            map.addAnnotation(LabelAnnotation(new.label, at: new.spot, rank: nil, below: coversHome(center, home: home, on: map)))
             keepInSight(new, home: home, on: map, animated: animated)
+        }
+
+        /// Just south of home the hour above the dot would cover the name of home, right of its dot.
+        private func coversHome(_ place: CLLocationCoordinate2D, home: MapMark?, on map: MKMapView) -> Bool {
+            guard let home else { return false }
+            let from = map.convert(home.coordinate, toPointTo: map)
+            let to = map.convert(place, toPointTo: map)
+            return abs(to.x - from.x) < 110 && to.y > from.y && to.y - from.y < 50
         }
 
         /// Moves the map when the chosen place or home is not visible.
@@ -290,7 +301,8 @@ final class AirLabelView: MKAnnotationView {
         let size = CGSize(width: label.frame.width + 10, height: label.frame.height + 4)
         frame = CGRect(origin: frame.origin, size: size)
         label.frame = CGRect(origin: .zero, size: size)
-        centerOffset = CGPoint(x: 0, y: -(size.height / 2 + (chosen ? 13 : 8)))
+        let away = size.height / 2 + (chosen ? 13 : 8)
+        centerOffset = CGPoint(x: 0, y: hour.below ? away : -away)
         displayPriority = chosen ? .required : MKFeatureDisplayPriority(rawValue: Float(900 - 100 * (hour.rank ?? 0)))
         zPriority = chosen ? .max : .defaultUnselected
     }
