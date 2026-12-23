@@ -68,7 +68,9 @@ struct BriefingResponse: Decodable {
     /// "Now": the real clock, in the screenshots `-time` or the time of the example answer.
     var reference: Date {
         guard APIClient.isMock else { return Date() }
-        return Fmt.parse(LaunchArgs.value("-time")) ?? Fmt.parse(generatedAt) ?? Date()
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-time"), args.indices.contains(i + 1), let time = Fmt.parse(args[i + 1]) { return time }
+        return Fmt.parse(generatedAt) ?? Date()
     }
 
     /// The days that are not over yet: a stored answer can begin with yesterday.
