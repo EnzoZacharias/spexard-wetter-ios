@@ -34,6 +34,7 @@ struct HistoryScreen: View {
             }
             .padding(16)
         }
+        .screenshotAtBottom()
         .refreshable {
             Haptics.armRefresh()
             await loader.load(unit.endpoint)
@@ -193,7 +194,7 @@ struct HistoryContent: View {
                     ForEach(Array(periods.reversed().prefix(limit))) { p in
                         HistoryPeriodRow(
                             label: p.label ?? p.key,
-                            badge: nil,
+                            badge: p.umfang,
                             low: HistoryWords.valueOn(p.tminC, p.tminDatum, unit: unit),
                             high: HistoryWords.valueOn(p.tmaxC, p.tmaxDatum, unit: unit),
                             mean: p.tmittelC,
@@ -215,6 +216,7 @@ struct HistoryContent: View {
         if let r = s.rekorde {
             StationRecordsCard(records: r)
         }
+        StationContextCard(station: s)
     }
 
     private func otherStations(_ s: HistoryResponse.StationBlock) -> String? {
@@ -617,7 +619,7 @@ struct StationRecordsCard: View {
                 row("Stärkste Böe", records.boeKmh, info: "boee") { Fmt.wind($0) }
                 row("Höchste Schneedecke", records.schneeCm) { Fmt.value($0, 0, "cm") }
             }
-            Text("Aus den Tageswerten, die der DWD für die letzten rund 500 Tage bereitstellt.").font(.caption2).opacity(0.7)
+            Text("Aus den Tageswerten der Stationen in diesem Zeitraum, keine Rekorde aller Zeiten.").font(.caption2).opacity(0.7)
         }
         .card()
     }
@@ -635,6 +637,58 @@ struct StationRecordsCard: View {
                 Text(v.datum.flatMap { Fmt.parse($0) }.map(HistoryWords.date) ?? "").font(.caption).opacity(0.8)
             }
         }
+    }
+}
+
+/// The server's sentences on the station values: how rare the wettest day is, sunshine and heating.
+struct StationContextCard: View {
+    let station: HistoryResponse.StationBlock
+
+    private struct Item: Identifiable {
+        let id: String
+        let icon: String
+        let text: String
+        let note: String?
+    }
+
+    private static let degreeDays = "Ein Tag zählt, wenn sein Mittel unter 15 °C liegt, mit den Graden, die bis 20 °C im Zimmer fehlen."
+
+    private var items: [Item] {
+        let all: [(String, String, HistoryResponse.Context?)] = [
+            ("Starkregen", "cloud.heavyrain", station.starkregen),
+            ("Sonne", "sun.max", station.sonne),
+            ("Heizen", "thermometer.snowflake", station.heizen),
+        ]
+        return all.compactMap { entry -> Item? in
+            guard let text = entry.2?.satz, !text.isEmpty else { return nil }
+            let own: String? = entry.0 == "Heizen" ? Self.degreeDays : nil
+            return Item(id: entry.0, icon: entry.1, text: text, note: entry.2?.hinweis ?? own)
+        }
+    }
+
+    var body: some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                CardTitle("Regen, Sonne und Heizen", systemImage: "text.magnifyingglass")
+                ForEach(items) { item in
+                    row(item)
+                }
+            }
+            .card()
+        }
+    }
+
+    private func row(_ item: Item) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: item.icon).frame(width: 22).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.text).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                if let note = item.note, !note.isEmpty {
+                    Text(note).font(.caption2).opacity(0.7).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -787,6 +841,7 @@ enum HistoryWords {
         if let gust = p.boeMaxKmh { out.append("Böe " + Fmt.wind(gust)) }
         if let snow = p.schneeMaxCm, snow > 0 { out.append("Schnee \(Fmt.value(snow, 0, "cm"))") }
         if let fresh = p.neuschneeCm, fresh > 0 { out.append("Neuschnee \(Fmt.value(fresh, 0, "cm"))") }
+        if let hours = p.sonneH { out.append("Sonne \(Fmt.value(hours, 0, "h"))") }
         if let n = p.bodenfrosttage, n > 0 { out.append(unit == .tage ? "Bodenfrost" : "\(n) Tage Bodenfrost") }
         return out + kenntage(p.kenntage)
     }

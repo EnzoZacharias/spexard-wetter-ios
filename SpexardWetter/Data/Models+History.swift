@@ -157,8 +157,17 @@ struct HistoryResponse: Decodable {
         let tageTemperatur: Int?
         let normal: Normal?
         let abweichungK: Double?
+        /// Hours of sunshine (computed by the DWD) and how far a running period goes ("bis 03.11."), newer servers.
+        @Lenient var sonneH: Double?
+        @Lenient var umfang: String?
 
         var id: String { key }
+    }
+
+    /// A sentence of the server that puts the values into context, with its small print.
+    struct Context: Decodable {
+        let satz: String?
+        let hinweis: String?
     }
 
     struct StationValue: Decodable {
@@ -185,6 +194,10 @@ struct HistoryResponse: Decodable {
         let rekorde: StationRecords?
         /// Days with a value of a replacement station.
         @Lenient var ersatzTage: ReplacedDays?
+        /// How rare the wettest day is, the sunshine of the last month and the heating so far (newer servers).
+        @Lenient var starkregen: Context?
+        @Lenient var sonne: Context?
+        @Lenient var heizen: Context?
         let hinweis: String?
     }
 
