@@ -22,13 +22,16 @@ struct HazardChancesCard: View {
             out.append(Row(id: name, values: values.map(text), marked: values.map { $0.map(marked) ?? false }))
         }
         add("Böen ab 46 km/h", { $0.pBoeGe46kmhPct }, Fmt.percent, marked: { $0 >= 50 })
-        add("Böen ab 74 km/h", { $0.pBoeGe74kmhPct }, Fmt.percent, marked: { $0 >= 10 })
+        // no rows of zeros: the stronger classes appear with their first per cent
+        if days.contains(where: { ($0.pBoeGe74kmhPct ?? 0) > 0 }) {
+            add("Böen ab 74 km/h", { $0.pBoeGe74kmhPct }, Fmt.percent, marked: { $0 >= 10 })
+        }
         if days.contains(where: { ($0.pBoeGe102kmhPct ?? 0) > 0 }) {
             add("Böen ab 102 km/h", { $0.pBoeGe102kmhPct }, Fmt.percent, marked: { $0 > 0 })
         }
         add("Stärkste Böe", { $0.boeMaxKmh }, Fmt.wind)
         add("Regen über 1 mm", { $0.pRrGt1mm12hPct }, Fmt.percent, marked: { $0 >= 50 })
-        add("Tiefster Wert am Boden", { $0.t5cmMinC }, { Fmt.temp($0, decimals: 1) }, marked: { $0 < 0 })
+        add("Tiefstwert am Boden", { $0.t5cmMinC }, { Fmt.temp($0, decimals: 1) }, marked: { $0 < 0 })
         add("Sonne", { $0.sonneH }, { Fmt.value($0, 1, "h") })
         return out
     }
