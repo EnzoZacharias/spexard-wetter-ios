@@ -70,6 +70,12 @@ extension RoadResponse.Notice {
     }
 
     var isIce: Bool { stufe == "achtung" }
+
+    /// The hours of the notice have passed (a stored answer).
+    func isOver(at date: Date) -> Bool {
+        guard let end = Fmt.parse(bis) else { return false }
+        return end < date
+    }
 }
 
 /// One hour over all stations: coldest and warmest surface and the coldest air.

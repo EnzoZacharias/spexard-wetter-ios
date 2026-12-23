@@ -412,7 +412,7 @@ struct RoadHomeRow: View {
     @Environment(\.openRoute) private var openRoute
 
     var body: some View {
-        if let road = store.road, road.aktiv != false, let notice = road.hinweis {
+        if let road = store.road, road.aktiv != false, let notice = road.hinweis, !notice.isOver(at: road.reference) {
             Button {
                 openRoute(.more(.strasse))
             } label: {
