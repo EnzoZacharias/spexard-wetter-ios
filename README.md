@@ -43,7 +43,7 @@ Die App zeigt nur, was der Server liefert (keine eigene Meteorologie, nur Darste
 - **Widget „Messwert“** (klein, Sperrbildschirm): eine Messgröße nach Wahl (Temperatur, Taupunkt, Luftfeuchte, Wind,
   Böen, Luftdruck, Regen der letzten Stunde, Sichtweite, dazu Luftqualität, Pollen, UV-Index und Mond aus
   `/api/v1/umwelt`) mit Station, Uhrzeit und dem Modellwert daneben; die Größe wählt man mit „Widget bearbeiten“
-- Offline: die letzte Antwort jeder Seite bleibt gespeichert und erscheint mit ihrem Stand
+- Offline: die letzte Antwort jeder Seite bleibt gespeichert (höchstens 30 Tage) und erscheint mit ihrem Stand
 
 Der Stand der Arbeit steht in [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -91,7 +91,10 @@ Screenshots in CI: `-tab radar|bericht|mehr`, `-screen <seite>` (z. B. `messwert
 `-scenario belastung` = ausgedachte Pollen-, UV- und Luftwerte aus `scripts/make_environment_scenario.py`), `-scrollDays`, `-showDay 2026-11-05`, `-radarFrame N`,
 `-radarPoint`, `-scrollBottom`, `-mapFrame N` (Karten, Wetterkarte), `-mapZoom 2` (Wetterkarte), `-mapPoint 51.30,7.00`
 (getippte Stelle der Regenmenge), `-station <id>` (Messwertkarte), `-scenario nacht` (Nebelbild), `-scenario glaette`
-(ausgedachte Glätte, dazu die Weihnachtskarte), `-scrollTo winter|rennrad`, `-showBriefing`, `-rainActivity`, `-myLocation`
-(startet den Regen-Countdown, mit `-scenario regen`). Die Beispieldaten dieser Seiten kommen aus
-`python scripts/make_page_mocks.py <wetter-mcp>`; die Satellitenbilder darin sind von EUMETSAT (Meteosat). Die Karten-Beispieldaten kommen aus einem echten
+(ausgedachte Glätte, dazu die Weihnachtskarte), `-scrollTo winter|rennrad`, `-showBriefing`, `-rainActivity`
+(startet den Regen-Countdown, mit `-scenario regen`), `-myLocation` (fragt sofort den Standort ab, in CI steht der
+Simulator in Osnabrück), `-scenario ausfall` (der DWD liefert keine Fahrbahntemperatur), `-offline 17` (als wäre der Server
+weg und die Beispieldaten der gespeicherte Stand von vor 17 Stunden), `-time <ISO>` (Uhrzeit für das Rennrad-Fenster).
+Die Beispieldaten dieser Seiten kommen aus
+`python scripts/make_page_mocks.py <wetter-mcp> [weather_alerts-Antwort]`; die Satellitenbilder darin sind von EUMETSAT (Meteosat). Die Karten-Beispieldaten kommen aus einem echten
 Lauf, den der Server-Code verarbeitet hat: `python scripts/make_map_mocks.py <karten.json> <Laufordner>`.
