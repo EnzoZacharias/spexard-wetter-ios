@@ -206,6 +206,8 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
 - [x] Siri: Glätte auf der Straße, Regenmenge und Rennrad (damit sind die zehn möglichen Sätze belegt); die Suche des iPhones
       findet die Seiten auch unter „Glätte“, „Pollen“, „Isobaren“ und ähnlichen Wörtern
 - [x] Warnungen & Gefahren: Chancen für Böen und Regen, tiefster Wert am Boden und Sonne für drei Tage (`/tools/local_hazards`)
+- [x] Diagramme im Querformat: Knopf neben der Einheit, das Bild wird gedreht, nicht die App (geht auch mit gesperrter Drehung;
+      `-quer <Titel>`)
 - [x] Widget „Regenmenge“ (klein, mittel, Sperrbildschirm): gefallen und üblich in 7 und 30 Tagen (`-screen widgets -option regen`)
 - [x] Prüfung ohne Simulator: jede Beispielantwort hat ihren Typ (fehlt er, bricht die CI ab), dazu Regeln für Glätte,
       Rennrad, Siri-Sätze, Stationsnamen und die Beispielbilder

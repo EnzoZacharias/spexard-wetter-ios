@@ -88,7 +88,8 @@ open SpexardWetter.xcodeproj
 
 Ohne Xcode prüft `scripts/decode-check/run.sh` (Swift genügt), ob die App alle Beispielantworten lesen kann; der Ordner
 darf auch frische Antworten eines Servers enthalten. Für die Bilder in CI gibt es außerdem `-time <ISO>` (Uhrzeit der App),
-`-finger <ISO>` (gewählte Stunde in den Diagrammen), `-einfach` (kurze Startseite), `-tagBild` (mit `-showDay`),
+`-finger <ISO>` (gewählte Stunde in den Diagrammen), `-quer <Titel>` (dieses Diagramm im Querformat),
+`-einfach` (kurze Startseite), `-tagBild` (mit `-showDay`),
 `-einstellungen`, `-offline <Stunden>` (die Beispiele als so alte gespeicherte Antworten) und die Szenarien `sensor` und `uebergang` aus `scripts/make_sensor_scenario.py`.
 
 Startargument `-mock` lädt die Beispieldaten aus `SpexardWetter/Resources/mock_*.json`

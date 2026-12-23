@@ -87,6 +87,9 @@ struct EnsemblesScreen: View {
 /// All members as thin lines, the 10-90 % band and the median.
 struct PlumeCard: View {
     let data: EnsembleTempResponse
+    /// Fills the screen in landscape instead of a card.
+    var large = false
+    @State private var showLarge = false
 
     private struct Line: Identifiable {
         let id: Int
@@ -94,6 +97,16 @@ struct PlumeCard: View {
     }
 
     var body: some View {
+        if large {
+            plume
+        } else {
+            plume.card().fullScreenCover(isPresented: $showLarge) {
+                LandscapeChart { PlumeCard(data: data, large: true) }
+            }
+        }
+    }
+
+    private var plume: some View {
         let times = ChartTime.dates(data.time)
         let n = data.time.count
         let p10 = data.p10?.expanded(n) ?? []
@@ -111,11 +124,16 @@ struct PlumeCard: View {
         let lo = (all.min() ?? 0) - 1
         let hi = (all.max() ?? 1) + 1
         let dates = times.compactMap { $0 }
-        VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 2) {
                 Text(data.model?.label ?? "Ensemble").font(.headline)
-                InfoButton("eps")
+                if !large {
+                    InfoButton("eps")
+                    Spacer(minLength: 6)
+                    LandscapeButton(title: "Temperatur des Ensembles") { showLarge = true }
+                }
             }
+            .padding(.trailing, large ? 46 : 0)
             Text("Temperatur in 2 m: jede dünne Linie ist ein Lauf (\(data.model?.members ?? members.count) Läufe), die Fläche umfasst 80 % der Läufe (10 bis 90 %), die dicke Linie ist der Median.")
                 .font(.caption)
                 .opacity(0.8)
@@ -141,7 +159,7 @@ struct PlumeCard: View {
                 .chartXScale(domain: first...last)
                 .chartYScale(domain: lo...hi)
                 .chartXAxis {
-                    AxisMarks(values: ChartTime.ticks(from: first, to: last)) { value in
+                    AxisMarks(values: ChartTime.ticks(from: first, to: last, wide: large)) { value in
                         AxisGridLine().foregroundStyle(.white.opacity(0.12))
                         AxisValueLabel {
                             if let date = value.as(Date.self) {
@@ -166,14 +184,13 @@ struct PlumeCard: View {
                     if let b = band.first(where: { $0.0 == date }) { text += ", 80 % der Läufe \(Fmt.temp(b.1)) bis \(Fmt.temp(b.2))" }
                     return text
                 }
-                .frame(height: 340)
+                .frame(height: large ? nil : 340)
                 .accessibilityLabel("Temperaturfahne des Ensembles")
                 .accessibilityValue("Median von \(Fmt.temp(median.points.map(\.value).min())) bis \(Fmt.temp(median.points.map(\.value).max()))")
             } else {
                 StateMessage(kind: .empty, text: "Keine Läufe im Zeitraum")
             }
         }
-        .card()
     }
 }
 

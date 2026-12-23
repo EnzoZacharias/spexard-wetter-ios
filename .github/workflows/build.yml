@@ -96,6 +96,9 @@ jobs:
           rm -f screenshots/warmup.png
           shot home
           shot home-kurz -einfach -scrollTo ende
+          # a chart over the whole screen, turned on its side
+          shot quer -screen meteogramm -option icon_d2 -quer "Wind und Böen"
+          shot quer-tag -screen meteogramm -option icon_d2 -quer "Temperatur und Taupunkt" -time 2026-11-04T13:10+01:00
           shot stunden -scrollTo stunden
           shot stunden-regen -scrollTo stunden -scenario regen
           # the same answers at one in the afternoon: the look of the day

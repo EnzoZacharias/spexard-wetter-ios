@@ -38,18 +38,18 @@ enum ChartTime {
     static func dates(_ times: [String]) -> [Date?] { times.map { Fmt.parse($0) } }
 
     /// Axis ticks aligned to full Berlin hours: every 3/6/12 hours, every day or every second day,
-    /// by span (so the labels never collide on a phone).
-    static func ticks(from start: Date, to end: Date) -> [Date] {
+    /// by span (so the labels never collide on a phone). `wide`: twice as many, for a chart in landscape.
+    static func ticks(from start: Date, to end: Date, wide: Bool = false) -> [Date] {
         let hours = end.timeIntervalSince(start) / 3600
         let step: Int
         switch hours {
         case ..<4: step = 1
         case ..<13: step = 3
-        case ..<30: step = 6
-        case ..<80: step = 12
+        case ..<30: step = wide ? 3 : 6
+        case ..<80: step = wide ? 6 : 12
         default: step = 24
         }
-        let everyOtherDay = hours > 200
+        let everyOtherDay = hours > (wide ? 400 : 200)
         let cal = Fmt.calendar
         guard var t = cal.dateInterval(of: .hour, for: start)?.start else { return [] }
         if t < start { t = t.addingTimeInterval(3600) }
@@ -301,8 +301,11 @@ struct TimeChart: View {
     var info: String?
     /// Glossary ids whose current notes of the server ("Was heißt das jetzt") appear under the chart.
     var notes: [String] = []
+    /// Fills the screen in landscape instead of a card.
+    var large = false
     @Environment(\.chartCursor) private var shared: ChartCursor?
     @State private var own = ChartCursor()
+    @State private var showLarge = false
 
     private var cursor: ChartCursor { shared ?? own }
 
@@ -337,22 +340,47 @@ struct TimeChart: View {
         return (zeroBased ? lo : lo - pad)...(hi + pad)
     }
 
-    private var ticks: [Date] { ChartTime.ticks(from: domain.lowerBound, to: domain.upperBound) }
+    private var ticks: [Date] { ChartTime.ticks(from: domain.lowerBound, to: domain.upperBound, wide: large) }
     private var daily: Bool { domain.upperBound.timeIntervalSince(domain.lowerBound) >= 80 * 3600 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold)).accessibilityHidden(true)
-                if let info { InfoButton(info, compact: true) }
-                Spacer(minLength: 6)
-                ChartReadout(cursor: cursor, unit: unit, series: series, decimals: valueDecimals, periodEnds: periodEnds)
-                    .accessibilityHidden(true)
+        if large {
+            VStack(alignment: .leading, spacing: 8) {
+                header.padding(.trailing, 46)
+                chartBlock
             }
-            chartBlock
-            if !notes.isEmpty { GlossaryNotesView(notes, compact: true) }
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                header
+                chartBlock
+                if !notes.isEmpty { GlossaryNotesView(notes, compact: true) }
+            }
+            .card()
+            .fullScreenCover(isPresented: $showLarge) {
+                LandscapeChart { turned.environment(\.chartCursor, cursor) }
+            }
+            .onAppear {
+                // `-quer <title>`: screenshots of a chart in landscape
+                if APIClient.isMock, LaunchArgs.value("-quer") == title { showLarge = true }
+            }
         }
-        .card()
+    }
+
+    private var turned: TimeChart {
+        var chart = self
+        chart.large = true
+        return chart
+    }
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
+            Text(title).font(.subheadline.weight(.semibold)).accessibilityHidden(true)
+            if let info, !large { InfoButton(info, compact: true) }
+            Spacer(minLength: 6)
+            ChartReadout(cursor: cursor, unit: unit, series: series, decimals: valueDecimals, periodEnds: periodEnds)
+                .accessibilityHidden(true)
+            if !large, !values.isEmpty { LandscapeButton(title: title) { showLarge = true }.padding(.leading, 6) }
+        }
     }
 
     private var chartBlock: some View {
@@ -373,7 +401,7 @@ struct TimeChart: View {
                     .frame(height: height)
             } else {
                 chart
-                    .frame(height: height)
+                    .frame(height: large ? nil : height)
                     .overlay {
                         if let zeroText, values.allSatisfy({ $0 == 0 }) {
                             Text(zeroText)
@@ -462,7 +490,7 @@ struct TimeChart: View {
             }
         }
         .chartYAxis {
-            AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
+            AxisMarks(position: .leading, values: .automatic(desiredCount: large ? 6 : 4)) { value in
                 AxisGridLine().foregroundStyle(.white.opacity(0.12))
                 AxisValueLabel {
                     if let v = value.as(Double.self) {
