@@ -50,8 +50,11 @@ struct AirPathScreen: View {
         let height = data.hoehen.first { $0.id == heightId } ?? data.hoehen.first
         let points = height?.coming(at: data.reference) ?? []
         if let height, !points.isEmpty {
+            let stored = loader.fromCache
+            let told = stored ? data.told : nil
+            let masses = AirPathWords.masses(data.luftmasse, stored: stored, reference: data.reference)
             let index = points.firstIndex { $0.zeit == arrival } ?? AirPathWords.firstIndex(points, reference: data.reference)
-            Text(Fmt.keepUnits(points[index].satz ?? "Diese Luft kommt von außerhalb der Karte."))
+            Text(Fmt.keepUnits(AirPathWords.sentence(points[index], told: told, reference: data.reference) ?? "Diese Luft kommt von außerhalb der Karte."))
                 .font(.title3.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 50, alignment: .topLeading)
@@ -60,11 +63,11 @@ struct AirPathScreen: View {
                 ForEach(data.hoehen) { Text($0.label).tag($0.id) }
             }
             .pickerStyle(.segmented)
-            AirPathMapCard(data: data, height: height, points: points, index: index, playing: $playing) { arrival = points[$0].zeit }
-            AirThereCard(data: data, height: height, point: points[index])
-            AirRainCard(data: data, height: height)
-            if let masses = data.luftmasse, !masses.isEmpty { AirMassCard(masses: masses) }
-            if let warmth = data.temperatur { AirWarmthCard(warmth: warmth, reference: data.reference) }
+            AirPathMapCard(data: data, height: height, points: points, index: index, told: told, playing: $playing) { arrival = points[$0].zeit }
+            AirThereCard(data: data, height: height, point: points[index], stored: stored)
+            AirRainCard(data: data, height: height, stored: stored)
+            if !masses.isEmpty { AirMassCard(masses: masses, stored: stored, reference: data.reference) }
+            if let warmth = data.temperatur { AirWarmthCard(warmth: warmth, reference: data.reference, stored: stored) }
             SourceProblemsView(data.sourceErrors)
             Text(run(data)).font(.caption).opacity(0.75).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 2)
         } else if data.hoehen.isEmpty {
@@ -124,8 +127,12 @@ struct AirPathMapCard: View {
     let height: AirPathResponse.Height
     let points: [AirPathResponse.Point]
     let index: Int
+    /// Time of a stored answer, nil with a connection.
+    let told: Date?
     @Binding var playing: Bool
     let choose: (Int) -> Void
+
+    private var sentence: String? { AirPathWords.sentence(points[index], told: told, reference: data.reference) }
 
     private var home: AirPathShape.Spot? {
         guard let lat = data.location?.lat, let lon = data.location?.lon else { return nil }
@@ -183,7 +190,7 @@ struct AirPathMapCard: View {
                     others: others,
                     dots: dots,
                     choice: choice,
-                    accessibilityText: "Karte in \(height.label) Höhe. \(points[index].satz ?? "")",
+                    accessibilityText: "Karte in \(height.label) Höhe. \(sentence ?? "")",
                     onSelect: { i in
                         playing = false
                         choose(i)
@@ -206,7 +213,7 @@ struct AirPathMapCard: View {
                     index: Binding(get: { index }, set: { choose($0) }),
                     playing: $playing,
                     sliderLabel: "Stunde der Ankunft",
-                    valueText: points[index].satz ?? "von außerhalb der Karte",
+                    valueText: sentence ?? "von außerhalb der Karte",
                     ticks: ticks
                 )
                 legend
@@ -237,7 +244,7 @@ struct AirPathMapCard: View {
 
     private var legend: some View {
         VStack(alignment: .leading, spacing: 5) {
-            row("Hier ist die Luft jetzt, die zur Stunde am Punkt ankommt") {
+            row(told == nil ? "Hier ist die Luft jetzt, die zur Stunde am Punkt ankommt" : "Hier war beim Abruf die Luft, die zur Stunde am Punkt ankommt") {
                 ZStack {
                     Capsule().fill(Color(uiColor: AirPathMapView.line)).frame(width: 24, height: 3)
                     Circle().fill(Color(uiColor: AirPathMapView.line)).frame(width: 9, height: 9)
@@ -249,7 +256,7 @@ struct AirPathMapCard: View {
                 }
             }
             if points.contains(where: \.isWet) {
-                row("Dort fällt gerade Niederschlag") {
+                row(told == nil ? "Dort fällt gerade Niederschlag" : "Dort fiel beim Abruf Niederschlag") {
                     Circle().fill(Color(uiColor: AirPathMapView.rain)).frame(width: 11, height: 11)
                 }
             }

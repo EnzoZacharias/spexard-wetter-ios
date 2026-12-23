@@ -113,6 +113,9 @@ struct AirPathResponse: Decodable {
     let attribution: [String]?
 
     var reference: Date { APIClient.reference(stand ?? generatedAt) }
+
+    /// The "jetzt" of the server's sentences.
+    var told: Date? { Fmt.parse(stand ?? generatedAt) }
 }
 
 extension AirPathResponse.Height {
@@ -202,6 +205,34 @@ enum AirPathWords {
         return Fmt.calendar.isDate(date, inSameDayAs: reference) ? hour : "\(Fmt.weekdayShort(date)) \(hour)"
     }
 
+    /// "um 5 Uhr", "morgen um 5 Uhr", "gestern um 17:43 Uhr", "am Freitag um 5 Uhr"
+    static func clock(_ date: Date, reference: Date) -> String {
+        let full = Fmt.calendar.component(.minute, from: date) == 0
+        let time = "um \(full ? "\(Fmt.calendar.component(.hour, from: date))" : Fmt.time(date))\u{00A0}Uhr"
+        let from = Fmt.calendar.startOfDay(for: reference)
+        switch Fmt.calendar.dateComponents([.day], from: from, to: Fmt.calendar.startOfDay(for: date)).day ?? 0 {
+        case 0: return time
+        case 1: return "morgen \(time)"
+        case -1: return "gestern \(time)"
+        default: return "am \(Fmt.weekdayName(date)) \(time)"
+        }
+    }
+
+    /// The main sentence of an hour. "Morgen" and "liegt jetzt" of a stored answer count from the time it
+    /// was `told`, so there both are said again for the clock of today.
+    static func sentence(_ point: AirPathResponse.Point, told: Date?, reference: Date) -> String? {
+        guard let told, let arrival = point.arrival else { return point.satz }
+        let place: String
+        if let text = point.satz, let cut = text.range(of: " hier ist, liegt jetzt ") {
+            place = String(text[cut.upperBound...])
+        } else if let km = point.km, let direction = point.richtung {
+            place = "\(Fmt.value(km, 0, "km")) im \(direction)."
+        } else {
+            return nil
+        }
+        return "Was \(clock(arrival, reference: reference)) hier ist, lag \(clock(told, reference: reference)) \(place)"
+    }
+
     /// "in 6 Stunden"
     static func ahead(_ date: Date, reference: Date) -> String {
         let hours = max(1, Int((date.timeIntervalSince(reference) / 3600).rounded()))
@@ -219,11 +250,11 @@ enum AirPathWords {
     }
 
     /// Where the measured or calculated value comes from.
-    static func source(_ there: AirPathResponse.There?) -> String? {
+    static func source(_ there: AirPathResponse.There?, reference: Date) -> String? {
         guard let there else { return nil }
         if there.art == "modell" { return "Berechnet vom Modell GFS. Messwerte gibt es hier nur aus NRW und der Umgebung." }
         var text = "Gemessen"
-        if let time = Fmt.parse(there.zeit) { text += " um \(Fmt.time(time)) Uhr" }
+        if let time = Fmt.parse(there.zeit) { text += " \(clock(time, reference: reference))" }
         if let km = there.entfernungKm { text += ", \(Fmt.value(km, 0, "km")) neben dem berechneten Ort" }
         return text + "."
     }
@@ -254,12 +285,12 @@ enum AirPathWords {
         }
     }
 
-    static func othersText(_ others: [(height: AirPathResponse.Height, point: AirPathResponse.Point)]) -> String? {
+    static func othersText(_ others: [(height: AirPathResponse.Height, point: AirPathResponse.Point)], stored: Bool) -> String? {
         guard !others.isEmpty else { return nil }
-        let parts = others.enumerated().map { i, item in
-            "in \(item.height.label)\(i == 0 ? " Höhe" : "") \(Fmt.value(item.point.km, 0, "km")) im \(item.point.richtung ?? "")"
+        let parts = others.map { item in
+            "\(Fmt.value(item.point.km, 0, "km")) im \(item.point.richtung ?? "") (\(item.height.label) Höhe)"
         }
-        return "Zur selben Stunde kommt in anderen Höhen andere Luft an. Sie ist jetzt \(parts.joined(separator: ", "))."
+        return "Zur selben Stunde kommt in anderen Höhen andere Luft an. Sie \(stored ? "war beim Abruf" : "ist jetzt") \(parts.joined(separator: " und "))."
     }
 
     /// Rain on the way of the chosen height; a dry one names the heights that are wet.
@@ -280,6 +311,34 @@ enum AirPathWords {
         guard let text = mass.satz else { return "Ihr Weg führt aus der berechneten Karte hinaus." }
         guard let kind = mass.art, text.hasSuffix(": \(kind).") else { return text }
         return String(text.dropLast(kind.count + 3)) + "."
+    }
+
+    /// The way of the air counted back from its arrival: right at any time, unlike the "jetzt" and "gestern"
+    /// in the sentence of a stored answer.
+    static func massWay(_ mass: AirPathResponse.AirMass) -> String {
+        let stops = (mass.stationen ?? []).filter { $0.ort != nil }.sorted { $0.vorH > $1.vorH }
+        guard !stops.isEmpty else { return "Ihr Weg führt aus der berechneten Karte hinaus." }
+        let parts = stops.enumerated().map { i, stop in
+            let days = stop.vorH / 24
+            return "\(days)\u{00A0}\(days == 1 ? "Tag" : "Tage") \(i == 0 ? "vor der Ankunft" : "vorher") \(stop.ort ?? "")"
+        }
+        return "Ihr Weg: \(parts.joined(separator: ", "))."
+    }
+
+    /// In a stored answer the air that has arrived meanwhile falls away.
+    static func masses(_ all: [AirPathResponse.AirMass]?, stored: Bool, reference: Date) -> [AirPathResponse.AirMass] {
+        guard stored else { return all ?? [] }
+        return (all ?? []).filter { mass in
+            guard let arrival = Fmt.parse(mass.ankunft) else { return false }
+            return arrival > reference
+        }
+    }
+
+    /// First and last hour that are left of a stored course in 1.5 km height.
+    static func warmthLeft(_ list: [(date: Date, value: Double)], reference: Date) -> String? {
+        guard list.count > 1, let first = list.first, let last = list.last else { return nil }
+        let from = "\(clock(first.date, reference: reference)) \(Fmt.value(first.value, 0, "°C"))"
+        return "In 1,5 km Höhe hat die Luft \(from) und \(clock(last.date, reference: reference)) \(Fmt.value(last.value, 0, "°C"))."
     }
 
     /// "GFS (Lauf 12 UTC)" from the label "GFS Lauf 12 UTC".

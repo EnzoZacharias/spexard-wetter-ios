@@ -407,6 +407,24 @@ extension RuleCheck {
         let wet = try rainOnTheWay(in: "oben")
         expect("Regen nur in 3 km Höhe", wet.hoehen.map { AirPathWords.rain(wet, $0) }.enumerated().filter { $0.offset != 1 }.map(\.element),
                ["\(dry) In 3 km Höhe ist das anders: Wähle sie über der Karte.", "Es regnet."])
+        // a stored answer of yesterday
+        let next = time("2026-11-05T10:30+01:00")
+        let later = height.coming(at: next)
+        func plain(_ text: String?) -> String? { text?.replacingOccurrences(of: "\u{00A0}", with: " ") }
+        expect("mit Verbindung der Satz des Servers", AirPathWords.sentence(points[first], told: nil, reference: now), points[first].satz)
+        let stored = later.compactMap { plain(AirPathWords.sentence($0, told: answer.told, reference: next)) }
+        expect("ohne Verbindung zählt der Tag von heute", stored.first?.hasPrefix("Was um 11 Uhr hier ist, lag gestern um 17:43 Uhr "), true)
+        expect("und morgen ist morgen", stored.last?.hasPrefix("Was morgen um 17 Uhr hier ist, lag gestern um 17:43 Uhr "), true)
+        expect("kein altes Jetzt", [stored.count, stored.filter { $0.contains("jetzt") }.count], [later.count, 0])
+        let masses = AirPathWords.masses(answer.luftmasse, stored: true, reference: next)
+        expect("angekommene Luft fällt weg", masses.map(\.inH), [24, 48])
+        expect("ihr Weg zählt ab der Ankunft", masses.first.map { plain(AirPathWords.massWay($0)) },
+               "Ihr Weg: 3 Tage vor der Ankunft über der Ostsee, 2 Tage vorher über Belarus, 1 Tag vorher über Tschechien.")
+        expect("mit Verbindung bleibt alle Luft", AirPathWords.masses(answer.luftmasse, stored: false, reference: next).count, 3)
+        expect("Rest der Kurve", plain(AirPathWords.warmthLeft([(next, 5.4), (time("2026-11-06T18:00+01:00"), 5.2)], reference: next)),
+               "In 1,5 km Höhe hat die Luft um 10:30 Uhr 5 °C und morgen um 18 Uhr 5 °C.")
+        expect("andere Höhen", plain(AirPathWords.othersText(AirPathWords.others(answer.hoehen, except: height.id, at: points[0].zeit), stored: false)),
+               "Zur selben Stunde kommt in anderen Höhen andere Luft an. Sie ist jetzt 15 km im Osten (750 m Höhe) und 15 km im Osten (3 km Höhe).")
         expect("noch nichts berechnet", try self.answer("mock_zugweg_szenario_leer", as: AirPathResponse.self).hoehen.count, 0)
     }
 
