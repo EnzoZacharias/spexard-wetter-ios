@@ -199,7 +199,7 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
 ### Nacht 22./23.12.
 
 - [x] Startseite geordnet: Glätte und Regen oben, dann Stunden, Tage und Bericht, danach was auffällt, die Werte von jetzt,
-      Umwelt, Rennrad und Weihnachten; jede Aussage nur einmal (Glätte steht bei der amtlichen Warnung, sonst in der Zeile
+      Rennrad, Weihnachten und Umwelt; jede Aussage nur einmal (Glätte steht bei der amtlichen Warnung, sonst in der Zeile
       zur Straße, sonst als Hinweis: `GlossaryNotes.once`)
 - [x] Neue Seiten wie die alten: Farben am Tag, neu laden beim Zurückkehren, Grund für einen gespeicherten Stand; fehlt ein
       Kartenbild, steht dort warum, mit „Noch einmal“
