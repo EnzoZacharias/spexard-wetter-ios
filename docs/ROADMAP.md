@@ -255,7 +255,8 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
       für Sand und Lehm, Vorschau auf sieben Tage, vier Pegel mit Wochenkurve (`-screen boden -scenario frost|trocken`)
 - [x] Mehr → Zugweg (`/api/v1/zugweg`): Apple-Karte mit dem Weg der Luft in drei Höhen, Regler und Tipp für die Stunde der
       Ankunft, Kreis der Unsicherheit, Regen auf dem Weg, Herkunft der Luftmasse; freundlicher Hinweis, solange der Server die
-      Seite nicht kennt (`-screen zugweg -option fehlt`) oder noch rechnet (`-scenario leer`)
+      Seite nicht kennt (`-screen zugweg -option fehlt`) oder noch rechnet (`-scenario leer`); ohne Verbindung mit Tag und
+      Uhrzeit des Abrufs statt „jetzt“, angekommene Luft fällt weg (`-time 2026-11-05T10:30+01:00 -offline 17`)
 - [x] Mehr → Einordnung (`/api/v1/klima`), auch oben in der Historie: Tag, zwölf Monate, Monat und Klimastreifen
 - [x] Messwerte: Vergleich mit gestern um dieselbe Stunde an derselben Station (`Data/Models+Yesterday.swift`)
 - [x] Zeitachse der Diagramme an einer Stelle (`ChartAxes.times`): keine angeschnittene Stunde am rechten Rand; im Januar
@@ -279,6 +280,7 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
 - [ ] Umwelt & Himmel auf dem Gerät prüfen (der Pi hat `/api/v1/umwelt` seit 2.0.0.dev7, Form wie die Beispieldaten);
       das mitgelieferte Lexikon hat die neuen Einträge
 - [ ] Zugweg auf dem Gerät prüfen: Regler ziehen, Film, Tipp auf einen Punkt der Karte; Boden und Einordnung mit dem Finger
+- [ ] Zugweg-Karte: Liegt die gewählte Stunde knapp östlich, verdeckt ihr Punkt den Namen „Spexard“
 - [ ] Querformat auch für die eigenen Diagramme (Boden, Pegel, Einordnung, Straße, Trend, Historie, Polarwirbel, Skew-T)
 - [ ] Lexikon: zwei (i)-Knöpfe nebeneinander bei Ensembles und
       Modellgüte (gewollt: zwei Begriffe), evtl. als ein Knopf mit Auswahl
