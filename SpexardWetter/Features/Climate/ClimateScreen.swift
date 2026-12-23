@@ -27,7 +27,7 @@ struct ClimateScreen: View {
                 } else {
                     StateMessage(kind: .loading).card()
                 }
-                StandFooter(date: loader.date, fromCache: loader.fromCache, sources: "Quelle: Deutscher Wetterdienst (Klimastationen, Gebietsmittel, 1-km-Raster)")
+                StandFooter(date: loader.date, fromCache: loader.fromCache, sources: "Quelle: Deutscher Wetterdienst (Klimastationen, Gebietsmittel, 1\u{2011}km\u{2011}Raster)")
             }
             .padding(16)
         }

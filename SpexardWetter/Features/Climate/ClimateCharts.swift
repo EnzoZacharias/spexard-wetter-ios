@@ -123,7 +123,7 @@ struct ClimateStripesCard: View {
             }
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .accessibilityHidden(true)
-            Text("Jahresmittel für Gütersloh aus dem 1-km-Raster des DWD.").font(.caption).opacity(0.75)
+            Text("Jahresmittel für Gütersloh aus dem 1\u{2011}km\u{2011}Raster des DWD.").font(.caption).opacity(0.75)
         }
         .card()
     }
