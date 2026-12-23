@@ -62,7 +62,7 @@ struct AirPathScreen: View {
             .pickerStyle(.segmented)
             AirPathMapCard(data: data, height: height, points: points, index: index, playing: $playing) { arrival = points[$0].zeit }
             AirThereCard(data: data, height: height, point: points[index])
-            AirRainCard(data: data)
+            AirRainCard(data: data, height: height)
             if let masses = data.luftmasse, !masses.isEmpty { AirMassCard(masses: masses) }
             if let warmth = data.temperatur { AirWarmthCard(warmth: warmth, reference: data.reference) }
             SourceProblemsView(data.sourceErrors)

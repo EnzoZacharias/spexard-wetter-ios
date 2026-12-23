@@ -361,6 +361,18 @@ extension RuleCheck {
         expect("Tag und Grund", [line.day, line.why], ["Sa", "Regenrisiko bis 70 %"])
     }
 
+    /// The example answer with rain on the way of one height only.
+    private func rainOnTheWay(in id: String) throws -> AirPathResponse {
+        let file = try Data(contentsOf: URL(fileURLWithPath: "\(folder)/mock_zugweg.json"))
+        var json = try JSONSerialization.jsonObject(with: file) as? [String: Any] ?? [:]
+        json["hoehen"] = (json["hoehen"] as? [[String: Any]])?.map { height -> [String: Any] in
+            var height = height
+            if height["id"] as? String == id { height["regen_auf_dem_weg"] = ["satz": "Es regnet."] }
+            return height
+        }
+        return try APIClient.decode(JSONSerialization.data(withJSONObject: json), as: AirPathResponse.self)
+    }
+
     private mutating func airPath() throws {
         let answer = try answer("mock_zugweg", as: AirPathResponse.self)
         let now = time("2026-11-04T17:43+01:00")
@@ -390,6 +402,11 @@ extension RuleCheck {
         expect("Satz ohne Art endet richtig", answer.luftmasse?.last.map { AirPathWords.massText($0).hasSuffix("Sie zog nur über Land.") }, true)
         expect("Modell und Lauf", [AirPathWords.run("GFS Lauf 12 UTC"), AirPathWords.run(nil)], ["GFS (Lauf 12 UTC)", "GFS"])
         expect("Entfernungen ohne falsche Genauigkeit", [4, 43, 201, 1234].map { AirPathWords.roundKm($0) }, [10, 40, 200, 1200])
+        let dry = "Die Luft der nächsten 24 Stunden in 750 m Höhe zieht gerade nirgends durch Niederschlag."
+        expect("ohne Regen auf dem Weg", answer.hoehen.first.map { AirPathWords.rain(answer, $0) }, dry)
+        let wet = try rainOnTheWay(in: "oben")
+        expect("Regen nur in 3 km Höhe", wet.hoehen.map { AirPathWords.rain(wet, $0) }.enumerated().filter { $0.offset != 1 }.map(\.element),
+               ["\(dry) In 3 km Höhe ist das anders: Wähle sie über der Karte.", "Es regnet."])
         expect("noch nichts berechnet", try self.answer("mock_zugweg_szenario_leer", as: AirPathResponse.self).hoehen.count, 0)
     }
 

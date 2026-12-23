@@ -57,6 +57,8 @@ struct AirPathResponse: Decodable {
         /// "1,5 km"
         let label: String
         let wofuer: String?
+        /// The nearest wet hour of the next 24 in this height.
+        @Lenient var regenAufDemWeg: Rain?
         let punkte: [Point]
     }
 
@@ -102,6 +104,7 @@ struct AirPathResponse: Decodable {
     let stand: String?
     let map: Map
     let hoehen: [Height]
+    /// For 1.5 km, every height has its own.
     @Lenient var regenAufDemWeg: Rain?
     let regenBekannt: Bool?
     let luftmasse: [AirMass]?
@@ -257,6 +260,18 @@ enum AirPathWords {
             "in \(item.height.label)\(i == 0 ? " Höhe" : "") \(Fmt.value(item.point.km, 0, "km")) im \(item.point.richtung ?? "")"
         }
         return "Zur selben Stunde kommt in anderen Höhen andere Luft an. Sie ist jetzt \(parts.joined(separator: ", "))."
+    }
+
+    /// Rain on the way of the chosen height; a dry one names the heights that are wet.
+    static func rain(_ data: AirPathResponse, _ height: AirPathResponse.Height) -> String {
+        func known(_ height: AirPathResponse.Height) -> String? {
+            height.regenAufDemWeg?.satz ?? (height.id == firstHeight ? data.regenAufDemWeg?.satz : nil)
+        }
+        if let text = known(height) { return text }
+        guard data.regenBekannt == true else { return "Dazu liegen gerade keine Werte vor." }
+        let dry = "Die Luft der nächsten 24 Stunden in \(height.label) Höhe zieht gerade nirgends durch Niederschlag."
+        let wet = data.hoehen.filter { known($0) != nil }.map(\.label)
+        return wet.isEmpty ? dry : "\(dry) In \(wet.joined(separator: " und ")) Höhe ist das anders: Wähle sie über der Karte."
     }
 
     /// The sentence without the kind of air at its end, which stands above it already:

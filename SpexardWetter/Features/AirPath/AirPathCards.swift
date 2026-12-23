@@ -31,19 +31,12 @@ struct AirThereCard: View {
 /// Rain on the way, and what it does not mean.
 struct AirRainCard: View {
     let data: AirPathResponse
-    @Environment(\.openRoute) private var openRoute
-
-    private var text: String {
-        if let known = data.regenAufDemWeg?.satz { return known }
-        return data.regenBekannt == true
-            ? "Auf dem Weg der nächsten 24 Stunden fällt gerade kein Niederschlag."
-            : "Dazu liegen gerade keine Werte vor."
-    }
+    let height: AirPathResponse.Height
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             CardTitle("Regen auf dem Weg", systemImage: "cloud.rain")
-            Text(Fmt.keepUnits(text)).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            Text(Fmt.keepUnits(AirPathWords.rain(data, height))).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
             Text("Das ist keine Regenvorhersage: Luft zieht mit dem Wind ihrer Höhe, Schauer entstehen und vergehen unterwegs.")
                 .font(.footnote)
                 .opacity(0.85)
