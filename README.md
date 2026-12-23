@@ -27,10 +27,15 @@ Die App zeigt nur, was der Server liefert (keine eigene Meteorologie, nur Darste
 - **Regen im Blick** (Live-Aktivität): Countdown bis zum Regen auf dem Sperrbildschirm und in der Dynamic Island, gestartet
   auf der Regenkarte oder mit dem Kurzbefehl „Regen im Blick behalten“; ohne Push, „Neu laden“ holt das nächste Radarbild
 - **Kontrollzentrum** (iOS 18): Knopf „Regen in 2 Stunden“, auch für den Sperrbildschirm und die Aktionstaste
-- **Rennrad-Fenster**: die besten Stunden heute und morgen, dazu alles, was an beiden Tagen auffällt
+- **Beste Zeit**: die besten Stunden für Spaziergang, Rennrad, Laufen, Wäsche und Sterne mit Begründung, kurz auf der
+  Startseite; dazu alles, was heute und morgen auffällt
+- **Boden und Wasser**: Muss ich gießen, ist der Boden gefroren, wie warm ist er in fünf Tiefen; Pegel von Dalke, Ölbach,
+  Ems und Lutter
+- **Zugweg**: Karte mit dem Weg der Luft, die in den nächsten 48 Stunden ankommt, in drei Höhen, mit Unsicherheit
+- **Einordnung**: Ist das normal? Der letzte Tag, die letzten zwölf Monate, der Monat seit 1881 und die Klimastreifen
 - **Straße & Winter**: Fahrbahntemperatur und Glätte, Schneehöhe, weiße Weihnacht; bei Glätte auch auf der Startseite
 - **Lauf für Lauf**: Ändern die Modelle ihre Vorhersage von Lauf zu Lauf? Dazu das KI-Modell AIFS des ECMWF
-- **Mehr**: alle Karten, Straße & Winter, Warnungen & Gefahren, Umwelt & Himmel, Messwerte, Historie (Gartensensor
+- **Mehr**: alle Karten, Straße & Winter, Warnungen & Gefahren, Umwelt & Himmel, Messwerte (mit Vergleich zu gestern), Historie (Gartensensor
   und DWD-Stationen je Tag, Woche, Monat, Jahr), Meteogramm, Modellvergleich, Ensembles, Trend,
   Großwetterlage, DWD-Berichte im Wortlaut, Profil (Radiosonde, Skew-T, Hodograph und Höhenschnitt), Modellgüte, Lexikon, Server-Status
 - **Lernen**: (i) an den Profi-Werten öffnet die Erklärung des Servers; ist ein Wert gerade auffällig,
@@ -99,10 +104,11 @@ Screenshots in CI: `-tab radar|bericht|mehr`, `-screen <seite>` (z. B. `messwert
 `-scenario belastung` = ausgedachte Pollen-, UV- und Luftwerte aus `scripts/make_environment_scenario.py`), `-scrollDays`, `-showDay 2026-11-05`, `-radarFrame N`,
 `-radarPoint`, `-scrollBottom`, `-mapFrame N` (Karten, Wetterkarte), `-mapZoom 2` (Wetterkarte), `-mapPoint 51.30,7.00`
 (getippte Stelle der Regenmenge), `-station <id>` (Messwertkarte), `-scenario nacht` (Nebelbild), `-scenario glaette`
-(ausgedachte Glätte, dazu die Weihnachtskarte), `-scrollTo winter|rennrad`, `-showBriefing`, `-rainActivity`
+(ausgedachte Glätte, dazu die Weihnachtskarte), `-scrollTo winter|rennrad`, `-screen bestezeit -showBriefing`, `-scrollAt 0.5` (Mitte einer langen Seite), `-scenario frost`
+und `trocken` (Boden), `-screen zugweg -option unten|mitte|oben|fehlt` (`fehlt` = der Server kennt die Seite noch nicht), `-rainActivity`
 (startet den Regen-Countdown, mit `-scenario regen`), `-myLocation` (fragt sofort den Standort ab, in CI steht der
 Simulator in Osnabrück), `-scenario ausfall` (der DWD liefert keine Fahrbahntemperatur), `-offline 17` (als wäre der Server
 weg und die Beispieldaten der gespeicherte Stand von vor 17 Stunden), `-time <ISO>` (Uhrzeit für Rennrad-Fenster, Straße und Messwertkarte).
 Die Beispieldaten dieser Seiten kommen aus
-`python scripts/make_page_mocks.py <wetter-mcp> [weather_alerts-Antwort]`; die Satellitenbilder darin sind von EUMETSAT (Meteosat). Die Karten-Beispieldaten kommen aus einem echten
+`python scripts/make_page_mocks.py <wetter-mcp> [weather_alerts-Antwort]` (einzelne Teile mit `--only soil air_path`); die Satellitenbilder darin sind von EUMETSAT (Meteosat). Die Karten-Beispieldaten kommen aus einem echten
 Lauf, den der Server-Code verarbeitet hat: `python scripts/make_map_mocks.py <karten.json> <Laufordner>`.
