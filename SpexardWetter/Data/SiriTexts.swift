@@ -16,12 +16,19 @@ enum SiriAnswers {
 
     static let noServer = "Der Wetterserver ist gerade nicht erreichbar."
 
-    /// "bis −0,6 °C" -> "bis minus 0,6 Grad"
+    private static let weekdays = ["Mo": "Montag", "Di": "Dienstag", "Mi": "Mittwoch", "Do": "Donnerstag", "Fr": "Freitag", "Sa": "Samstag", "So": "Sonntag"]
+
+    /// "Mi 01 Uhr bis −0,6 °C" -> "Mittwoch 1 Uhr bis minus 0,6 Grad"
     static func spokenText(_ text: String) -> String {
-        text
+        var out = text
             .replacingOccurrences(of: "\u{00A0}°C", with: " Grad")
             .replacingOccurrences(of: " °C", with: " Grad")
             .replacingOccurrences(of: "\u{2212}", with: "minus ")
+        // a voice reads "Mi" and "01" letter by letter
+        for (short, long) in weekdays {
+            out = out.replacingOccurrences(of: "\\b\(short)(?=[ \u{00A0}]\\d)", with: long, options: .regularExpression)
+        }
+        return out.replacingOccurrences(of: "\\b0(\\d)(?=[ \u{00A0}](Uhr|bis)\\b)", with: "$1", options: .regularExpression)
     }
 
     // MARK: road, rain amount, ride

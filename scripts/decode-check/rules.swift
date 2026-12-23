@@ -213,6 +213,8 @@ struct RuleCheck {
         expect("Straße: ein Satz", calm.isEmpty, false)
         expect("Straße ohne Quelle", SiriAnswers.road(try answer("mock_strasse_szenario_ausfall", as: RoadResponse.self), stand: stand, offline: false),
                "Das Straßenwetter des DWD ist gerade nicht verfügbar.")
+        expect("Wochentag und Stunde gesprochen", SiriAnswers.spokenText("Glatteis möglich, Mi 20 bis Do 09 Uhr, am kältesten Do 01 Uhr mit −3,5 °C, hell ab 07:27 Uhr"),
+               "Glatteis möglich, Mittwoch 20 bis Donnerstag 9 Uhr, am kältesten Donnerstag 1 Uhr mit minus 3,5 Grad, hell ab 07:27 Uhr")
         expect("Regenmengen", SiriAnswers.rainSums(try answer("mock_regenmenge", as: RainSumsResponse.self), stand: stand, offline: false),
                "In den letzten 24 Stunden ist in Spexard kein Niederschlag gefallen. In den letzten 7 Tagen sind in Spexard 1,4\u{00A0}mm gefallen, üblich sind etwa 16\u{00A0}mm.")
         let ride = SiriAnswers.ride(try answer("mock_briefing", as: BriefingResponse.self), stand: stand, offline: false)
