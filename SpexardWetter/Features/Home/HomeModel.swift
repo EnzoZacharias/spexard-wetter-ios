@@ -36,7 +36,17 @@ final class HomeModel {
     private var clock = Date()
 
     @ObservationIgnored private var running: Task<Void, Never>?
+    /// Counts the loads: only the newest one may say that nothing is running any more.
+    @ObservationIgnored private var round = 0
+    /// The server address the running load asks.
+    @ObservationIgnored private var runningAddress = ""
     @ObservationIgnored private var lastTry = Date.distantPast
+    /// The last load of everything (retries ask only for what failed).
+    @ObservationIgnored private var lastFull = Date.distantPast
+    /// Retries in a row that left something open.
+    @ObservationIgnored private var retries = 0
+    /// The parts the running load asks for.
+    @ObservationIgnored private var wanted: Set<Part> = []
     @ObservationIgnored private var problems: [Part: String] = [:]
     private static var lastWidgetReload = Date.distantPast
 
@@ -55,28 +65,43 @@ final class HomeModel {
     /// Oldest stored answer among the main values (nil = everything is fresh).
     var offlineSince: Date? { Self.mainParts.compactMap { stored[$0]?.date }.min() }
 
-    /// Why (the most common reason of the main parts).
-    var offlineProblem: FetchProblem? { Self.mainParts.compactMap { stored[$0]?.problem }.first }
-
-    // MARK: loading
-
-    /// Loads everything. Calls while a load is running wait for that one.
-    @MainActor
-    func load() async {
-        if let running {
-            await running.value
     /// When the server gave the shown hours and days (in mock mode the time of the example data).
     var forecastStand: Date {
         if APIClient.isMock { return reference }
         return hoursDate ?? lastUpdate ?? clock
     }
 
-            return
+    /// Why (the most common reason of the main parts).
+    var offlineProblem: FetchProblem? { Self.mainParts.compactMap { stored[$0]?.problem }.first }
+
+    // MARK: loading
+
+    /// Loads everything, or only `parts`. Calls while a load is running wait for that one, unless
+    /// the server address was changed meanwhile: then the new address is asked at once.
+    @MainActor
+    func load(only parts: Set<Part>? = nil) async {
+        let address = ServerSettings.current
+        let asked: Set<Part> = parts ?? Set(Part.allCases)
+        while let current = running {
+            guard address == runningAddress else {
+                current.cancel()
+                break
+            }
+            // a retry of single parts does not stand in for a load of everything
+            let covered = asked.isSubset(of: wanted)
+            await current.value
+            if covered { return }
         }
-        let task = Task { @MainActor in await self.loadAll() }
+        round += 1
+        let id = round
+        wanted = asked
+        runningAddress = address
+        let task = Task { @MainActor in
+            await self.loadParts(asked)
+            if self.round == id { self.running = nil }
+        }
         running = task
         await task.value
-        running = nil
     }
 
     /// Coming back to the app: a load when the last one is older than `maxAge`.
@@ -89,21 +114,32 @@ final class HomeModel {
     }
 
     /// Every minute while the screen is open: the hours, "Heute" and day or night move on, and the
-    /// answers are asked again after ten minutes (after one minute when something failed).
+    /// answers are asked again after ten minutes. What failed is asked again on its own after 1, 2, 4
+    /// and then every 5 minutes, so one dead source does not make the app reload everything.
     @MainActor
     func tick() async {
         clock = Date()
         guard !APIClient.isMock else { return }
-        let failed = !stored.isEmpty || !problems.isEmpty
-        if Date().timeIntervalSince(lastTry) >= (failed ? 60 : 600) { await load() }
+        if Date().timeIntervalSince(lastFull) >= 600 {
+            await load()
+            return
+        }
+        let failed = Set(stored.keys).union(problems.keys)
+        guard !failed.isEmpty else { return }
+        let pause: TimeInterval = min(60 * pow(2, Double(min(retries, 3))), 300)
+        // the loop wakes a second after the full minute
+        if Date().timeIntervalSince(lastTry) >= pause - 5 { await load(only: failed) }
     }
 
     @MainActor
-    private func loadAll() async {
+    private func loadParts(_ parts: Set<Part>) async {
+        let full = parts.count == Part.allCases.count
         loading = true
         lastTry = Date()
+        if full { lastFull = lastTry }
         clock = Date()
-        defer { loading = false }
+        // a load that was replaced leaves the state to its successor
+        defer { if !Task.isCancelled { loading = false } }
         showStored()
         let api = APIClient()
         // every answer appears as soon as it is there: a slow one holds nothing back
@@ -116,13 +152,15 @@ final class HomeModel {
         async let g: Bool = part(.report, api, ReportKind.heute.endpoint) { (value: ReportResponse) in self.report = value }
         async let h: Bool = part(.environment, api, .environment) { (value: EnvironmentResponse) in self.environment = value }
         let fresh: [Bool] = await [a, b, c, d, e, f, g, h]
+        guard !Task.isCancelled else { return }
         dropOutdated()
+        retries = full || (stored.isEmpty && problems.isEmpty) ? 0 : retries + 1
         // without `tage` (older server) the days come from the forecast
         let needed: [Part] = hours?.tage == nil ? [.now, .hours, .forecast] : [.now, .hours]
         let texts = Set(needed.compactMap { problems[$0] })
         errorText = texts.isEmpty ? nil : texts.sorted().joined(separator: "\n")
         if fresh.contains(true) {
-            lastUpdate = Date()
+            if lastUpdate == nil || parts.isSuperset(of: Self.mainParts) { lastUpdate = Date() }
             Haptics.refreshed()
             reloadWidgets()
         }
@@ -143,15 +181,20 @@ final class HomeModel {
         guard let answer: Fetched<T> = APIClient.cached(endpoint) else { return nil }
         // young answers appear without a word, the fresh ones follow in a moment
         if answer.age > 900 { stored[part] = Stored(date: answer.date, problem: .asking) }
+        if part == .hours { hoursDate = answer.date }
         return answer.value
     }
 
     /// Asks for one part; true when the server gave a fresh answer.
     @MainActor
     private func part<T: Decodable>(_ part: Part, _ api: APIClient, _ endpoint: Endpoint, _ set: @MainActor (T) -> Void) async -> Bool {
+        guard wanted.contains(part) else { return false }
         do {
             let answer: Fetched<T> = try await api.fetch(endpoint)
+            // answers of an address that was replaced meanwhile do not count
+            guard !Task.isCancelled else { return false }
             set(answer.value)
+            if part == .hours { hoursDate = answer.date }
             stored[part] = answer.fromCache ? Stored(date: answer.date, problem: answer.problem) : nil
             problems[part] = nil
             if part == .nowcast { nowcastError = nil }
@@ -181,7 +224,6 @@ final class HomeModel {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-        if part == .hours { hoursDate = answer.date }
     // MARK: warnings and rain
 
     /// The warnings that still run.
@@ -194,7 +236,6 @@ final class HomeModel {
     }
 
     /// The radar nowcast while its two hours are not over.
-            if part == .hours { hoursDate = answer.date }
     var currentNowcast: NowcastResponse? {
         guard let nowcast, !nowcast.isOver(at: reference) else { return nil }
         return nowcast
