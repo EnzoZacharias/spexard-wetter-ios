@@ -36,9 +36,10 @@ Die App zeigt nur, was der Server liefert (keine eigene Meteorologie, nur Darste
 - **Lernen**: (i) an den Profi-Werten öffnet die Erklärung des Servers; ist ein Wert gerade auffällig,
   steht direkt daneben „Was heißt das jetzt“ (Schwellen nur auf dem Server, `/api/v1/glossar/hinweise`)
 - **Widgets**: klein, mittel, groß (mit Hinweis-Zeile), Sperrbildschirm (rechteckig, rund, einzeilig),
-  „Verlauf & Live“, „Regen in 2 Stunden“, „Wetterbericht“ und „Historie Garten“
+  „Verlauf & Live“, „Regen in 2 Stunden“, „Regenmenge“ (gefallen und üblich), „Wetterbericht“ und „Historie Garten“
 - **Siri & Kurzbefehle**: „Hey Siri, Spexard Wetter Garten“ (Temperatur im Garten), „… Regen“ (Radar-Nowcast),
-  „… Warnungen“ (DWD), „… Pollen“ (Luft, Pollen, UV, Sonne, Mond), „… morgen“, „… Bericht“ und „Wie ist das Wetter bei Spexard Wetter?“; dieselben Aktionen in der Kurzbefehle-App, die
+  „… Warnungen“ (DWD), „… Pollen“ (Luft, Pollen, UV, Sonne, Mond), „… morgen“, „… Bericht“, „… Glätte“ (Straßenwetter),
+  „… Regenmenge“, „… Rennrad“ und „Wie ist das Wetter bei Spexard Wetter?“; dieselben Aktionen in der Kurzbefehle-App, die
   Sätze und die aktuellen Antworten unter Mehr → Siri & Kurzbefehle
 - **Widgets aktualisieren**: die Uhrzeit im Widget antippen lädt alle Widgets neu (iOS 17)
 - **Widget „Messwert“** (klein, Sperrbildschirm): eine Messgröße nach Wahl (Temperatur, Taupunkt, Luftfeuchte, Wind,

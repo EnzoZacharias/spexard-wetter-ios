@@ -198,6 +198,16 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
 
 ### Nacht 22./23.12.
 
+- [x] Startseite geordnet: Glätte und Regen oben, dann Stunden, Tage und Bericht, danach was auffällt, die Werte von jetzt,
+      Umwelt, Rennrad und Weihnachten; jede Aussage nur einmal (Glätte steht bei der amtlichen Warnung, sonst in der Zeile
+      zur Straße, sonst als Hinweis: `GlossaryNotes.once`)
+- [x] Neue Seiten wie die alten: Farben am Tag, neu laden beim Zurückkehren, Grund für einen gespeicherten Stand; fehlt ein
+      Kartenbild, steht dort warum, mit „Noch einmal“
+- [x] Siri: Glätte auf der Straße, Regenmenge und Rennrad (damit sind die zehn möglichen Sätze belegt); die Suche des iPhones
+      findet die Seiten auch unter „Glätte“, „Pollen“, „Isobaren“ und ähnlichen Wörtern
+- [x] Widget „Regenmenge“ (klein, mittel, Sperrbildschirm): gefallen und üblich in 7 und 30 Tagen (`-screen widgets -option regen`)
+- [x] Prüfung ohne Simulator: jede Beispielantwort hat ihren Typ (fehlt er, bricht die CI ab), dazu Regeln für Glätte,
+      Rennrad, Siri-Sätze, Stationsnamen und die Beispielbilder
 - [x] Alle Karten hängen zusammen: Knopf „Karten“ im Radar-Tab und Tipp auf den Titel jeder Kartenseite öffnen die anderen
       (Regenradar, Regenmenge, Satellit, Messwertkarte, Modellkarten, Wetterkarte Europa)
 - [x] Mehr → Regenmenge (`/api/v1/regenmenge`, `/regenmenge/bild`, `/regenmenge/ort`): gefallener Regen in 1 h, 24 h, 7 und
