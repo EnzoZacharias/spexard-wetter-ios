@@ -184,7 +184,8 @@ struct PlaceForecastResponse: Decodable {
                 tmin: d.minC,
                 tmax: d.maxC,
                 rainProb: d.regenWahrscheinlichkeitPct,
-                confidence: nil
+                confidence: nil,
+                modelMm: d.niederschlagMm
             )
         }
     }

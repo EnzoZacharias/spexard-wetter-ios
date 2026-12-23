@@ -218,6 +218,8 @@ LEAD_DAYS = {
     "2026-11-05": {"symbol": 61, "wetter": "leichter Regen", "regen_pct": 50, "regen_mm": 1.6},
     "2026-11-06": {"symbol": 81, "wetter": "Regenschauer", "regen_pct": 65, "regen_mm": 4.1,
                    "boeen_kmh": 58, "boeen_max_kmh": 72, "boeen_max_modell": "ICON-D2"},
+    # the last day has one model and no ensemble: an amount without a chance
+    "2026-11-19": {"symbol": 61, "wetter": "leichter Regen", "regen_mm": 1.1},
 }
 
 

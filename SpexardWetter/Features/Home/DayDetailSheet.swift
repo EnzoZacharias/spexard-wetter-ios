@@ -325,6 +325,14 @@ struct DayLeadCard: View {
             if let top = lead.boeenMaxKmh, top > gust {
                 note = "Das stärkste Modell rechnet mit \(Fmt.wind(top))" + (lead.boeenMaxModell.map { " (\($0))" } ?? "")
             }
+        } else if let mm = lead.regenMm {
+            // the last days: an amount of the models, but no ensemble that could give a chance
+            let source = lead.regenQuelle.map { " (\($0))" } ?? ""
+            out.append(Row(
+                id: "regen", icon: "cloud.rain",
+                value: mm >= 0.1 ? "Regen etwa \(Fmt.precip(mm))" : "Kein Regen zu erwarten",
+                note: "Für diesen Tag gibt es nur eine Menge, keine Regenwahrscheinlichkeit" + source
+            ))
             out.append(Row(id: "boeen", icon: "wind", value: "Böen bis \(Fmt.wind(gust))", note: note))
         }
         if let sun = lead.sonneH {
@@ -386,7 +394,7 @@ struct DayPicture: View {
             }
             if !parts.isEmpty { DayPartsRow(parts: parts) }
             VStack(alignment: .leading, spacing: 4) {
-                Label(rain, systemImage: "cloud.rain")
+                if let rain = item.rainWords { Label(rain, systemImage: "cloud.rain") }
                 if let gust = item.gust { Label("Böen bis \(Fmt.wind(gust))", systemImage: "wind") }
                 if item.tendency { Label("Nur Tendenz", systemImage: "questionmark.circle") }
             }
@@ -400,10 +408,5 @@ struct DayPicture: View {
         .frame(width: 360, alignment: .leading)
         .background(BackgroundGradient(night: night))
         .environment(\.locale, Fmt.locale)
-    }
-
-    private var rain: String {
-        guard let chance = item.rainText else { return "Kein Regen zu erwarten" }
-        return "Regen \(chance)" + (item.amountText.map { ", etwa \($0)" } ?? "")
     }
 }

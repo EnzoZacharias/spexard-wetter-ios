@@ -467,8 +467,9 @@ struct DayRow: View {
                 }
                 .frame(width: 30, height: 26)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(item.rainText ?? " ").font(.caption.weight(.semibold))
-                    if let amount = item.amountText {
+                    // the amount alone where there is no chance worth a word
+                    Text(item.rainText ?? item.amountText ?? " ").font(.caption.weight(.semibold))
+                    if item.rainText != nil, let amount = item.amountText {
                         Text(amount).font(.caption2).opacity(0.9)
                     }
                 }
@@ -502,7 +503,7 @@ struct DayRow: View {
         var parts = ["\(item.label) \(item.dateLabel)"]
         if item.tendency { parts.append("nur Tendenz") } else if let text = item.lead?.wetter { parts.append(text) }
         parts.append("\(Fmt.temp(low)) bis \(Fmt.temp(high))")
-        if let rain = item.rainText { parts.append("Regen \(rain)" + (item.amountText.map { ", \($0)" } ?? "")) }
+        if item.rainText != nil || item.amountText != nil, let rain = item.rainWords { parts.append(rain) }
         if let gust = item.gustText, !item.tendency { parts.append(gust) }
         return parts.joined(separator: ", ")
     }

@@ -127,11 +127,7 @@ enum SiriAnswers {
         var text = "Morgen, \(Fmt.weekdayName(day.date)): \(spoken(low, decimals: 0)) bis \(spoken(high, decimals: 0)) Grad"
         if let sky = day.lead?.wetter { text += ", \(sky)" }
         text += "."
-        if let rain = day.rainText {
-            text += " Regen \(rain)" + (day.amountText.map { ", etwa \($0)" } ?? "") + "."
-        } else if day.rainProb != nil {
-            text += " Regen ist nicht zu erwarten."
-        }
+        if let rain = day.rainWords { text += " \(rain)." }
         if let gust = day.gustText { text += " \(gust)." }
         return text + offlineNote(stand, offline: offline)
     }

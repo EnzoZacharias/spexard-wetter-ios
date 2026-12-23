@@ -62,8 +62,10 @@ struct DayItem: Identifiable {
     let confidence: String?
     /// The server's record of the day (nil = values taken from `weather_forecast`, older server).
     var lead: HoursResponse.LeadDay? = nil
+    /// Amount of a day without the server's record (other places).
+    var modelMm: Double? = nil
 
-    var rainMm: Double? { lead?.regenMm }
+    var rainMm: Double? { lead?.regenMm ?? modelMm }
     var gust: Double? { lead?.boeenKmh }
     /// "ab hier nur Tendenz"
     var tendency: Bool { lead?.tendenz == true }
@@ -84,10 +86,21 @@ struct DayItem: Identifiable {
         return Fmt.percent(p)
     }
 
-    /// "6,6 mm" from 0,1 mm on and only together with a chance of rain.
+    /// "6,6 mm" from 0,1 mm on, also where the chance is missing or small: the last days have only
+    /// one model, and a chance counts from 1 mm on.
     var amountText: String? {
-        guard rainText != nil, let mm = rainMm, mm >= 0.1 else { return nil }
+        guard let mm = rainMm, mm >= 0.1 else { return nil }
         return Fmt.precip(mm)
+    }
+
+    /// "Regen 94 %, etwa 6,6 mm", "Regen etwa 0,6 mm" or "Kein Regen zu erwarten"; nil while the
+    /// server gives neither chance nor amount.
+    var rainWords: String? {
+        if let chance = rainText {
+            return "Regen \(chance)" + (amountText.map { ", etwa \($0)" } ?? "")
+        }
+        if let amount = amountText { return "Regen etwa \(amount)" }
+        return rainProb == nil && rainMm == nil ? nil : "Kein Regen zu erwarten"
     }
 
     /// Gusts worth a word: 45 km/h is where the DWD's level "stark" begins (Beaufort 6 to 7).
