@@ -8,7 +8,7 @@ struct SkewTScreen: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if loader.fromCache { OfflineBanner(date: loader.date) }
+                    if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                     if let data = loader.value {
                         content(data)
                     } else if let error = loader.error {
@@ -31,6 +31,7 @@ struct SkewTScreen: View {
                 }
             }
         }
+        .reloadOnReturn { await loader.reloadIfOld(1800) }
         .screenBackground()
         .navigationTitle("Skew-T & Hodograph")
         .navigationBarTitleDisplayMode(.inline)
@@ -60,25 +61,5 @@ struct SkewTScreen: View {
         }
         if let km = data.station?.entfernungKm { parts.append("\(Fmt.value(km, 0, "km")) entfernt") }
         return parts.joined(separator: ", ")
-    }
-}
-
-/// Profile page: the way to the diagrams.
-struct SkewTLinkRow: View {
-    var body: some View {
-        NavigationLink(value: MoreDestination.skewt) {
-            HStack(spacing: 12) {
-                Image(systemName: MoreDestination.skewt.systemImage).font(.title3)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(MoreDestination.skewt.title).font(.subheadline.weight(.semibold))
-                    Text(MoreDestination.skewt.subtitle).font(.footnote)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).opacity(0.6)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .card()
     }
 }

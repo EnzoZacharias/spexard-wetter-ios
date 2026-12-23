@@ -16,7 +16,7 @@ struct SatelliteScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                if loader.fromCache { OfflineBanner(date: loader.date) }
+                if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                 if let data = loader.value {
                     content(data)
                 } else if let error = loader.error {
@@ -39,6 +39,7 @@ struct SatelliteScreen: View {
         .onChange(of: loader.date) { _, _ in setUp() }
         .task(id: frameKey) { await showFrame() }
         .task(id: playing) { await animate() }
+        .reloadOnReturn { await loader.reloadIfOld(300) }
         .screenBackground()
         .mapSwitchTitle(.satellit)
     }
@@ -190,7 +191,7 @@ struct SatelliteScreen: View {
             .padding(.horizontal, 14)
             .padding(.bottom, 12)
         }
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.white.opacity(0.14)))
+        .cardPlate()
     }
 
     /// "17:20 Uhr", on another day "Di 23:50 Uhr".

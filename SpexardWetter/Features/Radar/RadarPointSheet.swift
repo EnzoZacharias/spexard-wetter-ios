@@ -51,7 +51,7 @@ struct RadarPointSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if loader.fromCache { OfflineBanner(date: loader.date) }
+                    if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                     if let data = loader.value {
                         content(data)
                     } else if let error = loader.error {
@@ -68,6 +68,7 @@ struct RadarPointSheet: View {
                 await loader.reload()
             }
             .task { await loader.loadIfNeeded(.nowcastDetail, maxAge: 120) }
+            .reloadOnReturn { await loader.reloadIfOld(120) }
             .screenBackground()
             .navigationTitle("Radar am Standort")
             .navigationBarTitleDisplayMode(.inline)

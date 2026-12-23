@@ -15,7 +15,7 @@ struct RainSumsScreen: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if loader.fromCache { OfflineBanner(date: loader.date) }
+                    if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                     if let data = loader.value {
                         content(data)
                     } else if let error = loader.error {
@@ -45,6 +45,7 @@ struct RainSumsScreen: View {
             guard let probe else { return }
             await place.load(.rainSums(latitude: probe.latitude, longitude: probe.longitude))
         }
+        .reloadOnReturn { await loader.reloadIfOld(600) }
         .screenBackground()
         .mapSwitchTitle(.regenmenge)
     }
@@ -191,7 +192,7 @@ struct RainSumsMapCard: View {
             .padding(.horizontal, 14)
             .padding(.bottom, 14)
         }
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.white.opacity(0.14)))
+        .cardPlate()
     }
 
     @ViewBuilder

@@ -10,7 +10,7 @@ struct OfficeReportsScreen: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if loader.fromCache { OfflineBanner(date: loader.date) }
+                    if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                     if let data = loader.value {
                         content(data)
                     } else if let error = loader.error {
@@ -33,6 +33,7 @@ struct OfficeReportsScreen: View {
                 proxy.scrollTo(target, anchor: .top)
             }
         }
+        .reloadOnReturn { await loader.reloadIfOld(900) }
         .screenBackground()
         .navigationTitle("DWD-Berichte")
         .navigationBarTitleDisplayMode(.inline)
@@ -157,25 +158,5 @@ struct OfficeReportPart: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// Large-scale page: the way to the reports.
-struct OfficeReportsLinkRow: View {
-    var body: some View {
-        NavigationLink(value: MoreDestination.dwdberichte) {
-            HStack(spacing: 12) {
-                Image(systemName: MoreDestination.dwdberichte.systemImage).font(.title3)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("DWD-Berichte im Wortlaut").font(.subheadline.weight(.semibold))
-                    Text(MoreDestination.dwdberichte.subtitle).font(.footnote)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).opacity(0.6)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .card()
     }
 }

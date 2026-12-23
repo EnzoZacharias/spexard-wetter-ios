@@ -17,7 +17,7 @@ struct PressureChartScreen: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if loader.fromCache { OfflineBanner(date: loader.date) }
+                    if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                     if let data = loader.value {
                         content(data)
                     } else if let error = loader.error {
@@ -46,6 +46,7 @@ struct PressureChartScreen: View {
         .onChange(of: loader.date) { _, _ in setUp() }
         .task(id: frameKey) { await showFrame() }
         .task(id: playing) { await animate() }
+        .reloadOnReturn { await loader.reloadIfOld(1800) }
         .screenBackground()
         .mapSwitchTitle(.wetterkarte)
     }
@@ -183,7 +184,7 @@ struct PressureChartScreen: View {
             .padding(.horizontal, 14)
             .padding(.bottom, 14)
         }
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.white.opacity(0.14)))
+        .cardPlate()
     }
 
     private func leadText(_ date: Date, now: Date) -> String {
@@ -284,26 +285,6 @@ struct PressureGuideCard: View {
             Label("So liest du die Karte", systemImage: "book").font(.subheadline.weight(.semibold))
         }
         .tint(.white)
-        .card()
-    }
-}
-
-/// Large-scale page: the way to the weather chart.
-struct PressureChartLinkRow: View {
-    var body: some View {
-        NavigationLink(value: MoreDestination.wetterkarte) {
-            HStack(spacing: 12) {
-                Image(systemName: MoreDestination.wetterkarte.systemImage).font(.title3)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Wetterkarte Europa").font(.subheadline.weight(.semibold))
-                    Text("Hochs, Tiefs und Isobaren für fünf Tage").font(.footnote)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).opacity(0.6)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
         .card()
     }
 }

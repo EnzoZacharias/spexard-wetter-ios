@@ -28,6 +28,7 @@ struct StatusScreen: View {
             await loader.reload()
         }
         .task { await loader.loadIfNeeded(.status, maxAge: 60) }
+        .reloadOnReturn { await loader.reloadIfOld(60) }
         .screenBackground()
         .navigationTitle("Status")
         .navigationBarTitleDisplayMode(.inline)

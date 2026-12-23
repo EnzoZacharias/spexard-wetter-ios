@@ -63,6 +63,7 @@ struct MapsScreen: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .reloadOnReturn { await loader.reloadIfOld(600) }
         .screenBackground()
         .mapSwitchTitle(.karten)
         .task { await loader.loadIfNeeded(.maps, maxAge: 600) }

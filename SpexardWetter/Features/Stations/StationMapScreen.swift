@@ -13,7 +13,7 @@ struct StationMapScreen: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if loader.fromCache { OfflineBanner(date: loader.date) }
+                    if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                     if let data = loader.value {
                         content(data)
                     } else if let error = loader.error {
@@ -40,6 +40,7 @@ struct StationMapScreen: View {
                 }
             }
         }
+        .reloadOnReturn { await loader.reloadIfOld(300) }
         .screenBackground()
         .mapSwitchTitle(.messkarte)
         .sheet(item: $selected) { station in
@@ -130,7 +131,7 @@ struct StationMapScreen: View {
             .padding(.horizontal, 14)
             .padding(.bottom, 14)
         }
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.white.opacity(0.14)))
+        .cardPlate()
     }
 
     private func home(_ data: StationMapResponse, _ q: StationMapResponse.Quantity) -> MapMark? {

@@ -50,6 +50,7 @@ struct EnsemblesScreen: View {
             await reload(force: true)
         }
         .task(id: view) { await reload(force: false) }
+        .reloadOnReturn { await reload(force: false) }
         .screenBackground()
         .navigationTitle("Ensembles")
         .navigationBarTitleDisplayMode(.inline)

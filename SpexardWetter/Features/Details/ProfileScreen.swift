@@ -72,6 +72,7 @@ struct ProfileScreen: View {
         }
         .task(id: view) { await load(force: false) }
         .screenshotAtBottom()
+        .reloadOnReturn { await load(force: false) }
         .screenBackground()
         .navigationTitle("Profil")
         .navigationBarTitleDisplayMode(.inline)
@@ -184,7 +185,7 @@ struct SoundingContent: View {
                 StateMessage(kind: .empty, text: "Keine Messwerte der Sonde").card()
             }
 
-            SkewTLinkRow()
+            PageLinkRow(.skewt)
             factsCard
             if let cmp = data.vsIconD2 {
                 VStack(alignment: .leading, spacing: 6) {

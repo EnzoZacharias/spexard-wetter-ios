@@ -91,6 +91,12 @@ final class Loader<T: Decodable>: ObservableObject {
         guard let endpoint else { return }
         await load(endpoint)
     }
+
+    /// Coming back to the app (`reloadOnReturn`): asks again when the answer is older than `maxAge` seconds.
+    func reloadIfOld(_ maxAge: TimeInterval) async {
+        guard let endpoint else { return }
+        await loadIfNeeded(endpoint, maxAge: maxAge)
+    }
 }
 
 /// Light feedback when fresh data arrived after a pull to refresh.

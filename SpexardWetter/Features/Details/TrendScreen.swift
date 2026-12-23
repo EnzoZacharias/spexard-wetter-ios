@@ -29,6 +29,7 @@ struct TrendScreen: View {
             await loader.reload()
         }
         .task { await loader.loadIfNeeded(.trend, maxAge: 1800) }
+        .reloadOnReturn { await loader.reloadIfOld(1800) }
         .screenBackground()
         .navigationTitle("Trend")
         .navigationBarTitleDisplayMode(.inline)

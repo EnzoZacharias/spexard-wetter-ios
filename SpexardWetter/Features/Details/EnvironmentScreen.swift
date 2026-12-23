@@ -23,6 +23,7 @@ struct EnvironmentScreen: View {
                 }
             }
         }
+        .reloadOnReturn { await loader.reloadIfOld(600) }
         .screenBackground()
         .navigationTitle("Umwelt & Himmel")
         .navigationBarTitleDisplayMode(.inline)

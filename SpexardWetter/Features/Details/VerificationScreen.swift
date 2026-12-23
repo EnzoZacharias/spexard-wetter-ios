@@ -38,6 +38,7 @@ struct VerificationScreen: View {
             await loader.load(endpoint)
         }
         .task(id: days) { await loader.loadIfNeeded(endpoint, maxAge: 3600) }
+        .reloadOnReturn { await loader.reloadIfOld(3600) }
         .screenBackground()
         .navigationTitle("Modellgüte")
         .navigationBarTitleDisplayMode(.inline)

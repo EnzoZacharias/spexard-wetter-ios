@@ -15,7 +15,7 @@ struct LargeScaleScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
-                PressureChartLinkRow()
+                PageLinkRow(.wetterkarte)
                 if let data = loader.value {
                     LargeScaleContent(data: data, catalog: catalog.value)
                 } else if let error = loader.error {
@@ -23,7 +23,7 @@ struct LargeScaleScreen: View {
                 } else {
                     StateMessage(kind: .loading).card()
                 }
-                OfficeReportsLinkRow()
+                PageLinkRow(.dwdberichte, title: "DWD-Berichte im Wortlaut")
                 StandFooter(date: loader.date, fromCache: loader.fromCache, sources: "Quellen: DWD (Synoptische Übersichten), NOAA CPC (AO/NAO), Open-Meteo.com (CC BY 4.0)")
             }
             .padding(16)
@@ -38,6 +38,7 @@ struct LargeScaleScreen: View {
             _ = await (a, b)
         }
         .screenshotAtBottom()
+        .reloadOnReturn { await loader.reloadIfOld(1800) }
         .screenBackground()
         .navigationTitle("Großwetterlage")
         .navigationBarTitleDisplayMode(.inline)

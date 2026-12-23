@@ -18,7 +18,7 @@ struct RunsScreen: View {
                         }
                     }
                     .pickerStyle(.segmented)
-                    if runs.fromCache { OfflineBanner(date: runs.date) }
+                    if runs.fromCache { OfflineBanner(date: runs.date, problem: runs.problem) }
                     runCards
                     if let data = ai.value {
                         AIModelCards(data: data, classic: models.value).id("ki")
@@ -44,6 +44,10 @@ struct RunsScreen: View {
             }
         }
         .task(id: quantity) { await runs.loadIfNeeded(quantity.endpoint, maxAge: 1800) }
+        .reloadOnReturn {
+            await runs.reloadIfOld(1800)
+            await ai.reloadIfOld(3600)
+        }
         .screenBackground()
         .navigationTitle("Lauf für Lauf")
         .navigationBarTitleDisplayMode(.inline)
@@ -298,25 +302,5 @@ struct AIModelTable: View {
     private func range(_ low: Double?, _ high: Double?) -> String {
         if low == nil && high == nil { return "–" }
         return "\(Fmt.temp(low)) / \(Fmt.temp(high))"
-    }
-}
-
-/// Model comparison: the way to "Lauf für Lauf" and the AI model.
-struct RunsLinkRow: View {
-    var body: some View {
-        NavigationLink(value: MoreDestination.laeufe) {
-            HStack(spacing: 12) {
-                Image(systemName: MoreDestination.laeufe.systemImage).font(.title3)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Lauf für Lauf").font(.subheadline.weight(.semibold))
-                    Text("Ändern die Modelle ihre Meinung? Dazu das KI-Modell").font(.footnote)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).opacity(0.6)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .card()
     }
 }
