@@ -33,6 +33,7 @@ struct RuleCheck {
         try ride()
         try spoken()
         try stationNames()
+        try chances()
         try catalogues()
         times()
         texts()
@@ -214,6 +215,14 @@ struct RuleCheck {
                "In den letzten 24 Stunden ist in Spexard kein Niederschlag gefallen. In den letzten 7 Tagen sind in Spexard 1,4\u{00A0}mm gefallen, üblich sind etwa 16\u{00A0}mm.")
         let ride = SiriAnswers.ride(try answer("mock_briefing", as: BriefingResponse.self), stand: stand, offline: false)
         expect("Rennrad", ride, "Morgen passt es von 07:27 bis 16:51 Uhr: Ost 13 km/h, Böen bis 28 km/h. Hinweg gegen den Wind Richtung Ost, Rückweg mit Rückenwind.")
+    }
+
+    /// The chances per day begin with today, also in a stored answer.
+    private mutating func chances() throws {
+        let data = try answer("mock_local_hazards", as: HazardChancesResponse.self)
+        expect("drei Tage", data.openDays(reference: time("2026-11-04T17:43+01:00")).map(\.pBoeGe46kmhPct), [23, 6, 4])
+        expect("gestern zählt nicht mehr", data.openDays(reference: time("2026-11-05T09:00+01:00")).first?.t5cmMinC, -0.1)
+        expect("Station in Worten", data.station?.name, "Gütersloh/Ems")
     }
 
     /// The raw names of the DWD lists, everywhere they are read.

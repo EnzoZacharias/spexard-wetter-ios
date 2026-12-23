@@ -23,6 +23,7 @@ MOCKS: dict[str, str] = {
     "mock_bericht_wochenende": "api/wetterbericht__art-wochenende.json",
     "mock_bericht_woche": "api/wetterbericht__art-woche.json",
     "mock_gefahren_matrix": "api/gefahren__matrix.json",
+    "mock_local_hazards": "local_hazards.json",
     "mock_gefahren_kreis": "scenarios/warnung/api/gefahren__kreis.json",
     "mock_messwerte_24": "api/messwerte__verlauf__stunden-24.json",
     "mock_messwerte_48": "api/messwerte__verlauf__stunden-48.json",
@@ -63,6 +64,7 @@ EXTRA_DROP: dict[str, tuple[str, ...]] = {
     "mock_verifikation_30": ("zeitreihe", "inversion"),
     "mock_verifikation_90": ("zeitreihe", "inversion"),
     "mock_radar_umkreis": ("frames",),
+    "mock_local_hazards": ("hinweise", "frost", "glaette", "nebel", "boeen_12h", "nicht_verfuegbar", "tabelle_3h"),
     "mock_profil_schnitt_icon_d2": ("isothermen", "wind", "flaechen", "inversionen", "routing"),
     "mock_profil_schnitt_ecmwf": ("isothermen", "wind", "flaechen", "inversionen", "routing"),
 }

@@ -141,6 +141,7 @@ jobs:
           WAIT=10 shot siri -screen siri
           WAIT=10 shot siri-unten -screen siri -scrollBottom
           shot gefahren -screen warnungen -scrollBottom
+          shot gefahren-chancen -screen warnungen -scrollBottom -option chancen
           shot umwelt -screen umwelt
           shot umwelt-unten -screen umwelt -scrollBottom
           shot umwelt-biowetter -screen umwelt -scrollBottom -option bio

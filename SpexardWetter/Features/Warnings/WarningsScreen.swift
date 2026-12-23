@@ -13,6 +13,7 @@ struct WarningsScreen: View {
     @StateObject private var alerts = Loader<AlertsResponse>()
     @StateObject private var matrix = Loader<HazardMatrixResponse>()
     @StateObject private var district = Loader<AlertsResponse>()
+    @StateObject private var chances = Loader<HazardChancesResponse>()
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -47,6 +48,7 @@ struct WarningsScreen: View {
                     } else {
                         StateMessage(kind: .loading).card()
                     }
+                    if let value = chances.value { HazardChancesCard(data: value, reference: home.reference).id("chancen") }
                     StandFooter(date: [alerts.date, matrix.date].compactMap { $0 }.min(), fromCache: alerts.fromCache || matrix.fromCache, sources: "Quelle: Deutscher Wetterdienst (DWD), MOSMIX und Warnungen via Bright Sky")
                 }
                 .padding(16)
@@ -56,7 +58,8 @@ struct WarningsScreen: View {
                 async let a: Void = alerts.reload()
                 async let m: Void = matrix.reload()
                 async let d: Void = district.reload()
-                _ = await (a, m, d)
+                async let c: Void = chances.reload()
+                _ = await (a, m, d, c)
             }
             .task {
                 // the example warnings run at the time of the example answers
@@ -64,10 +67,11 @@ struct WarningsScreen: View {
                 async let a: Void = alerts.loadIfNeeded(.alerts)
                 async let m: Void = matrix.loadIfNeeded(.hazardMatrix, maxAge: 900)
                 async let d: Void = district.loadIfNeeded(.districtAlerts, maxAge: 300)
-                _ = await (a, m, d)
+                async let c: Void = chances.loadIfNeeded(.hazardChances, maxAge: 1800)
+                _ = await (a, m, d, c)
                 if ProcessInfo.processInfo.arguments.contains("-scrollBottom") {
                     try? await Task.sleep(nanoseconds: 400_000_000)
-                    proxy.scrollTo("matrix", anchor: .top)
+                    proxy.scrollTo(LaunchArgs.option ?? "matrix", anchor: .top)
                 }
             }
         }
@@ -75,6 +79,7 @@ struct WarningsScreen: View {
             await alerts.loadIfNeeded(.alerts, maxAge: 300)
             await matrix.loadIfNeeded(.hazardMatrix, maxAge: 900)
             await district.loadIfNeeded(.districtAlerts, maxAge: 300)
+            await chances.loadIfNeeded(.hazardChances, maxAge: 1800)
         }
         .screenBackground()
         .navigationTitle("Warnungen & Gefahren")

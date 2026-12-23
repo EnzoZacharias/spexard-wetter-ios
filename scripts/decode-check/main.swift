@@ -65,6 +65,9 @@ let checks: [String: Check] = [
         return "\(garden.perioden?.count ?? 0) Zeiträume Garten, \(station.perioden?.count ?? 0) Station"
     },
     "mock_karten": check(MapsResponse.self) { _ in "ok" },
+    "mock_local_hazards": check(HazardChancesResponse.self) { answer in
+        answer.tage.contains { $0.pBoeGe46kmhPct != nil && $0.pRrGt1mm12hPct != nil && $0.t5cmMinC != nil } ? "\(answer.tage.count) Tage" : nil
+    },
     "mock_briefing": check(BriefingResponse.self) { answer in
         guard let day = answer.openDays.last else { return nil }
         return "\(answer.span), \(day.openWindows(reference: answer.reference).count) Fenster"
