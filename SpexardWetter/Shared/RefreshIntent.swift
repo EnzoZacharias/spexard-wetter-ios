@@ -10,6 +10,7 @@ struct RefreshWeatherIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         WidgetCenter.shared.reloadAllTimelines()
+        await RainControlCenter.reload()
         return .result()
     }
 }

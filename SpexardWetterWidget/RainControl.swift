@@ -7,7 +7,7 @@ import WidgetKit
 @available(iOS 18.0, *)
 struct RainControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "SpexardRegenKnopf", provider: RainControlProvider()) { text in
+        StaticControlConfiguration(kind: RainControlCenter.kind, provider: RainControlProvider()) { text in
             ControlWidgetButton(action: OpenRadarIntent()) {
                 Label(text, systemImage: "cloud.rain")
             }

@@ -60,6 +60,8 @@ enum APIError: LocalizedError {
 struct Endpoint: Hashable {
     let path: String
     let mock: String?
+    /// false: the answer is only shown, nothing of it stays on the device.
+    var keep = true
 }
 
 extension Endpoint {
@@ -98,11 +100,6 @@ enum ResponseCache {
         try? data.write(to: url, options: .atomic)
     }
 
-    static func remove(_ path: String) {
-        guard let url = file(path) else { return }
-        try? FileManager.default.removeItem(at: url)
-    }
-
     /// Size of all stored answers in bytes.
     static var size: Int {
         guard let folder, let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey]) else { return 0 }
@@ -112,6 +109,19 @@ enum ResponseCache {
     static func clear() {
         guard let folder else { return }
         try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// Removes answers nobody asked for in the last 30 days (other places, old endpoints).
+    static func removeOld(now: Date = Date()) {
+        guard let folder,
+              let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])
+        else { return }
+        for file in files {
+            let changed = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            if let changed, now.timeIntervalSince(changed) > 30 * 86_400 {
+                try? FileManager.default.removeItem(at: file)
+            }
+        }
     }
 
     static func load(_ path: String) -> (data: Data, date: Date)? {
@@ -188,6 +198,9 @@ struct APIClient {
                 throw APIError.missingMock(endpoint.mock ?? endpoint.path)
             }
             let data = try Data(contentsOf: url)
+            if let hours = Self.mockOffline {
+                return Fetched(value: try Self.decode(data), date: Date().addingTimeInterval(-hours * 3600), fromCache: true)
+            }
             return Fetched(value: try Self.decode(data), date: Date(), fromCache: false)
         }
         let base = ServerSettings.normalized(baseURL)
@@ -195,7 +208,7 @@ struct APIClient {
         do {
             let data = try await download(base: base, path: endpoint.path, timeout: timeout)
             let value: T = try Self.decode(data)
-            ResponseCache.store(data, for: endpoint.path)
+            if endpoint.keep { ResponseCache.store(data, for: endpoint.path) }
             return Fetched(value: value, date: Date(), fromCache: false)
         } catch {
             if Self.isCancellation(error) { throw error }
@@ -220,13 +233,29 @@ struct APIClient {
         return false
     }
 
+    /// `-mock -offline 17`: the example answers as if the server were unreachable and they were
+    /// stored 17 hours ago.
+    private static var mockOffline: Double? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-offline"), args.indices.contains(i + 1) else { return nil }
+        return Double(args[i + 1])
+    }
+
+    /// Without the cache of the system: `ResponseCache` alone keeps answers, and those that must not
+    /// stay on the device (`Endpoint.keep`) are written nowhere.
+    private static let session: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCache = nil
+        return URLSession(configuration: config)
+    }()
+
     private func download(base: String, path: String, timeout: TimeInterval) async throws -> Data {
         guard let url = URL(string: base + path) else { throw APIError.badURL(base) }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let result: (Data, URLResponse)
         do {
-            result = try await URLSession.shared.data(for: request)
+            result = try await Self.session.data(for: request)
         } catch let error as URLError where error.code != .cancelled {
             throw APIError.offline
         }

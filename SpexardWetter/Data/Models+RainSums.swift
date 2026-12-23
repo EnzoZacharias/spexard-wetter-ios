@@ -89,7 +89,7 @@ extension Endpoint {
     static func rainSums(latitude: Double, longitude: Double) -> Endpoint {
         let lat = String(format: "%.2f", latitude)
         let lon = String(format: "%.2f", longitude)
-        return Endpoint(path: "/api/v1/regenmenge/ort?lat=\(lat)&lon=\(lon)", mock: "mock_regenmenge_ort")
+        return Endpoint(path: "/api/v1/regenmenge/ort?lat=\(lat)&lon=\(lon)", mock: "mock_regenmenge_ort", keep: false)
     }
 }
 

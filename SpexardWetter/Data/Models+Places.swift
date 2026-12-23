@@ -19,7 +19,8 @@ struct Place: Codable, Identifiable, Hashable {
     /// Id of the current location of the iPhone (never stored).
     static let hereId = -1
 
-    var forecastEndpoint: Endpoint { Endpoint(path: "/api/v1/ort?\(query)", mock: "mock_ort") }
+    /// The answer for the current location does not stay on the device: its address holds the place.
+    var forecastEndpoint: Endpoint { Endpoint(path: "/api/v1/ort?\(query)", mock: "mock_ort", keep: id != Place.hereId) }
 }
 
 struct PlaceSearchResponse: Decodable {

@@ -209,12 +209,8 @@ struct PlaceLiteScreen: View {
             .refreshable {
                 Haptics.armRefresh()
                 await loader.load(place.forecastEndpoint)
-                forgetHere()
             }
-            .task(id: place.query) {
-                await loader.loadIfNeeded(place.forecastEndpoint, maxAge: 600)
-                forgetHere()
-            }
+            .task(id: place.id) { await loader.loadIfNeeded(place.forecastEndpoint, maxAge: 600) }
             .screenBackground()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -225,11 +221,6 @@ struct PlaceLiteScreen: View {
                 PlacePickerSheet(homeLabel: homeLabel)
             }
         }
-    }
-
-    /// The answer for the current location does not stay on the device: its name holds the place.
-    private func forgetHere() {
-        if place.id == Place.hereId { ResponseCache.remove(place.forecastEndpoint.path) }
     }
 
     static func range(_ days: [DayItem]) -> ClosedRange<Double> {
