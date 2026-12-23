@@ -281,7 +281,7 @@ struct RainSumsTable: View {
                     }
                     .font(.subheadline.monospacedDigit())
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .minimumScaleFactor(0.6)
                 }
             }
             // four columns do not fit with the largest text sizes
@@ -313,7 +313,7 @@ struct RainShareBar: View {
             HStack {
                 Text(period.label).font(.footnote.weight(.semibold))
                 Spacer()
-                Text("\(Fmt.percent(share)) vom Üblichen").font(.footnote.monospacedDigit())
+                Text("\(Fmt.percent(share)) vom Üblichen").font(.footnote.monospacedDigit()).multilineTextAlignment(.trailing)
             }
             GeometryReader { geo in
                 let width = geo.size.width
