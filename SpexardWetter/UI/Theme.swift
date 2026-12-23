@@ -46,8 +46,8 @@ struct ScreenBackground: ViewModifier {
     }
 }
 
-/// Card on the gradient: darker than the sky by day, lighter by night.
-struct CardBackground: ViewModifier {
+/// The plate of a card on the gradient: darker than the sky by day, lighter by night.
+struct CardPlate: ViewModifier {
     @Environment(\.isNight) private var night
 
     static func fill(night: Bool) -> Color {
@@ -55,10 +55,7 @@ struct CardBackground: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Self.fill(night: night)))
+        content.background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Self.fill(night: night)))
     }
 }
 
@@ -76,7 +73,14 @@ struct ReloadOnReturn: ViewModifier {
 
 extension View {
     func reloadOnReturn(_ action: @escaping () async -> Void) -> some View { modifier(ReloadOnReturn(action: action)) }
-    func card() -> some View { modifier(CardBackground()) }
+    func card() -> some View {
+        padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardPlate()
+    }
+
+    /// Only the plate, for a card whose map or picture reaches its edges.
+    func cardPlate() -> some View { modifier(CardPlate()) }
     func screenBackground() -> some View { modifier(ScreenBackground()) }
 }
 

@@ -215,7 +215,7 @@ struct AirPathMapCard: View {
             .padding(.horizontal, 14)
             .padding(.bottom, 14)
         }
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.white.opacity(0.14)))
+        .cardPlate()
         .task(id: playing) { await play() }
     }
 
