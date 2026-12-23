@@ -27,6 +27,8 @@ struct RuleCheck {
         try warnings()
         try places()
         try nowcast()
+        try air()
+        try history()
         times()
         texts()
     }
@@ -129,6 +131,29 @@ struct RuleCheck {
         expect("Regen in Sicht", rain.bringsRain, true)
         expect("das Radar gilt noch", rain.isOver(at: time("2026-11-04T18:00+01:00")), false)
         expect("das Radar ist vorbei", rain.isOver(at: time("2026-11-04T20:30+01:00")), true)
+    }
+
+    /// The air of the next days: past days fall away, and the model's notes stay off the measured values.
+    private mutating func air() throws {
+        let answer = try answer("mock_umwelt", as: EnvironmentResponse.self)
+        let evening = time("2026-11-19T23:30+01:00")
+        expect("vier Tage Luft", answer.luftVorhersage?.days(at: evening).count, 4)
+        expect("die schlechteste Stunde", answer.luftVorhersage?.days(at: evening).last?.worst, "Feinstaub PM₂,₅ gegen 23\u{00A0}Uhr")
+        expect("die Sätze gelten am Tag der Antwort", answer.airSentencesHold(at: evening), true)
+        let later = time("2026-11-22T09:00+01:00")
+        expect("vergangene Tage fallen weg", answer.luftVorhersage?.days(at: later).first?.datum, "2026-11-22")
+        expect("alte Sätze mit heute und morgen gelten nicht mehr", answer.airSentencesHold(at: later), false)
+        let text = #"{"hinweise":[{"id":"x","bezug":"umwelt.luft","text":"a"},{"id":"y","bezug":"umwelt.luft_vorhersage","text":"b"}]}"#
+        let notes = try APIClient.decoder.decode(EnvironmentResponse.self, from: Data(text.utf8))
+        expect("Hinweis zur Messung", notes.notes(for: "luft").map(\.text), ["a"])
+        expect("Hinweis zur Vorhersage", notes.notes(for: "luft_vorhersage").map(\.text), ["b"])
+    }
+
+    private mutating func history() throws {
+        let station = try answer("mock_historie_monate", as: HistoryResponse.self).station
+        expect("Satz zum Heizen", station?.heizen?.satz?.contains("Gradtage"), true)
+        expect("Satz zur Sonne", station?.sonne?.satz?.isEmpty, false)
+        expect("der laufende Monat sagt, wie weit er reicht", station?.perioden?.last?.umfang, "bis 03.11.")
     }
 
     /// The fast reading of a time gives the same moment as the system's formatter.

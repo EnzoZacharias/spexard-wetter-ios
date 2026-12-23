@@ -141,6 +141,7 @@ jobs:
           shot messwerte -screen messwerte
           shot historie -screen historie
           shot historie-monate -screen historie -option monate
+          shot historie-unten -screen historie -option monate -scrollBottom
           # made-up answers of a misbehaving garden sensor (mock_historie_*_szenario_sensor.json)
           shot sensor-historie -screen historie -scenario sensor
           shot sensor-monate -screen historie -option monate -scenario sensor

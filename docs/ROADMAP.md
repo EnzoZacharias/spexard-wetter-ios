@@ -182,6 +182,8 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
         Trockenheit, 48 Stunden mit durchgehender Temperaturlinie, „Kurze Startseite“ in den Einstellungen,
         Tag als Bild teilen; Tagesansicht mit Nacht, Vormittag, Nachmittag und Abend (zusammen der ganze Tag, danach
         „Nacht zu Do“) und Knöpfen zum Tag davor und danach
+  - [x] Umwelt: Luft der nächsten Tage mit Saharastaub (`luft_vorhersage`); Historie: Sätze des Servers zu Starkregen,
+        Sonne und Heizen, laufender Monat mit „bis 03.11.“
   - [x] Warnungen: Abgelaufenes fällt weg, aus gespeicherten Antworten wird keine Entwarnung; Warnungen, die nur anderswo
         im Kreis gelten (`/api/v1/gefahren/kreis`)
   - [x] Widgets rücken zwischen zwei Abrufen stündlich weiter; neues Widget „Wetterbericht“ (mittel, groß, Sperrbildschirm)
