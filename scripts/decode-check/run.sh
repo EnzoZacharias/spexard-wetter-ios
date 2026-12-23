@@ -6,5 +6,5 @@ FOLDER=${1:-SpexardWetter/Resources}
 OUT=$(mktemp -d)
 # Loader.swift is left out (UIKit)
 FILES=(SpexardWetter/Data/{API,Format,Glossary,LiveStrip,Symbols,WeatherDerived,DayParts}.swift SpexardWetter/Data/Models*.swift)
-swiftc -swift-version 5 -suppress-warnings -o "$OUT/decode-check" "${FILES[@]}" scripts/decode-check/{main,rules,pages}.swift
+swiftc -swift-version 5 -suppress-warnings -o "$OUT/decode-check" "${FILES[@]}" scripts/decode-check/{main,rules}.swift
 "$OUT/decode-check" "$FOLDER"

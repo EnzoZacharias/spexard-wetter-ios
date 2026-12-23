@@ -13,7 +13,7 @@ struct RideCard: View {
             CardTitle("Beste Zeit", systemImage: "clock.badge.checkmark")
             if let data = loader.value {
                 rows(data)
-                if loader.fromCache { StoredNote(date: loader.date) }
+                if loader.fromCache { StoredNote(date: loader.date, problem: loader.problem) }
                 Button {
                     openRoute(.more(.bestezeit))
                 } label: {
@@ -92,10 +92,11 @@ struct BestTimeRow: View {
 /// One line in a card of the start screen: its values are the stored ones of an earlier answer.
 struct StoredNote: View {
     let date: Date?
+    var problem: FetchProblem?
 
     var body: some View {
         if let date {
-            Label("Gespeicherter Stand: \(Fmt.relativeDateTime(date, reference: Date()))", systemImage: "icloud.slash")
+            Label("Gespeicherter Stand: \(Fmt.relativeDateTime(date, reference: Date()))", systemImage: problem?.symbol ?? "clock.arrow.circlepath")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.orange)
         }
