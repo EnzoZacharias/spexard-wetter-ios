@@ -153,7 +153,7 @@ struct ImageMapView: UIViewRepresentable {
             guard let point = annotation as? MapMarkAnnotation else { return nil }
             let view = mapView.dequeueReusableAnnotationView(withIdentifier: "mark") ?? MKAnnotationView(annotation: point, reuseIdentifier: "mark")
             view.annotation = point
-            MapMarkDrawing.fill(view, with: point.mark)
+            MapMarkDrawing.fill(view, with: point.mark, on: mapView)
             return view
         }
     }
@@ -162,7 +162,7 @@ struct ImageMapView: UIViewRepresentable {
 /// The look of the marks: a ring with a label for a place, a small plate for a value.
 @MainActor
 enum MapMarkDrawing {
-    static func fill(_ view: MKAnnotationView, with mark: MapMark) {
+    static func fill(_ view: MKAnnotationView, with mark: MapMark, on map: MKMapView) {
         view.subviews.forEach { $0.removeFromSuperview() }
         view.isEnabled = false
         view.canShowCallout = false
@@ -189,18 +189,21 @@ enum MapMarkDrawing {
         }
         let dot: CGFloat = 14
         let height = max(dot, plate.frame.height)
-        let ring = UIView(frame: CGRect(x: 0, y: (height - dot) / 2, width: dot, height: dot))
+        let width = dot + 4 + plate.frame.width
+        // at the right edge the label goes to the left of the ring, else the map cuts it off
+        let x = map.convert(mark.coordinate, toPointTo: map).x
+        let toLeft = x - dot / 2 + width > map.bounds.width && x + dot / 2 - width >= 0
+        let ring = UIView(frame: CGRect(x: toLeft ? width - dot : 0, y: (height - dot) / 2, width: dot, height: dot))
         ring.backgroundColor = mark.kind == .home ? UIColor.white : UIColor.systemOrange
         ring.layer.cornerRadius = dot / 2
         ring.layer.borderWidth = 3
         ring.layer.borderColor = UIColor(red: 0.03, green: 0.07, blue: 0.16, alpha: 1).cgColor
-        plate.frame.origin = CGPoint(x: dot + 4, y: (height - plate.frame.height) / 2)
-        let width = dot + 4 + plate.frame.width
+        plate.frame.origin = CGPoint(x: toLeft ? 0 : dot + 4, y: (height - plate.frame.height) / 2)
         view.frame = CGRect(origin: view.frame.origin, size: CGSize(width: width, height: height))
         view.addSubview(ring)
         view.addSubview(plate)
         // the ring, not the middle of ring and label, sits on the place
-        view.centerOffset = CGPoint(x: width / 2 - dot / 2, y: 0)
+        view.centerOffset = CGPoint(x: (width / 2 - dot / 2) * (toLeft ? -1 : 1), y: 0)
     }
 }
 

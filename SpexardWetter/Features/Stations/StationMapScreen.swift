@@ -135,7 +135,8 @@ struct StationMapScreen: View {
 
     private func home(_ data: StationMapResponse, _ q: StationMapResponse.Quantity) -> MapMark? {
         var own: String?
-        if let value = data.zuhause?.werte?[q.id] ?? nil { own = StationWords.value(q, value) }
+        // without the unit, like the plates of the stations
+        if let value = data.zuhause?.werte?[q.id] ?? nil { own = StationWords.plate(q, value) }
         return MapMark.home(latitude: data.location?.lat, longitude: data.location?.lon, label: data.location?.label, value: own)
     }
 

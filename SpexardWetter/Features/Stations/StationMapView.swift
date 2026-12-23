@@ -149,7 +149,7 @@ struct StationMapView: UIViewRepresentable {
             if let point = annotation as? MapMarkAnnotation {
                 let view = mapView.dequeueReusableAnnotationView(withIdentifier: "mark") ?? MKAnnotationView(annotation: point, reuseIdentifier: "mark")
                 view.annotation = point
-                MapMarkDrawing.fill(view, with: point.mark)
+                MapMarkDrawing.fill(view, with: point.mark, on: mapView)
                 return view
             }
             return nil
