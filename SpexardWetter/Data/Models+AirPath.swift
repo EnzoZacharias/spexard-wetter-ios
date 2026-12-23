@@ -329,9 +329,9 @@ enum AirPathWords {
     static func massWay(_ mass: AirPathResponse.AirMass) -> String {
         let stops = (mass.stationen ?? []).filter { $0.ort != nil }.sorted { $0.vorH > $1.vorH }
         guard !stops.isEmpty else { return "Ihr Weg führt aus der berechneten Karte hinaus." }
-        let parts = stops.enumerated().map { i, stop in
+        let parts = stops.map { stop -> String in
             let days = stop.vorH / 24
-            return "\(days)\u{00A0}\(days == 1 ? "Tag" : "Tage") \(i == 0 ? "vor der Ankunft" : "vorher") \(stop.ort ?? "")"
+            return "\(days)\u{00A0}\(days == 1 ? "Tag" : "Tage") vor der Ankunft \(stop.ort ?? "")"
         }
         return "Ihr Weg: \(parts.joined(separator: ", "))."
     }
