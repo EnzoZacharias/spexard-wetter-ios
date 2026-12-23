@@ -232,6 +232,16 @@ jobs:
           shot dwdberichte -screen dwdberichte
           shot dwdberichte-warnungen -screen dwdberichte -option mittelfrist -scrollBottom
           shot dwdberichte-nrw -screen dwdberichte -option nrw
+          # the same pages in the colours of the day
+          WAIT=12 shot regenmenge-tag -screen regenmenge -time 2026-11-04T13:10+01:00
+          WAIT=12 shot satellit-tag -screen satellit -time 2026-11-04T13:10+01:00
+          WAIT=12 shot messkarte-tag -screen messkarte -time 2026-11-04T13:10+01:00
+          shot wetterkarte-tag -screen wetterkarte -time 2026-11-04T13:10+01:00
+          shot strasse-tag -screen strasse -time 2026-11-04T13:10+01:00
+          shot laeufe-tag -screen laeufe -time 2026-11-04T13:10+01:00
+          shot skewt-tag -screen skewt -time 2026-11-04T13:10+01:00
+          shot dwdberichte-tag -screen dwdberichte -time 2026-11-04T13:10+01:00
+          shot rennrad-tag -scrollTo rennrad -time 2026-11-04T13:10+01:00
           xcrun simctl ui "$DEVICE" appearance dark
           shot home-dark
           shot messkarte-station-dark -screen messkarte -station 0-20000-0-10427
