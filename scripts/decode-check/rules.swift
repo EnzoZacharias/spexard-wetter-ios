@@ -326,6 +326,9 @@ extension RuleCheck {
         expect("nur die letzten Tage", SoilWords.points(days, soil?.verlauf?.t5C, last: 90).count, 90)
         expect("Stand", soil.flatMap { SoilWords.stand($0) }, "Letzter berechneter Tag: Di 3.11.")
         expect("Satz zum Jahr", SoilWords.year(soil?.jahr)?.hasPrefix("Am trockensten war es dieses Jahr am 14.8. mit 16"), true)
+        let loam = SoilWords.points(days, soil?.verlauf?.lehmPct)
+        expect("Satz zum Jahr für Lehmboden", SoilWords.year(soil?.jahr, other: loam)?.hasPrefix("Am trockensten war es dieses Jahr am 15.8. mit 39"), true)
+        expect("ein junges Jahr hat noch keinen trockensten Tag", SoilWords.year(nil, other: Array(loam.prefix(29))), nil)
         let gauges = answer.pegel?.orte ?? []
         expect("Pegel", gauges.map(\.gewaesser), ["Dalke", "Ölbach", "Ems", "Lutter"])
         expect("steht", SoilWords.trend(gauges.first?.trend), "seit 6 Stunden gleich")

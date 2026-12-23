@@ -124,8 +124,8 @@ struct SoilWaterCard: View {
                 }
             }
             chart
-            if let year = SoilWords.year(soil.jahr) {
-                Text(year).font(.footnote).fixedSize(horizontal: false, vertical: true)
+            if let year = SoilWords.year(soil.jahr, other: ground == .sand ? nil : points) {
+                Text(Fmt.keepUnits(year)).font(.footnote).fixedSize(horizontal: false, vertical: true)
             }
             if let mm = soil.wasser?.verdunstung7tMm {
                 Text("In den letzten 7 Tagen hätten Gras und Boden bis zu \(Fmt.precip(mm)) verdunsten können.")

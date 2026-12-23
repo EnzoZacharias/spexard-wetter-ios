@@ -205,16 +205,23 @@ enum SoilWords {
         return "\(text), \(age) Tage alt."
     }
 
-    /// Driest day and deepest frost of the year.
-    static func year(_ year: SoilResponse.Year?) -> String? {
+    /// Driest day and deepest frost of the year. The server names the driest day of sandy soil only: for
+    /// another kind it comes from its `points`, like there from 30 days on.
+    static func year(_ year: SoilResponse.Year?, other points: [Point]? = nil) -> String? {
         var parts: [String] = []
-        if let dry = year?.trockenster, let day = Fmt.parse(dry.datum) {
-            parts.append("Am trockensten war es dieses Jahr am \(Fmt.dayMonth(day)) mit \(Fmt.percent(dry.wert)).")
+        if let dry = driest(year, other: points) {
+            parts.append("Am trockensten war es dieses Jahr am \(Fmt.dayMonth(dry.date)) mit \(Fmt.percent(dry.value)).")
         }
         if let frost = year?.tiefsterFrost, let day = Fmt.parse(frost.datum) {
             parts.append("Am tiefsten gefroren war der Boden am \(Fmt.dayMonth(day)): \(Fmt.value(frost.wert, 0, "cm")).")
         }
         return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
+    private static func driest(_ year: SoilResponse.Year?, other points: [Point]?) -> Point? {
+        if let points { return points.count >= 30 ? points.min { $0.value < $1.value } : nil }
+        guard let dry = year?.trockenster, let day = Fmt.parse(dry.datum) else { return nil }
+        return Point(date: day, value: dry.wert)
     }
 
     /// "steigt, 6 cm in 6 Stunden"; a level that stays needs no number.
