@@ -89,7 +89,7 @@ struct ClimateDayCard: View {
             if record != nil {
                 HStack(spacing: 4) {
                     Circle().stroke(.white, lineWidth: 1.5).frame(width: 7, height: 7)
-                    Text("Rekord dieses Tages")
+                    Text(Fmt.parse(today?.datum).map { "Rekord für den \(Fmt.dayMonth($0))" } ?? "Rekord dieses Tages")
                 }
             }
         }
