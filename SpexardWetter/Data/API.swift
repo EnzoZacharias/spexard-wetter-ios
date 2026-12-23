@@ -60,6 +60,8 @@ enum APIError: LocalizedError {
 struct Endpoint: Hashable {
     let path: String
     let mock: String?
+    /// false: the answer is only shown, nothing of it stays on the device.
+    var keep = true
 }
 
 extension Endpoint {
@@ -186,6 +188,22 @@ enum ResponseCache {
 struct APIClient {
     static var isMock: Bool { ProcessInfo.processInfo.arguments.contains("-mock") }
 
+    /// "Now" of an answer: the real clock, in the screenshots `-time` or the time of the example answer.
+    static func reference(_ generatedAt: String?) -> Date {
+        guard isMock else { return Date() }
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-time"), args.indices.contains(i + 1), let time = Fmt.parse(args[i + 1]) { return time }
+        return Fmt.parse(generatedAt) ?? Date()
+    }
+
+    /// Without the cache of the system: `ResponseCache` alone keeps answers, and those that must not
+    /// stay on the device (`Endpoint.keep`) are written nowhere.
+    private static let session: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCache = nil
+        return URLSession(configuration: config)
+    }()
+
     /// `-mock -scenario regen`: made-up test answers for the screenshots
     /// (`mock_<name>_szenario_regen.json`), only in mock mode.
     static var mockScenario: String? { mockValue("-scenario") }
@@ -262,7 +280,7 @@ struct APIClient {
         do {
             let data = try await download(base: base, path: endpoint.path, timeout: timeout)
             let value: T = try Self.decode(data)
-            ResponseCache.store(data, for: endpoint.path)
+            if endpoint.keep { ResponseCache.store(data, for: endpoint.path) }
             return Fetched(value: value, date: Date(), fromCache: false)
         } catch {
             if Self.isCancellation(error) { throw error }
@@ -301,7 +319,7 @@ struct APIClient {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let result: (Data, URLResponse)
         do {
-            result = try await URLSession.shared.data(for: request)
+            result = try await Self.session.data(for: request)
         } catch let error as URLError where error.code != .cancelled {
             throw APIError.offline
         }

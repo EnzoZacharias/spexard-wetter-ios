@@ -196,9 +196,54 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
   - [x] CI: Test-Builds haben keine eingebaute Server-Adresse
   - [x] CI: Startargumente `-time <ISO>`, `-finger <ISO>`, `-einfach`, `-tagBild`, `-einstellungen`, Szenarien `sensor` und `uebergang`, Bilder mit großer Schrift
 
+### Nacht 22./23.12.
+
+- [x] Alle Karten hängen zusammen: Knopf „Karten“ im Radar-Tab und Tipp auf den Titel jeder Kartenseite öffnen die anderen
+      (Regenradar, Regenmenge, Satellit, Messwertkarte, Modellkarten, Wetterkarte Europa)
+- [x] Mehr → Regenmenge (`/api/v1/regenmenge`, `/regenmenge/bild`, `/regenmenge/ort`): gefallener Regen in 1 h, 24 h, 7 und
+      30 Tagen auf der NRW-Karte, Summen an der getippten Stelle, üblicher Wert 1991 bis 2020 mit Anteil, Radar neben dem
+      Regenmesser (`-screen regenmenge -option 30d -mapPoint 51.30,7.00`)
+- [x] Mehr → Satellit (`/api/v1/satellit`): Meteosat-Bild mit Film der letzten Stunden, nachts das Nebelbild mit Farben
+      (`-screen satellit -option nebel -scenario nacht`)
+- [x] Mehr → Messwertkarte (`/api/v1/messkarte`): rund 290 DWD-Stationen, neun Größen, Ranglisten, Blatt je Station mit
+      allen Werten, Liste aller Stationen mit Suche (`-screen messkarte -option wind`, `-station <id>`)
+- [x] Mehr → Wetterkarte Europa (`/api/v1/druckkarte`): Isobaren, Hochs und Tiefs, Höhe der 500-hPa-Fläche und Weg der Luft
+      für fünf Tage, mit zwei Fingern größer (`-screen wetterkarte -mapFrame 2 -mapZoom 2`)
+- [x] Mehr → Straße & Winter (`/api/v1/strasse`, `/api/v1/winter`): Fahrbahntemperatur und Zustand je Station für 48 Stunden,
+      Schneehöhe, weiße Weihnacht; auf der Startseite eine Zeile bei Glätte oder Frost auf der Straße und vom 1. bis 26.12.
+      die Weihnachtskarte, bei den Warnungen der Satz zur Straße (`-scenario glaette`)
+- [x] Mehr → Lauf für Lauf (`/api/v1/modelle/laeufe`, `/api/v1/modelle/ki`): die letzten fünf Läufe von ECMWF, GFS und ICON je
+      Tag, größter Sprung umrandet; darunter das KI-Modell AIFS neben ECMWF
+- [x] Live-Aktivität „Regen im Blick“ (`Shared/RainActivity.swift`, ohne Push): Start auf der Regenkarte, unter „Radar am
+      Standort“ oder als Aktion der Kurzbefehle-App; Countdown, 5-Minuten-Balken, Zeit des Radarbilds, „Neu laden“ ohne die
+      App zu öffnen; nach 45 Minuten „veraltet“ (`-scenario regen -rainActivity`)
+- [x] Startseite: Rennrad-Fenster heute und morgen (`weather_briefing`), Tipp öffnet beide Tage mit Einschränkungen,
+      Auffälligkeiten und der Einschätzung des DWD (`-scrollTo rennrad`, `-showBriefing`)
+- [x] Orte → „Mein Standort“: einmal fragen, ungefähre Stelle, zwei Nachkommastellen, nichts speichern (`-myLocation`; weder
+      im Speicher der App noch in dem des Systems)
+- [x] Knopf „Regen in 2 Stunden“ fürs Kontrollzentrum (iOS 18), Tipp öffnet das Regenradar; beim Öffnen der App und mit
+      „Widgets aktualisieren“ fragt er neu
+- [x] Profil → Skew-T & Hodograph (`/profil/sonde`): Temperatur und Taupunkt der Sonde schräg über dem Druck, Weg der
+      Bodenluft mit Auftriebsfläche, Adiabaten vom Server, Windfiedern; Tipp zeigt die Werte einer Schicht
+      (`-screen skewt -option 850`, Hodograph mit `-scrollBottom`)
+- [x] Mehr → DWD-Berichte (`weather_alerts?detail=full`): Synoptische Übersicht Kurzfrist und Mittelfrist, Bericht für NRW
+      im Wortlaut, auch von der Großwetterlage aus (`-screen dwdberichte -option nrw`); alle Kapitel des Berichts, auch solche
+      mit neuer Überschrift, Sturm, Schnee und Glätte schon aufgeklappt (`-option mittelfrist -scrollBottom`)
+- [x] Fällt eine Quelle aus, sagen Straße & Winter, Regenmenge, Lauf für Lauf, DWD-Berichte, Satellit, Messwertkarte,
+      Wetterkarte und das Rennrad-Blatt, welche und warum (`UI/SourceProblemsView.swift`, `-scenario ausfall`);
+      das Rennrad-Fenster nennt seine Tage nach dem Datum und zeigt einen gespeicherten Stand als solchen
+      (`-offline 17 -time 2026-11-05T10:30+01:00`)
+- [x] Suche des iPhones findet alle Seiten und die Lexikon-Begriffe (`App/SpotlightIndex.swift`)
+- [x] Beispieldaten dazu aus den Fixtures der Webseite: `python scripts/make_page_mocks.py <wetter-mcp>`
+
 ## Als Nächstes
 
 - [ ] `API_BASE_URL` als Repository-Secret statt als Variable ablegen (der Build nimmt das Secret zuerst)
+- [ ] „Mein Standort“ und den Knopf im Kontrollzentrum auf dem Gerät prüfen
+- [ ] „Regen im Blick“ auf dem Gerät prüfen (Sperrbildschirm, Dynamic Island, „Neu laden“, Aktion in einer Automation)
+- [ ] Neue Karten und Straße & Winter auf dem Gerät prüfen (Tippen auf Stationen, Zoomen der Wetterkarte, Film des
+      Satelliten im Mobilfunk: je Bild etwa 75 KB)
+
 - [ ] Widget „Historie Garten“ (klein, mittel, Sperrbildschirm; `/api/v1/historie?zeitraum=monate`, alle 30 Minuten)
       auf dem Gerät prüfen
 - [ ] Historie: sobald der Pi `/api/v1/historie` hat, die echte Antwort mit den Beispieldaten vergleichen;

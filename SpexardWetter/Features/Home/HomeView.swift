@@ -15,7 +15,9 @@ struct HomeView: View {
     /// Everything beyond the everyday questions.
     @ViewBuilder
     private var details: some View {
+        ChristmasHomeCard().id("winter")
         AttentionCard()
+        RideCard(refreshed: model.lastUpdate).id("rennrad")
         NowDetailsCard(now: model.now, sun: model.todaySun)
         if let environment = model.environment {
             EnvironmentHomeCard(data: environment) { openRoute(.more(.umwelt)) }
@@ -47,6 +49,7 @@ struct HomeView: View {
                         if let error = model.errorText {
                             ErrorCard(text: error, retry: { await model.load() }) { showSettings = true }
                         }
+                        RoadHomeRow()
                         RainNowcastCard(
                             nowcast: model.currentNowcast,
                             error: model.nowcastProblem,
@@ -85,6 +88,7 @@ struct HomeView: View {
                     // screenshots: `-placeSearch "Bad Salzuflen"` opens the place list with the hits
                     if LaunchArgs.value("-placeSearch") != nil { showPlaces = true }
                     if ProcessInfo.processInfo.arguments.contains("-einstellungen") { showSettings = true }
+                    if ProcessInfo.processInfo.arguments.contains("-myLocation") { showPlaces = true }
                     if let day = LaunchArgs.value("-showDay") {
                         selectedDay = DaySelection(id: day)
                     }

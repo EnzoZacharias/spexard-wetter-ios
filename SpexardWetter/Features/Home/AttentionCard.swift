@@ -21,6 +21,14 @@ struct AttentionCard: View {
             return .modelle
         case "taupunkt", "spread", "beaufort", "boee", "luftdruck", "drucktendenz":
             return .messwerte
+        case "strassentemperatur", "reifglaette", "weisse_weihnacht", "schneehoehe", "neuschnee":
+            return .strasse
+        case "laufsprung", "ki_modell":
+            return .laeufe
+        case "wetterkarte":
+            return .wetterkarte
+        case "radolan":
+            return .regenmenge
         case "pollenflug", "uv_index", "luftqualitaet", "biowetter":
             return .umwelt
         default:

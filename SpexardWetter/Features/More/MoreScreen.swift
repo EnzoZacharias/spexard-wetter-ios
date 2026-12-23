@@ -2,17 +2,26 @@ import SwiftUI
 
 /// Detail screens of the "Mehr" tab (in list order).
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
+    case regenmenge
+    case satellit
+    case messkarte
     case karten
+    case wetterkarte
+    case strasse
     case warnungen
     case umwelt
     case messwerte
     case historie
     case meteogramm
     case modelle
+    case laeufe
     case ensembles
     case trend
     case grosswetterlage
+    case dwdberichte
     case profil
+    /// Reached from the profile page, not listed.
+    case skewt
     case modellguete
     case status
     case widgets
@@ -23,17 +32,25 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
 
     private var info: (title: String, subtitle: String, icon: String, web: String?) {
         switch self {
-        case .karten: return ("Karten", "ICON-D2 für NRW: Regen, Schnee, Böen, CAPE …", "map.fill", "/karten")
+        case .regenmenge: return ("Regenmenge", "Gefallen in 1 Stunde bis 30 Tagen, mit dem üblichen Wert", "drop.fill", "/regenmenge")
+        case .satellit: return ("Satellit", "Wolken über Mitteleuropa, nachts das Nebelbild", "cloud.fill", "/satellit")
+        case .messkarte: return ("Messwertkarte", "Rund 290 Stationen: Temperatur, Wind, Regen, Sicht …", "mappin.and.ellipse", "/messkarte")
+        case .karten: return ("Modellkarten", "ICON-D2 für NRW: Regen, Schnee, Böen, CAPE …", "map.fill", "/karten")
+        case .wetterkarte: return ("Wetterkarte Europa", "Hochs, Tiefs und Isobaren für fünf Tage", "hurricane", nil)
+        case .strasse: return ("Straße & Winter", "Fahrbahntemperatur, Glätte und Schnee", "road.lanes", nil)
         case .warnungen: return ("Warnungen & Gefahren", "Amtliche Warnungen des DWD", "exclamationmark.triangle.fill", "/gefahren")
         case .umwelt: return ("Umwelt & Himmel", "Pollen, UV, Luftqualität, Sonne und Mond", "aqi.medium", "/umwelt")
         case .messwerte: return ("Messwerte", "Stationen der Umgebung, 24 bis 72 Stunden", "chart.xyaxis.line", "/messwerte")
         case .historie: return ("Historie", "Gartensensor und DWD-Stationen: Tage, Wochen, Monate, Rekorde", "clock.arrow.circlepath", "/historie")
         case .meteogramm: return ("Meteogramm", "Stunde für Stunde je Modell", "chart.bar.xaxis", "/meteogramm")
         case .modelle: return ("Modellvergleich", "ICON, ECMWF, GFS und UKMO nebeneinander", "square.stack.3d.up.fill", "/modelle")
+        case .laeufe: return ("Lauf für Lauf", "Ändern die Modelle ihre Meinung? Dazu das KI-Modell", "clock.arrow.2.circlepath", nil)
         case .ensembles: return ("Ensembles", "Temperaturfahnen, Regenrisiko, Sicherheit je Tag", "point.3.filled.connected.trianglepath.dotted", "/ensembles")
         case .trend: return ("Trend", "Tag 8 bis 16 und die Wochen danach", "chart.line.uptrend.xyaxis", "/trend")
         case .grosswetterlage: return ("Großwetterlage", "Wetterlage, Regime, Polarwirbel, AO und NAO", "globe.europe.africa.fill", "/grosswetterlage")
+        case .dwdberichte: return ("DWD-Berichte", "Was die Meteorologen schreiben: Deutschland und NRW", "doc.text.fill", nil)
         case .profil: return ("Profil", "Radiosonde: Temperatur über der Höhe", "arrow.up.and.down.text.horizontal", "/profil")
+        case .skewt: return ("Skew-T & Hodograph", "Der Aufstieg der Radiosonde als Fachdiagramm", "point.topleft.down.to.point.bottomright.curvepath", nil)
         case .modellguete: return ("Modellgüte", "Welches Modell lag zuletzt richtig?", "checkmark.seal.fill", "/verifikation")
         case .status: return ("Status", "Zustand des Wetterservers und der Quellen", "server.rack", "/status")
         case .widgets: return ("Widgets", "Vorschau für Home- und Sperrbildschirm", "rectangle.3.group.fill", nil)
@@ -50,11 +67,11 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
 
     /// The list of the "Mehr" tab in topics.
     static let groups: [MoreGroup] = [
-        MoreGroup(title: "Karten", items: [.karten]),
-        MoreGroup(title: "Jetzt und heute", items: [.warnungen, .umwelt, .messwerte]),
+        MoreGroup(title: "Karten", items: [.regenmenge, .satellit, .messkarte, .karten, .wetterkarte]),
+        MoreGroup(title: "Jetzt und heute", items: [.warnungen, .strasse, .umwelt, .messwerte]),
         MoreGroup(title: "Rückblick", items: [.historie]),
-        MoreGroup(title: "Vorhersage", items: [.meteogramm, .modelle, .ensembles, .trend]),
-        MoreGroup(title: "Hintergrund", items: [.grosswetterlage, .profil, .modellguete]),
+        MoreGroup(title: "Vorhersage", items: [.meteogramm, .modelle, .laeufe, .ensembles, .trend]),
+        MoreGroup(title: "Hintergrund", items: [.grosswetterlage, .dwdberichte, .profil, .modellguete]),
         MoreGroup(title: "Wissen", items: [.lexikon]),
         MoreGroup(title: "App und Server", items: [.widgets, .siri, .status]),
     ]
@@ -62,17 +79,25 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
     @MainActor @ViewBuilder
     func screen(home: HomeModel) -> some View {
         switch self {
+        case .regenmenge: RainSumsScreen()
+        case .satellit: SatelliteScreen()
+        case .messkarte: StationMapScreen()
         case .karten: MapsScreen()
+        case .wetterkarte: PressureChartScreen()
+        case .strasse: RoadScreen()
         case .warnungen: WarningsScreen(home: home)
         case .umwelt: EnvironmentScreen()
         case .messwerte: MeasurementsScreen()
         case .historie: HistoryScreen()
         case .meteogramm: MeteogramScreen()
         case .modelle: ModelsScreen()
+        case .laeufe: RunsScreen()
         case .ensembles: EnsemblesScreen()
         case .trend: TrendScreen()
         case .grosswetterlage: LargeScaleScreen()
+        case .dwdberichte: OfficeReportsScreen()
         case .profil: ProfileScreen()
+        case .skewt: SkewTScreen()
         case .modellguete: VerificationScreen()
         case .status: StatusScreen()
         case .widgets: WidgetPreviewScreen()
@@ -133,6 +158,7 @@ struct MoreScreen: View {
                 }
                 .padding(16)
             }
+            .screenshotAtBottom()
             .screenBackground()
             .navigationTitle("Mehr")
             .navigationDestination(for: MoreDestination.self) { destination in

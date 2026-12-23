@@ -16,7 +16,11 @@ struct Place: Codable, Identifiable, Hashable {
     /// "lat=52.09&lon=8.74" (two decimals, point; exactly what the search gave).
     var query: String { String(format: "lat=%.2f&lon=%.2f", lat, lon) }
 
-    var forecastEndpoint: Endpoint { Endpoint(path: "/api/v1/ort?\(query)", mock: "mock_ort") }
+    /// Id of the current location of the iPhone (never stored).
+    static let hereId = -1
+
+    /// The answer for the current location does not stay on the device: its address holds the place.
+    var forecastEndpoint: Endpoint { Endpoint(path: "/api/v1/ort?\(query)", mock: "mock_ort", keep: id != Place.hereId) }
 }
 
 struct PlaceSearchResponse: Decodable {
@@ -330,6 +334,12 @@ final class PlaceStore: ObservableObject {
         save()
     }
 
+    /// Show the current location: neither a favourite nor kept for the next start.
+    func showHere(_ place: Place) {
+        selected = place
+        save()
+    }
+
     func toggleFavorite(_ place: Place) {
         if isFavorite(place) {
             favorites.removeAll { $0.id == place.id }
@@ -348,7 +358,7 @@ final class PlaceStore: ObservableObject {
         guard !APIClient.isMock else { return }
         let defaults = UserDefaults.standard
         defaults.set(try? JSONEncoder().encode(favorites), forKey: favoritesKey)
-        if let selected {
+        if let selected, selected.id != Place.hereId {
             defaults.set(try? JSONEncoder().encode(selected), forKey: selectedKey)
         } else {
             defaults.removeObject(forKey: selectedKey)

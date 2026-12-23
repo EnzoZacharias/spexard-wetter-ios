@@ -29,9 +29,10 @@ struct RootView: View {
             // another place of the favourites: the lean view; home: the full start screen
             Group {
                 if let place = places.selected {
-                    // own screen per place: no forecast of the previous place while the new one loads or fails
+                    // own screen per spot: no forecast of the previous place while the new one loads or fails
+                    // ("Mein Standort" keeps its id when it moves, so the coordinates count too)
                     PlaceLiteScreen(place: place, homeLabel: home.locationLabel)
-                        .id(place.id)
+                        .id("\(place.id)/\(place.query)")
                 } else {
                     HomeView(model: home, openTab: { tab = $0 })
                 }
@@ -69,19 +70,27 @@ struct RootView: View {
             Task.detached(priority: .background) { ResponseCache.removeOld() }
             await Glossary.shared.refresh()
             await GlossaryNotes.shared.refresh()
+            await SeasonStore.shared.refresh()
+            await SpotlightIndex.update()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await GlossaryNotes.shared.refresh() } }
+            if phase == .active { Task { await SeasonStore.shared.refresh() } }
+            if phase == .active { Task { await RainActivityCenter.refresh() } }
+            if phase == .active { RainControlCenter.reload() }
         }
-        .onOpenURL { url in
-            guard let route = AppRoute(url: url) else { return }
-            switch route {
-            case .tab(let target):
-                tab = target
-            case .more(let destination):
-                morePath = [destination]
-                tab = .mehr
-            }
+        .onOpenURL { open($0) }
+        .modifier(OutsideRoutes(open: { open($0) }))
+    }
+
+    private func open(_ url: URL) {
+        guard let route = AppRoute(url: url) else { return }
+        switch route {
+        case .tab(let target):
+            tab = target
+        case .more(let destination):
+            morePath = [destination]
+            tab = .mehr
         }
     }
 }

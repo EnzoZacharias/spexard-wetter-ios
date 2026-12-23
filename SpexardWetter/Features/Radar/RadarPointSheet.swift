@@ -112,6 +112,7 @@ struct RadarPointSheet: View {
                 )
             }
         }
+        RainActivityCard(state: activityState(d)).id("activity")
         episodesCard(d.episodes ?? [])
         if let m = d.modelComparison15min, let mt = m.time, !mt.isEmpty {
             let times = mt.map { Fmt.parse($0) }
@@ -134,6 +135,16 @@ struct RadarPointSheet: View {
                 )
             }
         }
+    }
+
+    private func activityState(_ d: NowcastDetailResponse) -> RainActivityCenter.State? {
+        let times = d.radar5min?.time ?? []
+        return RainActivityCenter.State(
+            summary: d.summary,
+            times: times,
+            rates: d.radar5min?.pointMmH?.expanded(times.count) ?? [],
+            generatedAt: d.generatedAt
+        )
     }
 
     private func headline(_ s: NowcastResponse.Summary?) -> String {

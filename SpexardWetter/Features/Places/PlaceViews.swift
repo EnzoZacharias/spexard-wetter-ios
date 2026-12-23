@@ -44,6 +44,7 @@ struct PlacePickerSheet: View {
                     } label: {
                         row(name: homeLabel, detail: "Heimat: alle Seiten, eigene Messwerte, Radar, Karten", icon: "house.fill", chosen: store.selected == nil)
                     }
+                    MyLocationRow { dismiss() }
                 }
                 .listRowBackground(rowFill)
                 if !store.favorites.isEmpty {

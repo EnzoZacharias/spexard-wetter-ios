@@ -177,6 +177,11 @@ struct SoundingResponse: Decodable {
         @Lenient var elM: Double?
         @Lenient var capeJKg: Double?
         @Lenient var cinJKg: Double?
+        /// The same levels as pressure, and the way of the parcel (Skew-T diagram).
+        @Lenient var lclPHpa: Double?
+        @Lenient var lfcPHpa: Double?
+        @Lenient var elPHpa: Double?
+        let pfad: SoundingPath?
     }
 
     struct Indices: Decodable {
@@ -212,6 +217,7 @@ struct SoundingResponse: Decodable {
     @Lenient var feuchtkugelNullMslM: Double?
     let inversionen: [Inversion]?
     let vsIconD2: Comparison?
+    let hintergrund: SkewBackground?
     let sourceErrors: [SourceProblem]?
 }
 

@@ -15,6 +15,7 @@ struct LargeScaleScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
+                PressureChartLinkRow()
                 if let data = loader.value {
                     LargeScaleContent(data: data, catalog: catalog.value)
                 } else if let error = loader.error {
@@ -22,6 +23,7 @@ struct LargeScaleScreen: View {
                 } else {
                     StateMessage(kind: .loading).card()
                 }
+                OfficeReportsLinkRow()
                 StandFooter(date: loader.date, fromCache: loader.fromCache, sources: "Quellen: DWD (Synoptische Übersichten), NOAA CPC (AO/NAO), Open-Meteo.com (CC BY 4.0)")
             }
             .padding(16)
@@ -35,6 +37,7 @@ struct LargeScaleScreen: View {
             async let b: Void = catalog.loadIfNeeded(.gwlCatalog, maxAge: 86_400)
             _ = await (a, b)
         }
+        .screenshotAtBottom()
         .screenBackground()
         .navigationTitle("Großwetterlage")
         .navigationBarTitleDisplayMode(.inline)
@@ -200,7 +203,8 @@ struct VortexCard: View {
         if let d = Fmt.parse(r.ersterTag) { text += " ab \(Fmt.weekdayShort(d)) \(Fmt.dayMonth(d))" }
         if let days = r.tageMitOst { text += ", \(days) Tage mit Ostwind" }
         if let back = Fmt.parse(r.wiederWestAb) { text += ", wieder West ab \(Fmt.dayMonth(back))" }
-        return text + "."
+        // a date at the end already has its full stop
+        return text.hasSuffix(".") ? text : text + "."
     }
 
     @ViewBuilder
@@ -228,7 +232,8 @@ struct VortexCard: View {
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: 5)) { value in
                     AxisValueLabel {
-                        if let d = value.as(Date.self) {
+                        // no room for a date at the right end
+                        if let d = value.as(Date.self), last.timeIntervalSince(d) > 1.5 * 86_400 {
                             Text(Fmt.dayMonth(d)).foregroundStyle(.white.opacity(0.75))
                         }
                     }

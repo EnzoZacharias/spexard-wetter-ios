@@ -112,7 +112,12 @@ jobs:
           # another place (example answers of /api/v1/ort and /api/v1/orte/suche)
           shot ort -place
           shot orte-suche -placeSearch "Bad Salzuflen"
+          # the current location (Osnabrück, set in the simulator; the answer is the example place)
+          xcrun simctl privacy "$DEVICE" grant location "$BUNDLE_ID" || true
+          xcrun simctl location "$DEVICE" set 52.28,8.05 || true
+          WAIT=10 shot standort -myLocation
           shot mehr -tab mehr
+          shot mehr-unten -tab mehr -scrollBottom
           shot warnungen -screen warnungen
           # the server is gone: stored answers whose warnings have run out are no all-clear
           shot gespeichert-warnungen -screen warnungen -time 2026-11-06T12:00+01:00 -offline 17
@@ -157,7 +162,9 @@ jobs:
           shot trend -screen trend
           shot grosswetterlage -screen grosswetterlage
           shot uebergang-grosswetterlage -screen grosswetterlage -scenario uebergang
+          shot grosswetterlage-unten -screen grosswetterlage -scrollBottom
           shot profil -screen profil
+          shot profil-unten -screen profil -scrollBottom
           shot profil-schnitt -screen profil -option icon_d2
           shot modellguete -screen modellguete
           shot status -screen status
@@ -176,6 +183,11 @@ jobs:
           shot regen-meteogramm -screen meteogramm -scenario regen
           shot regen-modelle -screen modelle -option precip -scenario regen
           shot regen-ensembles -screen ensembles -option regen -scenario regen
+          # countdown to the rain: started in the app, then seen in the Dynamic Island over another app
+          shot regen-countdown -scenario regen -rainActivity
+          xcrun simctl launch "$DEVICE" com.apple.Preferences >/dev/null || true
+          sleep 6
+          xcrun simctl io "$DEVICE" screenshot screenshots/regen-insel.png >/dev/null
           # made-up pollen, UV and air values (mock_umwelt_szenario_belastung.json)
           shot belastung-umwelt -screen umwelt -scrollBottom -scenario belastung
           shot belastung-pollen -screen umwelt -scrollBottom -option pollen -scenario belastung
@@ -186,8 +198,50 @@ jobs:
           shot gross-days -scrollDays
           shot gross-warnungen -screen warnungen
           xcrun simctl ui "$DEVICE" content_size large
+          # maps, road weather, winter and model runs (scripts/make_page_mocks.py)
+          WAIT=12 shot regenmenge -screen regenmenge
+          WAIT=14 shot regenmenge-ort -screen regenmenge -option 30d -mapPoint 51.30,7.00
+          shot regenmenge-unten -screen regenmenge -scrollBottom
+          WAIT=12 shot satellit -screen satellit
+          WAIT=12 shot satellit-nebel -screen satellit -option nebel -scenario nacht
+          WAIT=12 shot messkarte -screen messkarte
+          WAIT=12 shot messkarte-wind -screen messkarte -option wind
+          shot messkarte-listen -screen messkarte -scrollBottom
+          shot messkarte-station -screen messkarte -station 0-20000-0-10427
+          shot wetterkarte -screen wetterkarte
+          shot wetterkarte-gross -screen wetterkarte -mapFrame 2 -mapZoom 2
+          shot wetterkarte-lesen -screen wetterkarte -scrollBottom
+          shot strasse -screen strasse
+          shot strasse-glaette -screen strasse -scenario glaette
+          shot strasse-winter -screen strasse -scrollBottom
+          # the DWD delivers no road temperature (mock_strasse_szenario_ausfall.json)
+          shot strasse-ausfall -screen strasse -scenario ausfall
+          shot glaette-home -scenario glaette
+          shot glaette-weihnacht -scenario glaette -scrollTo winter
+          shot rennrad -scrollTo rennrad
+          shot rennrad-tage -showBriefing
+          # the server is gone and the stored answer is of yesterday: its "morgen" is today now
+          shot rennrad-gestern -scrollTo rennrad -time 2026-11-05T10:30+01:00 -offline 17
+          WAIT=12 shot messkarte-gestern -screen messkarte -time 2026-11-05T10:30+01:00 -offline 17
+          shot laeufe -screen laeufe
+          shot laeufe-temperatur -screen laeufe -option tmax
+          shot laeufe-ki -screen laeufe -scrollBottom
+          shot skewt -screen skewt -option 850
+          shot hodograph -screen skewt -scrollBottom
+          shot dwdberichte -screen dwdberichte
+          shot dwdberichte-warnungen -screen dwdberichte -option mittelfrist -scrollBottom
+          shot dwdberichte-nrw -screen dwdberichte -option nrw
           xcrun simctl ui "$DEVICE" appearance dark
           shot home-dark
+          shot messkarte-station-dark -screen messkarte -station 0-20000-0-10427
+          # the largest usual text size (Settings, accessibility)
+          xcrun simctl ui "$DEVICE" content_size accessibility-large || true
+          shot schrift-gross-regenmenge -screen regenmenge -scrollBottom
+          shot schrift-gross-strasse -screen strasse
+          shot schrift-gross-laeufe -screen laeufe
+          shot schrift-gross-messkarte -screen messkarte -scrollBottom
+          shot schrift-gross-skewt -screen skewt -option 850
+          xcrun simctl ui "$DEVICE" content_size large || true
           ls -la screenshots
 
       - name: Build the app for the iPhone (unsigned .ipa, AltStore signs it)

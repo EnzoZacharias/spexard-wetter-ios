@@ -64,8 +64,7 @@ struct MapsScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .screenBackground()
-        .navigationTitle("Karten")
-        .navigationBarTitleDisplayMode(.inline)
+        .mapSwitchTitle(.karten)
         .task { await loader.loadIfNeeded(.maps, maxAge: 600) }
         .onChange(of: loader.date) { _, _ in setUp() }
         .task(id: frameKey) { await showFrame() }

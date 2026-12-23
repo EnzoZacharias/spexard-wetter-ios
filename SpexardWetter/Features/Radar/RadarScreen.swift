@@ -100,13 +100,10 @@ struct RadarScreen: View {
     // MARK: summary on top
 
     private func topCard(_ data: RadarResponse) -> some View {
-        HStack(alignment: .top, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
+            topButtons(data)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Im Umkreis von \(Fmt.number(data.map.radiusKm ?? 100, decimals: 0)) km")
-                    .font(.caption.weight(.semibold))
-                    .textCase(.uppercase)
-                    .opacity(0.8)
-                Text(data.umkreis?.text ?? "Keine Zusammenfassung vom Server.")
+                Text(Fmt.keepUnits(data.umkreis?.text ?? "Keine Zusammenfassung vom Server."))
                     .font(.footnote)
                     .lineLimit(summaryExpanded ? nil : 2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -123,14 +120,33 @@ struct RadarScreen: View {
                     Text(error).font(.caption).foregroundStyle(.orange)
                 }
             }
+        }
+        .padding(12)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .contentShape(Rectangle())
+        .onTapGesture { withAnimation(.snappy) { summaryExpanded.toggle() } }
+        .accessibilityElement(children: .contain)
+        .accessibilityHint(summaryExpanded ? "Weniger anzeigen" : "Ganzen Text anzeigen")
+    }
+
+    /// Heading and buttons in one row, so the text below has the whole width.
+    private func topButtons(_ data: RadarResponse) -> some View {
+        HStack(spacing: 10) {
+            Text("Umkreis \(Fmt.number(data.map.radiusKm ?? 100, decimals: 0)) km")
+                .font(.caption.weight(.semibold))
+                .textCase(.uppercase)
+                .opacity(0.8)
             Spacer(minLength: 0)
-            Button {
-                openRoute(.more(.karten))
+            Menu {
+                MapSwitchItems(current: .radar) { openRoute($0) }
             } label: {
-                Image(systemName: "square.stack.3d.up")
-                    .frame(width: 32, height: 32)
+                Label("Karten", systemImage: "square.stack.3d.up")
+                    .font(.footnote.weight(.semibold))
+                    .padding(.horizontal, 10)
+                    .frame(height: 32)
+                    .background(Capsule().fill(.white.opacity(0.2)))
             }
-            .accessibilityLabel("Modellkarten ICON-D2")
+            .accessibilityLabel("Andere Karten: Regenmenge, Satellit, Messwerte, Modellkarten")
             Button {
                 showPoint = true
             } label: {
@@ -155,12 +171,6 @@ struct RadarScreen: View {
             }
             .accessibilityLabel("Radar neu laden")
         }
-        .padding(12)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .contentShape(Rectangle())
-        .onTapGesture { withAnimation(.snappy) { summaryExpanded.toggle() } }
-        .accessibilityElement(children: .contain)
-        .accessibilityHint(summaryExpanded ? "Weniger anzeigen" : "Ganzen Text anzeigen")
     }
 
     private func outlook(_ later: RadarResponse.Stats, trend: String?) -> String {
