@@ -17,6 +17,7 @@ final class HomeModel {
 
     var now: WeatherNow?
     var hours: HoursResponse?
+    private var hoursDate: Date?
     /// Only for the opened day (models and ensemble); the list of days comes with `hours`.
     var forecast: ForecastResponse?
     var alerts: AlertsResponse?
@@ -64,6 +65,12 @@ final class HomeModel {
     func load() async {
         if let running {
             await running.value
+    /// When the server gave the shown hours and days (in mock mode the time of the example data).
+    var forecastStand: Date {
+        if APIClient.isMock { return reference }
+        return hoursDate ?? lastUpdate ?? clock
+    }
+
             return
         }
         let task = Task { @MainActor in await self.loadAll() }
@@ -174,6 +181,7 @@ final class HomeModel {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
+        if part == .hours { hoursDate = answer.date }
     // MARK: warnings and rain
 
     /// The warnings that still run.
@@ -186,6 +194,7 @@ final class HomeModel {
     }
 
     /// The radar nowcast while its two hours are not over.
+            if part == .hours { hoursDate = answer.date }
     var currentNowcast: NowcastResponse? {
         guard let nowcast, !nowcast.isOver(at: reference) else { return nil }
         return nowcast

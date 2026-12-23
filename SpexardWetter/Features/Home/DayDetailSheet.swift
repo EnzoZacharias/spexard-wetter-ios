@@ -12,7 +12,7 @@ struct DayDetailSheet: View {
     @State private var dayId: String
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isNight) private var night
-    /// The day as a picture for messages (made once, when the sheet opens).
+    /// The day as a picture for messages (made anew for another day and after a load).
     @State private var picture: Image?
 
     init(dayId: String, model: HomeModel) {
@@ -50,7 +50,7 @@ struct DayDetailSheet: View {
             .screenBackground()
             .navigationTitle(shortTitle)
             .navigationBarTitleDisplayMode(.inline)
-            .task(id: dayId) { picture = renderPicture() }
+            .task(id: "\(dayId) \(model.forecastStand.timeIntervalSince1970)") { picture = renderPicture() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     if let picture {
@@ -121,7 +121,7 @@ struct DayDetailSheet: View {
     @MainActor
     private func renderPicture() -> Image? {
         guard let item else { return nil }
-        let card = DayPicture(item: item, parts: parts, title: title, place: model.locationLabel, night: night)
+        let card = DayPicture(item: item, parts: parts, title: title, place: model.locationLabel, stand: model.forecastStand, night: night)
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
         return renderer.uiImage.map { Image(uiImage: $0) }
@@ -325,12 +325,6 @@ struct DayLeadCard: View {
                 note += ", zum Vergleich \(Fmt.percent(other))" + (lead.regenVergleichQuelle.map { " (\($0))" } ?? "")
             }
             out.append(Row(id: "regen", icon: "cloud.rain", value: "Regen \(Fmt.percent(p))\(amount)", note: note))
-        }
-        if let gust = lead.boeenKmh {
-            var note: String?
-            if let top = lead.boeenMaxKmh, top > gust {
-                note = "Das stärkste Modell rechnet mit \(Fmt.wind(top))" + (lead.boeenMaxModell.map { " (\($0))" } ?? "")
-            }
         } else if let mm = lead.regenMm {
             // the last days: an amount of the models, but no ensemble that could give a chance
             let source = lead.regenQuelle.map { " (\($0))" } ?? ""
@@ -339,6 +333,12 @@ struct DayLeadCard: View {
                 value: mm >= 0.1 ? "Regen etwa \(Fmt.precip(mm))" : "Kein Regen zu erwarten",
                 note: "Für diesen Tag gibt es nur eine Menge, keine Regenwahrscheinlichkeit" + source
             ))
+        }
+        if let gust = lead.boeenKmh {
+            var note: String?
+            if let top = lead.boeenMaxKmh, top > gust {
+                note = "Das stärkste Modell rechnet mit \(Fmt.wind(top))" + (lead.boeenMaxModell.map { " (\($0))" } ?? "")
+            }
             out.append(Row(id: "boeen", icon: "wind", value: "Böen bis \(Fmt.wind(gust))", note: note))
         }
         if let sun = lead.sonneH {
@@ -379,6 +379,8 @@ struct DayPicture: View {
     let parts: [DayPart]
     let title: String
     let place: String
+    /// When the server gave the values (the picture may be sent from a stored answer).
+    let stand: Date
     let night: Bool
 
     var body: some View {
@@ -405,7 +407,7 @@ struct DayPicture: View {
                 if item.tendency { Label("Nur Tendenz", systemImage: "questionmark.circle") }
             }
             .font(.subheadline.weight(.medium))
-            Text("Stand \(Fmt.dayMonth(Date())) \(Fmt.time(Date())) Uhr · Daten: DWD, Open-Meteo.com (CC BY 4.0)")
+            Text("Stand \(Fmt.dayMonth(stand)) \(Fmt.time(stand)) Uhr · Daten: DWD, Open-Meteo.com (CC BY 4.0)")
                 .font(.caption2)
                 .opacity(0.8)
         }
