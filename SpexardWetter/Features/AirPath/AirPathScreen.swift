@@ -29,7 +29,7 @@ struct AirPathScreen: View {
                 } else {
                     StateMessage(kind: .loading).card()
                 }
-                StandFooter(date: loader.date, fromCache: loader.fromCache, sources: "Wind: NOAA GFS, eigene Rechnung · Messwerte: Deutscher Wetterdienst")
+                if !isMissing { StandFooter(date: loader.date, fromCache: loader.fromCache, sources: "Wind: NOAA GFS, eigene Rechnung · Messwerte: Deutscher Wetterdienst") }
             }
             .padding(16)
         }
@@ -68,15 +68,14 @@ struct AirPathScreen: View {
             SourceProblemsView(data.sourceErrors)
             Text(run(data)).font(.caption).opacity(0.75).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 2)
         } else if data.hoehen.isEmpty {
-            waiting("Noch kein Zugweg berechnet", "Der Server rechnet ihn viermal am Tag, nach einem Neustart dauert es etwa zehn Minuten.", data.sourceErrors ?? [])
+            waiting("Noch kein Zugweg berechnet", "Der Server rechnet ihn viermal am Tag, nach einem Neustart dauert es etwa zehn Minuten.", (data.sourceErrors ?? []).filter { $0.message != "Noch kein Zugweg berechnet" })
         } else {
             waiting("Dieser Zugweg ist abgelaufen", "Alle Stunden der gespeicherten Antwort sind vorbei. Ohne neue Daten vom Server gibt es hier nichts zu zeigen.", [])
         }
     }
 
     private func run(_ data: AirPathResponse) -> String {
-        let label = data.run?.label.map { " (\($0))" } ?? ""
-        return "Rückwärts gerechnet mit dem Wind des amerikanischen Modells GFS\(label), viermal am Tag neu."
+        "Rückwärts gerechnet mit dem Wind des amerikanischen Modells \(AirPathWords.run(data.run?.label)), viermal am Tag neu."
     }
 
     /// The air path is not there: why, and what helps instead.

@@ -15,11 +15,11 @@ struct AirThereCard: View {
                 Text(Fmt.keepUnits(point.da?.satz ?? "Für diesen Ort liegt gerade kein Wert vor.")).font(.subheadline.weight(.semibold))
                 if let source = AirPathWords.source(point.da) { Text(source).font(.caption).opacity(0.75) }
                 if let warmth = point.hoeheTemperatur {
-                    Text("Die Luft selbst zieht in \(height.label) Höhe und hat dort \(Fmt.value(warmth, 0, "°C")).").font(.footnote)
+                    Text(Fmt.keepUnits("Die Luft selbst zieht in \(height.label) Höhe und hat dort \(Fmt.value(warmth, 0, "°C")).")).font(.footnote)
                 }
-                if let sure = AirPathWords.certainty(point) { Text(sure).font(.footnote) }
+                if let sure = AirPathWords.certainty(point) { Text(Fmt.keepUnits(sure)).font(.footnote) }
                 if let others = AirPathWords.othersText(AirPathWords.others(data.hoehen, except: height.id, at: point.zeit)) {
-                    Text(others).font(.footnote)
+                    Text(Fmt.keepUnits(others)).font(.footnote)
                 }
             }
         }
@@ -48,7 +48,7 @@ struct AirRainCard: View {
                 .font(.footnote)
                 .opacity(0.85)
                 .fixedSize(horizontal: false, vertical: true)
-            AirPathLink(title: "Regen in den nächsten 2 Stunden", systemImage: "map", route: .tab(.radar))
+            AirPathLink(title: "Regenradar", systemImage: "map", route: .tab(.radar))
         }
         .card()
     }
@@ -69,7 +69,7 @@ struct AirMassCard: View {
                         Spacer(minLength: 8)
                         Text(AirPathWords.massTitle(mass.inH)).font(.footnote).opacity(0.85)
                     }
-                    Text(Fmt.keepUnits(mass.satz ?? "Ihr Weg führt aus der berechneten Karte hinaus.")).font(.footnote)
+                    Text(Fmt.keepUnits(AirPathWords.massText(mass))).font(.footnote)
                     // the same effect is said once
                     if let effect = mass.wirkung, !masses.prefix(i).contains(where: { $0.wirkung == effect }) {
                         Text(Fmt.keepUnits(effect)).font(.footnote).opacity(0.85)

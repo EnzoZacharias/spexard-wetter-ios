@@ -259,5 +259,19 @@ enum AirPathWords {
         return "Zur selben Stunde kommt in anderen Höhen andere Luft an. Sie ist jetzt \(parts.joined(separator: ", "))."
     }
 
+    /// The sentence without the kind of air at its end, which stands above it already:
+    /// "... Sie zog nur über Land: Festlandsluft." becomes "... Sie zog nur über Land."
+    static func massText(_ mass: AirPathResponse.AirMass) -> String {
+        guard let text = mass.satz else { return "Ihr Weg führt aus der berechneten Karte hinaus." }
+        guard let kind = mass.art, text.hasSuffix(": \(kind).") else { return text }
+        return String(text.dropLast(kind.count + 3)) + "."
+    }
+
+    /// "GFS (Lauf 12 UTC)" from the label "GFS Lauf 12 UTC".
+    static func run(_ label: String?) -> String {
+        guard let label else { return "GFS" }
+        return label.hasPrefix("GFS ") ? "GFS (\(label.dropFirst(4)))" : "GFS (\(label))"
+    }
+
     static func massTitle(_ hours: Int) -> String { hours == 0 ? "Jetzt" : "In \(hours) Stunden" }
 }
