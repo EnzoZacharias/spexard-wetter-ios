@@ -125,6 +125,10 @@ enum ClimateWords {
         return "An \(warm) von \(known.count) Tagen war es wärmer als dieser Bereich, an \(cold) kälter."
     }
 
+    /// A limit in whole degrees, a half rounded to the even number like in the sentences of the server
+    /// ("zwischen 6 und 14 °C" for 5.5 and 14.5).
+    static func whole(_ value: Double) -> String { Fmt.temp(value.rounded(.toNearestOrEven)) }
+
     /// "11,3 °C", "105 mm", "130 Stunden"
     static func value(_ rank: ClimateResponse.Rank) -> String {
         switch rank.einheit {

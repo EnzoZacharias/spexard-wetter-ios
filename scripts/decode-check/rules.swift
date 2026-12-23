@@ -258,6 +258,9 @@ extension RuleCheck {
             expect("Ausschnitt", false, true)
         }
         expect("andere Höhen derselben Stunde", AirPathWords.others(answer.hoehen, except: height.id, at: points[first].zeit).map(\.height.id), ["unten", "oben"])
+        expect("Art der Luft nur einmal", (answer.luftmasse ?? []).map { AirPathWords.massText($0).hasSuffix("\($0.art ?? "").") }, [false, false, false])
+        expect("Satz ohne Art endet richtig", answer.luftmasse?.last.map { AirPathWords.massText($0).hasSuffix("Sie zog nur über Land.") }, true)
+        expect("Modell und Lauf", [AirPathWords.run("GFS Lauf 12 UTC"), AirPathWords.run(nil)], ["GFS (Lauf 12 UTC)", "GFS"])
         expect("Entfernungen ohne falsche Genauigkeit", [4, 43, 201, 1234].map { AirPathWords.roundKm($0) }, [10, 40, 200, 1200])
         expect("noch nichts berechnet", try self.answer("mock_zugweg_szenario_leer", as: AirPathResponse.self).hoehen.count, 0)
     }
@@ -267,6 +270,7 @@ extension RuleCheck {
         let days = ClimateWords.days(answer.jahr)
         expect("ein Jahr", days.count, 365)
         expect("der erste Tag", days.first?.date, time("2025-11-04T12:00+01:00"))
+        expect("Grenzen wie im Satz des Servers", [answer.heute?.p10C, answer.heute?.p90C].map { $0.map { ClimateWords.whole($0) } }, ["6°", "14°"])
         expect("Tage außerhalb", ClimateWords.outside(days)?.hasSuffix("kälter."), true)
         expect("Platz 21 von 146 liegt weit oben", (answer.monat?.temperatur?.position ?? 0) > 0.8, true)
         if let stripes = answer.streifen {

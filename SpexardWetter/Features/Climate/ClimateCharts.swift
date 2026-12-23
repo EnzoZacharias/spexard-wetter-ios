@@ -24,6 +24,7 @@ struct ClimateYearCard: View {
                 }
             }
             .font(.caption2)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .accessibilityHidden(true)
             if days.count > 1 { chart(days) }
             Text("Höchstwerte: \(station ?? "DWD-Station"). Üblich: Lintel 1888 bis 2002.").font(.caption).opacity(0.75)
@@ -120,6 +121,7 @@ struct ClimateStripesCard: View {
                 key(0, "wie \(stripes.bezug.von) bis \(stripes.bezug.bis)")
                 key(2, "wärmer")
             }
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .accessibilityHidden(true)
             Text("Jahresmittel für Gütersloh aus dem 1-km-Raster des DWD.").font(.caption).opacity(0.75)
         }
@@ -149,7 +151,7 @@ struct ClimateStripesCard: View {
         .chartYScale(domain: 0.0...1.0)
         .chartYAxis(.hidden)
         .chartXAxis {
-            AxisMarks(values: [1900, 1940, 1980, 2020].filter { $0 > stripes.von && $0 < stripes.von + count }.map { middle($0 - stripes.von) }) { value in
+            AxisMarks(values: [1900, 1950, 2000].filter { $0 > stripes.von && $0 < stripes.von + count - 10 }.map { middle($0 - stripes.von) }) { value in
                 AxisValueLabel {
                     if let date = value.as(Date.self) {
                         Text(String(Fmt.calendar.component(.year, from: date))).foregroundStyle(.white.opacity(0.75))

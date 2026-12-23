@@ -67,6 +67,7 @@ struct ClimateDayCard: View {
             }
             if let today, let low = today.p10C, let high = today.p90C {
                 ClimateSpanBar(low: low, middle: today.p50C, high: high, value: day?.hochC, record: today.rekordHoch)
+                key(today.rekordHoch)
             }
             if day != nil, let text = today?.satz {
                 Text(Fmt.keepUnits(text)).font(.footnote).fixedSize(horizontal: false, vertical: true)
@@ -76,6 +77,25 @@ struct ClimateDayCard: View {
             }
         }
         .card()
+    }
+
+    /// What the colour and the ring on the bar mean.
+    private func key(_ record: ClimateResponse.Extreme?) -> some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 4) {
+                Capsule().fill(TempBar.color(10)).frame(width: 14, height: 6)
+                Text("üblich")
+            }
+            if record != nil {
+                HStack(spacing: 4) {
+                    Circle().stroke(.white, lineWidth: 1.5).frame(width: 7, height: 7)
+                    Text("Rekord dieses Tages")
+                }
+            }
+        }
+        .font(.caption2)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityHidden(true)
     }
 }
 
@@ -109,10 +129,9 @@ struct ClimateSpanBar: View {
                 }
                 if let record {
                     Circle().stroke(.white, lineWidth: 2).frame(width: 9, height: 9).position(x: place(record.wertC), y: 29)
-                    label("Rekord \(Fmt.temp(record.wertC))").position(x: clamp(place(record.wertC), width, 34), y: 48)
                 }
-                label(Fmt.temp(low)).position(x: place(low), y: 48)
-                label(Fmt.temp(high)).position(x: place(high), y: 48)
+                label(ClimateWords.whole(low)).position(x: place(low), y: 48)
+                label(ClimateWords.whole(high)).position(x: place(high), y: 48)
                 if let value {
                     Text(Fmt.temp(value, decimals: 1))
                         .font(.footnote.weight(.bold).monospacedDigit())
@@ -127,6 +146,7 @@ struct ClimateSpanBar: View {
             }
         }
         .frame(height: 56)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Höchstwerte um diese Zeit")
         .accessibilityValue(spoken)
@@ -141,7 +161,7 @@ struct ClimateSpanBar: View {
     }
 
     private var spoken: String {
-        var text = "Üblich sind \(Fmt.temp(low)) bis \(Fmt.temp(high))"
+        var text = "Üblich sind \(ClimateWords.whole(low)) bis \(ClimateWords.whole(high))"
         if let value { text += ", gemessen \(Fmt.temp(value, decimals: 1))" }
         if let record { text += ", Rekord \(Fmt.temp(record.wertC, decimals: 1)) im Jahr \(record.jahr)" }
         return text
