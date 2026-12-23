@@ -21,14 +21,16 @@ enum ChartAxes {
         }
     }
 
-    /// Months below a chart of many weeks: the first of every month while there is room, else of every other.
+    /// Months below a chart of many weeks: the first of every month while there is room, else of every
+    /// other. In January a course since New Year has none yet, then about five days with their date.
     @AxisContentBuilder
     static func months(_ days: [Date]) -> some AxisContent {
-        AxisMarks(values: firstOfMonths(days)) { value in
+        let months = firstOfMonths(days)
+        AxisMarks(values: months.isEmpty ? someDays(days) : months) { value in
             AxisGridLine().foregroundStyle(.white.opacity(0.12))
             AxisValueLabel {
                 if let date = value.as(Date.self) {
-                    Text(HistoryWords.axisLabel(date, unit: .monate)).foregroundStyle(.white.opacity(0.75))
+                    Text(months.isEmpty ? Fmt.dayMonth(date) : HistoryWords.axisLabel(date, unit: .monate)).foregroundStyle(.white.opacity(0.75))
                 }
             }
         }
@@ -54,6 +56,13 @@ enum ChartAxes {
                 if let v = value.as(Double.self) { Text(label(v)).foregroundStyle(.white.opacity(0.75)) }
             }
         }
+    }
+
+    private static func someDays(_ days: [Date]) -> [Date] {
+        let step = max(1, (days.count + 4) / 5)
+        // the label needs room right of its line
+        let last = days.count - max(1, (days.count + 9) / 10)
+        return stride(from: 0, to: max(last, 1), by: step).compactMap { days.indices.contains($0) ? days[$0] : nil }
     }
 
     /// The label stands right of its line: a month that begins at the very end has no room for one.
