@@ -233,10 +233,12 @@ jobs:
           shot boden-trocken -screen boden -scenario trocken
           WAIT=12 shot zugweg -screen zugweg
           WAIT=12 shot zugweg-oben -screen zugweg -option oben
+          shot zugweg-dort -screen zugweg -scrollAt 0.35
           shot zugweg-mitte -screen zugweg -scrollAt 0.6
           shot zugweg-unten -screen zugweg -scrollBottom
           shot zugweg-leer -screen zugweg -scenario leer
           shot zugweg-fehlt -screen zugweg -option fehlt
+          shot messwerte-vortag -screen messwerte -scrollAt 0.3
           shot einordnung -screen einordnung
           shot einordnung-mitte -screen einordnung -scrollAt 0.5
           shot einordnung-unten -screen einordnung -scrollBottom
