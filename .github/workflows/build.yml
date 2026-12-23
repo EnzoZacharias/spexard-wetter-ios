@@ -241,6 +241,10 @@ jobs:
           shot einordnung-mitte -screen einordnung -scrollAt 0.5
           shot einordnung-unten -screen einordnung -scrollBottom
           shot finger-boden -screen boden -scrollAt 0.3 -finger 2026-08-14T12:00+02:00
+          shot bestezeit-tag -screen bestezeit -time 2026-11-04T13:10+01:00
+          shot boden-tag -screen boden -time 2026-11-04T13:10+01:00
+          WAIT=12 shot zugweg-tag -screen zugweg -time 2026-11-04T13:10+01:00
+          shot einordnung-tag -screen einordnung -time 2026-11-04T13:10+01:00
           shot laeufe -screen laeufe
           shot laeufe-temperatur -screen laeufe -option tmax
           shot laeufe-ki -screen laeufe -scrollBottom
