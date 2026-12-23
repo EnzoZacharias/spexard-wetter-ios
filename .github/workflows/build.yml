@@ -21,7 +21,8 @@ defaults:
 jobs:
   build:
     runs-on: macos-latest
-    timeout-minutes: 45
+    # about 7 minutes of building and 20 seconds per picture
+    timeout-minutes: 90
     env:
       BUNDLE_ID: com.enzozacharias.spexardwetter
     steps:
@@ -208,16 +209,17 @@ jobs:
 
       - name: Build the app for the iPhone (unsigned .ipa, AltStore signs it)
         env:
-          # server address built into the published app; empty = the app asks on first start.
-          # Only main gets it, and only this step: the logs are public, and GitHub hides secrets there
-          # but not variables.
-          API_BASE_URL: ${{ github.ref == 'refs/heads/main' && (secrets.API_BASE_URL || vars.API_BASE_URL) || '' }}
+          # Server address built into the app; empty = the app asks on first start. Only the build of
+          # main gets it. A repository secret goes before the variable, because GitHub hides secrets.
+          API_BASE_URL: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (secrets.API_BASE_URL || vars.API_BASE_URL) || '' }}
         run: |
+          # no address in the kept log
+          HIDE="${API_BASE_URL:-no address in this build}"
           xcodebuild -project SpexardWetter.xcodeproj -scheme SpexardWetter -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/dev \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" API_BASE_URL="$API_BASE_URL" \
-            build 2>&1 | sed -E '/API_BASE_URL|SpexardAPIBaseURL/d; s/[A-Za-z0-9.-]+\.ts\.net/<server>/g' | tee build-dev.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
+            build 2>&1 | sed "s|$HIDE|<server address>|g" | tee build-dev.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
           mkdir -p build/ipa/Payload
           cp -R build/dev/Build/Products/Release-iphoneos/SpexardWetter.app build/ipa/Payload/
           (cd build/ipa && zip -qry ../../SpexardWetter.ipa Payload)

@@ -137,6 +137,14 @@ enum ResponseCache {
 struct APIClient {
     static var isMock: Bool { ProcessInfo.processInfo.arguments.contains("-mock") }
 
+    /// "Now" of an answer: the real clock, in the screenshots `-time` or the time of the example answer.
+    static func reference(_ generatedAt: String?) -> Date {
+        guard isMock else { return Date() }
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-time"), args.indices.contains(i + 1), let time = Fmt.parse(args[i + 1]) { return time }
+        return Fmt.parse(generatedAt) ?? Date()
+    }
+
     /// `-mock -scenario regen`: made-up test answers for the screenshots
     /// (`mock_<name>_szenario_regen.json`), only in mock mode.
     static var mockScenario: String? {
@@ -239,14 +247,6 @@ struct APIClient {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-offline"), args.indices.contains(i + 1) else { return nil }
         return Double(args[i + 1])
-    }
-
-    /// "Now" of an answer: the real clock, in the screenshots `-time` or the time of the example answer.
-    static func reference(_ generatedAt: String?) -> Date {
-        guard isMock else { return Date() }
-        let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: "-time"), args.indices.contains(i + 1), let time = Fmt.parse(args[i + 1]) { return time }
-        return Fmt.parse(generatedAt) ?? Date()
     }
 
     /// Without the cache of the system: `ResponseCache` alone keeps answers, and those that must not

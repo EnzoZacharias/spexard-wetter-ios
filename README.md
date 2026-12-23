@@ -60,10 +60,10 @@ per [XcodeGen](https://github.com/yonaskolb/XcodeGen)):
 2. Unsignierte `SpexardWetter.ipa` für das iPhone: Release **latest**
    (`https://github.com/EnzoZacharias/spexard-wetter-ios/releases/latest/download/SpexardWetter.ipa`).
 
-Die eingebaute Server-Adresse kommt aus dem Repository-Secret `API_BASE_URL`, ohne Secret aus der Variable
-gleichen Namens (deren Wert steht im öffentlichen Build-Protokoll). Nur der Build von `main` bekommt sie,
-Test-Builds anderer Branches fragen beim ersten Start danach. In der App lässt sie sich jederzeit unter
-Einstellungen ändern.
+Die eingebaute Server-Adresse kommt aus dem Repository-Secret `API_BASE_URL`, sonst aus der gleichnamigen
+Variable (GitHub verdeckt nur Secrets in Protokollen). Nur der Build von `main` bekommt sie, Test-Builds anderer Zweige
+fragen beim ersten Start nach der Adresse. Ist beides leer, trägt man sie in der App unter Einstellungen ein; dort lässt
+sie sich auch jederzeit ändern.
 
 ## Installieren (kostenlos, ohne Entwicklerkonto)
 
