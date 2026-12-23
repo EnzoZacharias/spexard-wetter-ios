@@ -102,6 +102,8 @@ jobs:
           shot home-tag -time 2026-11-04T13:10+01:00
           shot days-tag -scrollDays -time 2026-11-04T13:10+01:00
           shot tag-heute -showDay 2026-11-04 -time 2026-11-04T13:10+01:00
+          # after midnight the running night comes first
+          shot tag-nachts -showDay 2026-11-04 -time 2026-11-04T01:48+01:00
           shot days -scrollDays
           shot home-umwelt -scrollUmwelt
           shot tag -showDay 2026-11-05
@@ -112,6 +114,9 @@ jobs:
           shot orte-suche -placeSearch "Bad Salzuflen"
           shot mehr -tab mehr
           shot warnungen -screen warnungen
+          # the server is gone: stored answers whose warnings have run out are no all-clear
+          shot gespeichert-warnungen -screen warnungen -time 2026-11-06T12:00+01:00 -offline 17
+          shot gespeichert-ort -place -offline 17
           WAIT=14 shot radar -tab radar
           WAIT=12 shot radar-prognose -tab radar -radarFrame 30
           shot radar-standort -tab radar -radarPoint
@@ -164,6 +169,9 @@ jobs:
           shot regen-standort -tab radar -radarPoint -scenario regen
           shot regen-widgets -screen widgets -scenario regen
           shot regen-tag -showDay 2026-11-04 -scenario regen
+          # the last days: an amount of rain without a chance
+          shot regen-days -scrollDays -scenario regen
+          shot regen-tag-menge -showDay 2026-11-19 -tagBild -scenario regen
           shot regen-meteogramm -screen meteogramm -scenario regen
           shot regen-modelle -screen modelle -option precip -scenario regen
           shot regen-ensembles -screen ensembles -option regen -scenario regen
@@ -182,7 +190,13 @@ jobs:
           ls -la screenshots
 
       - name: Build the app for the iPhone (unsigned .ipa, AltStore signs it)
+        env:
+          # Server address built into the app; empty = the app asks on first start. Only the build of
+          # main gets it. A repository secret goes before the variable, because GitHub hides secrets.
+          API_BASE_URL: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (secrets.API_BASE_URL || vars.API_BASE_URL) || '' }}
         run: |
+          # no address in the kept log
+          HIDE="${API_BASE_URL:-no address in this build}"
           xcodebuild -project SpexardWetter.xcodeproj -scheme SpexardWetter -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/dev \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
@@ -191,13 +205,7 @@ jobs:
           mkdir -p build/ipa/Payload
           cp -R build/dev/Build/Products/Release-iphoneos/SpexardWetter.app build/ipa/Payload/
           (cd build/ipa && zip -qry ../../SpexardWetter.ipa Payload)
-        env:
-          # Server address built into the app; empty = the app asks on first start. Only the build of
-          # main gets it. A repository secret goes before the variable, because GitHub hides secrets.
-          API_BASE_URL: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (secrets.API_BASE_URL || vars.API_BASE_URL) || '' }}
           ls -la SpexardWetter.ipa
-          # no address in the kept log
-          HIDE="${API_BASE_URL:-no address in this build}"
 
       - uses: actions/upload-artifact@v6
         if: always()

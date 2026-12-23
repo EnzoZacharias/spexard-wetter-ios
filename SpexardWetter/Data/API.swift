@@ -252,6 +252,9 @@ struct APIClient {
                 throw APIError.missingMock(endpoint.mock ?? endpoint.path)
             }
             let data = try Data(contentsOf: url)
+            if let hours = Self.mockOffline {
+                return Fetched(value: try Self.decode(data), date: Date().addingTimeInterval(-hours * 3600), fromCache: true)
+            }
             return Fetched(value: try Self.decode(data), date: Date(), fromCache: false)
         }
         let base = ServerSettings.normalized(baseURL)
@@ -282,6 +285,14 @@ struct APIClient {
         if error is CancellationError { return true }
         if let url = error as? URLError, url.code == .cancelled { return true }
         return false
+    }
+
+    /// `-mock -offline 17`: the example answers as if the server were unreachable and they were
+    /// stored 17 hours ago.
+    private static var mockOffline: Double? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-offline"), args.indices.contains(i + 1) else { return nil }
+        return Double(args[i + 1])
     }
 
     private func download(base: String, path: String, timeout: TimeInterval) async throws -> Data {
