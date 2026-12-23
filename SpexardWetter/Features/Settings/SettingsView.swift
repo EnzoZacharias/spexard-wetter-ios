@@ -22,7 +22,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("http://homeassistant.local:8080", text: $serverURL)
+                    TextField("Adresse des Wetterservers", text: $serverURL, prompt: Text(verbatim: "http://homeassistant.local:8080"))
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
