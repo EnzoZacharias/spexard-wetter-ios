@@ -51,8 +51,10 @@ per [XcodeGen](https://github.com/yonaskolb/XcodeGen)):
 2. Unsignierte `SpexardWetter.ipa` für das iPhone: Release **latest**
    (`https://github.com/EnzoZacharias/spexard-wetter-ios/releases/latest/download/SpexardWetter.ipa`).
 
-Die eingebaute Server-Adresse kommt aus der Repository-Variable `API_BASE_URL`. In der App lässt sie
-sich jederzeit unter Einstellungen ändern.
+Die eingebaute Server-Adresse kommt aus dem Repository-Secret `API_BASE_URL`, sonst aus der gleichnamigen
+Variable (GitHub verdeckt nur Secrets in Protokollen). Nur der Build von `main` bekommt sie, Test-Builds anderer Zweige
+fragen beim ersten Start nach der Adresse. Ist beides leer, trägt man sie in der App unter Einstellungen ein; dort lässt
+sie sich auch jederzeit ändern.
 
 ## Installieren (kostenlos, ohne Entwicklerkonto)
 
@@ -76,7 +78,7 @@ open SpexardWetter.xcodeproj
 Ohne Xcode prüft `scripts/decode-check/run.sh` (Swift genügt), ob die App alle Beispielantworten lesen kann; der Ordner
 darf auch frische Antworten eines Servers enthalten. Für die Bilder in CI gibt es außerdem `-time <ISO>` (Uhrzeit der App),
 `-finger <ISO>` (gewählte Stunde in den Diagrammen), `-einfach` (kurze Startseite), `-tagBild` (mit `-showDay`),
-`-einstellungen` und die Szenarien `sensor` und `uebergang` aus `scripts/make_sensor_scenario.py`.
+`-einstellungen`, `-offline <Stunden>` (die Beispiele als so alte gespeicherte Antworten) und die Szenarien `sensor` und `uebergang` aus `scripts/make_sensor_scenario.py`.
 
 Startargument `-mock` lädt die Beispieldaten aus `SpexardWetter/Resources/mock_*.json`
 (erzeugt mit `python scripts/make_mocks.py <wetter-mcp>` aus den Fixtures der Webseite). Für die

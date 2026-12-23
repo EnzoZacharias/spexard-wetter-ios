@@ -180,16 +180,23 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
         auch in Ensemblefahne, Trend, Historie, Polarwirbel und Bericht
   - [x] Startseite: Tage aus den Leitwerten des Servers (`tage`), 7 Tage und „Alle 16 Tage“, Regenkarte einzeilig bei
         Trockenheit, 48 Stunden mit durchgehender Temperaturlinie, „Kurze Startseite“ in den Einstellungen,
-        Tag als Bild teilen; Tagesansicht mit Vormittag, Nachmittag, Abend und Nacht und Knöpfen zum Tag davor und danach
+        Tag als Bild teilen; Tagesansicht mit Nacht, Vormittag, Nachmittag und Abend (zusammen der ganze Tag, danach
+        „Nacht zu Do“) und Knöpfen zum Tag davor und danach
   - [x] Warnungen: Abgelaufenes fällt weg, aus gespeicherten Antworten wird keine Entwarnung; Warnungen, die nur anderswo
         im Kreis gelten (`/api/v1/gefahren/kreis`)
   - [x] Widgets rücken zwischen zwei Abrufen stündlich weiter; neues Widget „Wetterbericht“ (mittel, groß, Sperrbildschirm)
   - [x] Siri liest den Wetterbericht vor und beantwortet „morgen“; Lautsprecher-Knopf im Bericht liest den ganzen Text vor
   - [x] Vertikalschnitt mit unterscheidbaren Linien, Großwetterlage ohne Kürzel zeigt die Zeile des DWD, Lexikon mit 70 Einträgen
+  - [x] Gespeicherte Antworten: abgelaufene Warnungen heißen „inzwischen abgelaufen“ statt „gab es keine“, auch bei anderen
+        Orten keine Entwarnung; das Ort-Widget rückt stündlich weiter; ein ausgefallener Teil der Startseite wird allein
+        und immer seltener nachgefragt, eine korrigierte Server-Adresse gilt sofort
+  - [x] Regenmenge eines Tages auch ohne Regenwahrscheinlichkeit (letzte Tage, kleine Mengen) in Liste, Tag, Bild und Siri
+  - [x] CI: Test-Builds haben keine eingebaute Server-Adresse
   - [x] CI: Startargumente `-time <ISO>`, `-finger <ISO>`, `-einfach`, `-tagBild`, `-einstellungen`, Szenarien `sensor` und `uebergang`, Bilder mit großer Schrift
 
 ## Als Nächstes
 
+- [ ] `API_BASE_URL` als Repository-Secret statt als Variable ablegen (der Build nimmt das Secret zuerst)
 - [ ] Widget „Historie Garten“ (klein, mittel, Sperrbildschirm; `/api/v1/historie?zeitraum=monate`, alle 30 Minuten)
       auf dem Gerät prüfen
 - [ ] Historie: sobald der Pi `/api/v1/historie` hat, die echte Antwort mit den Beispieldaten vergleichen;
