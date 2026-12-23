@@ -1,9 +1,11 @@
 """Mock files of the map and season screens (rain sums, satellite, station map, weather chart, road,
-winter, model runs, cycling window, DWD reports) from the recorded answers of the weather server's website.
+winter, model runs, cycling window, DWD reports, soil and rivers, best hours, path of the air, climate) from the
+recorded answers of the weather server's website.
 
     python scripts/make_page_mocks.py <path to the wetter-mcp checkout> [<saved weather_alerts?detail=full>]
+    python scripts/make_page_mocks.py <path to the wetter-mcp checkout> --only soil air_path glossary
 
-The second file replaces the medium range report of the DWD: the recorded one has no chapters on
+`--only` writes the named parts and leaves the other files as they are. The second file replaces the medium range report of the DWD: the recorded one has no chapters on
 storm, snow and ice. Without it the medium range report in Resources stays as it is.
 
 Cleaned like make_mocks.py (no coordinates in the location block, no how_to_read, no sources). The
@@ -20,6 +22,7 @@ import json
 import math
 import shutil
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from make_mocks import clean
@@ -141,21 +144,61 @@ def reports(web: Path, newer: Path | None) -> None:
     write("mock_dwd_berichte", data)
 
 
-def main() -> int:
-    web = Path(sys.argv[1]) / "web"
-    api = web / "fixtures" / "api"
-    satellite(api)
-    rain(api)
-    chart(api, web)
-    stations(api)
-    roads(api, web)
-    write("mock_winter", read(api / "winter.json"))
+def soil(api: Path, web: Path) -> None:
+    write("mock_boden", read(api / "boden.json"))
+    for name in ("frost", "trocken"):
+        write(f"mock_boden_szenario_{name}", read(web / f"fixtures/scenarios/boden_{name}/api/boden.json"))
+
+
+def air_path(api: Path) -> None:
+    data = read(api / "zugweg.json")
+    for height in data["hoehen"]:
+        for point in height["punkte"]:
+            if point.get("weg"):
+                # the way ends at the location of the server
+                point["weg"][-1] = list(COARSE)
+    write("mock_zugweg", data, home=True)
+    # what the server answers before its first calculation (endpoints/zugweg.py)
+    data.update(run=None, stand=None, saetze=[], hoehen=[], regen_auf_dem_weg=None, regen_bekannt=False, luftmasse=[], temperatur=None, vergleichslauf=None)
+    data["source_errors"] = [{"source": "noaa-gfs", "kind": "unavailable", "message": "Noch kein Zugweg berechnet"}]
+    write("mock_zugweg_szenario_leer", data, home=True)
+
+
+def runs(api: Path) -> None:
     for quantity in ("regen", "tmax", "tmin", "boeen"):
         write(f"mock_laeufe_{quantity}", read(api / f"modelle__laeufe__groesse-{quantity}.json"))
     write("mock_ki", read(api / "modelle__ki.json"))
-    write("mock_briefing", read(web / "fixtures" / "weather_briefing.json"))
-    reports(web, Path(sys.argv[2]) if len(sys.argv) > 2 else None)
-    shutil.copyfile(api / "glossar.json", TARGET / "glossar.json")
+
+
+def main() -> int:
+    words = sys.argv[1:]
+    only: list[str] = []
+    if "--only" in words:
+        cut = words.index("--only")
+        words, only = words[:cut], words[cut + 1 :]
+    web = Path(words[0]) / "web"
+    api = web / "fixtures" / "api"
+    parts: dict[str, Callable[[], object]] = {
+        "satellite": lambda: satellite(api),
+        "rain": lambda: rain(api),
+        "chart": lambda: chart(api, web),
+        "stations": lambda: stations(api),
+        "roads": lambda: roads(api, web),
+        "winter": lambda: write("mock_winter", read(api / "winter.json")),
+        "runs": lambda: runs(api),
+        "briefing": lambda: write("mock_briefing", read(web / "fixtures" / "weather_briefing.json")),
+        "reports": lambda: reports(web, Path(words[1]) if len(words) > 1 else None),
+        "soil": lambda: soil(api, web),
+        "best_time": lambda: write("mock_beste_zeit", read(api / "beste-zeit.json")),
+        "air_path": lambda: air_path(api),
+        "climate": lambda: write("mock_klima", read(api / "klima.json")),
+        "glossary": lambda: shutil.copyfile(api / "glossar.json", TARGET / "glossar.json"),
+    }
+    if unknown := [name for name in only if name not in parts]:
+        sys.exit(f"unknown: {', '.join(unknown)}; there are {', '.join(parts)}")
+    for name, build in parts.items():
+        if not only or name in only:
+            build()
     return 0
 
 
