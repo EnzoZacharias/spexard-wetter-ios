@@ -91,6 +91,9 @@ struct HourlyStrip: View {
                 }
                 .pickerStyle(.segmented)
                 strip
+                if dry {
+                    Text("Kein messbarer Regen zu erwarten").font(.caption).opacity(0.8)
+                }
                 if mode == .luft {
                     Text("Tp = Taupunkt (nur solange die Kurzfrist-Modelle rechnen), darunter die Bewölkung")
                         .font(.caption2)
@@ -100,6 +103,12 @@ struct HourlyStrip: View {
         }
         .card()
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    /// Rain chosen, but no hour with an amount or a chance worth showing: no empty row under the curve.
+    private var dry: Bool {
+        mode == .regen && items.contains { $0.precip != nil }
+            && items.allSatisfy { ($0.precip ?? 0) < 0.1 && ($0.rainProb ?? 0) < 10 }
     }
 
     private var strip: some View {
@@ -113,7 +122,7 @@ struct HourlyStrip: View {
                 ForEach(shown) { entry in
                     Group {
                         switch entry {
-                        case .hour(let item): HourCell(item: item, mode: mode, scale: scale)
+                        case .hour(let item): HourCell(item: item, mode: mode, scale: scale, extraHeight: dry ? 0 : 40)
                         case .sun(let event): SunCell(event: event)
                         }
                     }
@@ -237,6 +246,8 @@ struct HourCell: View {
     let item: HourItem
     var mode: HourlyMode = .regen
     let scale: HourScale
+    /// Room for rain, wind or air under the curve.
+    var extraHeight: CGFloat = 40
 
     /// Distance of the curve from the top: time, symbol and the gaps between them.
     static let curveTop: CGFloat = 18 + 6 + 30 + 6
@@ -263,8 +274,9 @@ struct HourCell: View {
                 }
             }
             .frame(height: HourScale.height)
-            extra
-                .frame(height: 40, alignment: .top)
+            if extraHeight > 0 {
+                extra.frame(height: extraHeight, alignment: .top)
+            }
         }
         .overlay(alignment: .leading) {
             if newDay { Rectangle().fill(.white.opacity(0.35)).frame(width: 1) }
