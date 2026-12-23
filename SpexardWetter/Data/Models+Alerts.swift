@@ -21,6 +21,8 @@ struct WarningBlock: Decodable {
     let hinweisVeraltet: String?
     var warnungen: [DwdWarning]?
     var vorabinformationen: [DwdWarning]?
+    /// How many of the announced ones are over (set by `running(at:)`, no key of the server).
+    var endedCount: Int?
 
     /// The block without warnings that are over: a stored answer, or one just fetched, may still
     /// hold them. The DWD's own order stays.
@@ -28,6 +30,7 @@ struct WarningBlock: Decodable {
         var copy = self
         copy.warnungen = warnungen?.filter { !$0.isOver(at: reference) }
         copy.vorabinformationen = vorabinformationen?.filter { !$0.isOver(at: reference) }
+        copy.endedCount = totalCount - copy.totalCount
         return copy
     }
 
@@ -45,6 +48,20 @@ struct WarningBlock: Decodable {
     var top: DwdWarning? { warnings.first ?? preWarnings.first }
     var topIsPre: Bool { warnings.isEmpty && !preWarnings.isEmpty }
     var totalCount: Int { warnings.count + preWarnings.count }
+}
+
+/// What a stored answer without running warnings still says: nothing about now, only about then.
+enum StoredWarnings {
+    /// "Zuletzt (heute 17:35 Uhr) gab es keine." or "Die letzte bekannte Meldung (Stand heute
+    /// 17:35 Uhr) ist inzwischen abgelaufen." when `ended` of them have run out since.
+    static func sentence(ended: Int, stand: Date, reference: Date = Date()) -> String {
+        let when = Fmt.relativeDateTime(stand, reference: reference)
+        switch ended {
+        case ...0: return "Zuletzt (\(when)) gab es keine."
+        case 1: return "Die letzte bekannte Meldung (Stand \(when)) ist inzwischen abgelaufen."
+        default: return "Die \(ended) letzten bekannten Meldungen (Stand \(when)) sind inzwischen abgelaufen."
+        }
+    }
 }
 
 struct DwdWarning: Decodable, Identifiable {
@@ -72,9 +89,15 @@ struct DwdWarning: Decodable, Identifiable {
         return end < reference
     }
 
+    /// "aktiv" or "erwartet" by the clock: the word of a stored answer may be out of date.
+    func statusText(reference: Date) -> String? {
+        guard status != nil, let start = Fmt.parse(beginn) else { return status }
+        return start > reference ? "erwartet" : "aktiv"
+    }
+
     /// "bis morgen 10:43 Uhr", "ab heute 22:00 Uhr", "ohne Endzeit" (like the website's banner).
     func whenText(reference: Date) -> String {
-        if status == "erwartet", let start = Fmt.parse(beginn) {
+        if let start = Fmt.parse(beginn), start > reference {
             return "ab " + Fmt.relativeDateTime(start, reference: reference)
         }
         if let end = Fmt.parse(ende) {
@@ -106,6 +129,11 @@ struct NowcastResponse: Decodable {
         /// The headline of the server ("Trocken bis mindestens 19:35").
         let kurz: String?
         let text: String?
+
+        func isOver(at reference: Date) -> Bool {
+            guard let until = Fmt.parse(nowcastUntil) else { return false }
+            return until <= reference
+        }
     }
 
     struct Radar: Decodable {
@@ -149,10 +177,7 @@ struct NowcastResponse: Decodable {
     }
 
     /// The forecast of the answer is over: a stored answer from earlier says nothing about now.
-    func isOver(at reference: Date) -> Bool {
-        guard let until = Fmt.parse(summary?.nowcastUntil) else { return false }
-        return until <= reference
-    }
+    func isOver(at reference: Date) -> Bool { summary?.isOver(at: reference) ?? false }
 
     struct Step: Identifiable {
         let id: Int

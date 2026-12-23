@@ -126,7 +126,7 @@ struct HomeView: View {
                 DayDetailSheet(dayId: selection.id, model: model)
             }
             .sheet(isPresented: $showWarnings) {
-                WarningsSheet(block: model.warningBlock, reference: model.reference)
+                WarningsSheet(block: model.warningBlock, reference: model.reference, storedFrom: model.stored[.alerts]?.date)
             }
             .sheet(isPresented: $showPlaces) {
                 PlacePickerSheet(homeLabel: model.locationLabel)

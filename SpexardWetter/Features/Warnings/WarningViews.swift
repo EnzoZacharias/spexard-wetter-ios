@@ -75,7 +75,7 @@ struct WarningCard: View {
                     .padding(.vertical, 4)
                     .foregroundStyle(WarnLevel.ink(warning.stufe, pre: pre))
                     .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(WarnLevel.color(warning.stufe, pre: pre)))
-                if let status = warning.status {
+                if let status = warning.statusText(reference: reference) {
                     Text(status).font(.caption.weight(.semibold)).opacity(0.8)
                 }
             }
@@ -116,6 +116,28 @@ struct WarningCard: View {
     }
 }
 
+/// Instead of the all-clear while only a stored answer is at hand.
+struct UnknownWarnings: View {
+    /// Warnings of the stored answer that have run out since.
+    let ended: Int
+    let stand: Date
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "questionmark.circle").font(.title)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Aktuelle Warnungen unbekannt").font(.headline)
+                Text(StoredWarnings.sentence(ended: ended, stand: stand) + " Gerade kommt keine frische Antwort, im Zweifel auf dwd.de nachsehen.")
+                    .font(.footnote)
+                    .opacity(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .card()
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// All warnings and Vorabinformationen of the block, or the calm state.
 struct WarningList: View {
     let block: WarningBlock?
@@ -130,18 +152,7 @@ struct WarningList: View {
                     StateMessage(kind: .error, text: "Die Warnungen des DWD sind gerade nicht abrufbar (\(block.status ?? "unbekannt")).")
                         .card()
                 } else if block.totalCount == 0, let storedFrom {
-                    HStack(spacing: 12) {
-                        Image(systemName: "questionmark.circle").font(.title)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Aktuelle Warnungen unbekannt").font(.headline)
-                            Text("Zuletzt (\(Fmt.relativeDateTime(storedFrom, reference: Date()))) gab es keine. Gerade kommt keine frische Antwort, im Zweifel auf dwd.de nachsehen.")
-                                .font(.footnote)
-                                .opacity(0.85)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .card()
-                    .accessibilityElement(children: .combine)
+                    UnknownWarnings(ended: block.endedCount ?? 0, stand: storedFrom)
                 } else if block.totalCount == 0 {
                     HStack(spacing: 12) {
                         Image(systemName: "checkmark.shield.fill")
@@ -179,12 +190,14 @@ struct WarningList: View {
 struct WarningsSheet: View {
     let block: WarningBlock?
     let reference: Date
+    /// Set for a stored answer (a warning may end while the sheet is open).
+    var storedFrom: Date?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                WarningList(block: block, reference: reference)
+                WarningList(block: block, reference: reference, storedFrom: storedFrom)
                     .padding(16)
             }
             .screenBackground()

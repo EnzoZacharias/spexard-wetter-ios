@@ -72,14 +72,16 @@ enum SiriAnswers {
         guard let top = block.top else {
             let area = block.gebiet.map { " für \($0)" } ?? ""
             if offline {
-                return "Aktuelle Warnungen des DWD sind gerade nicht abrufbar. Zuletzt, \(Fmt.relativeDateTime(stand, reference: Date())), gab es keine."
+                return "Aktuelle Warnungen des DWD sind gerade nicht abrufbar. " + StoredWarnings.sentence(ended: block.endedCount ?? 0, stand: stand)
             }
             return "Keine amtliche Warnung des DWD\(area)." + offlineNote(stand, offline: offline)
         }
         let what = top.ereignis.map { $0.capitalized } ?? top.title
         var text: String
         if block.topIsPre {
-            text = "Vorabinformation des DWD: \(what), \(top.whenText(reference: reference))."
+            // the event may begin with the same word
+            let event = what.hasPrefix("Vorabinformation ") ? String(what.dropFirst(17)) : what
+            text = "Vorabinformation des DWD: \(event), \(top.whenText(reference: reference))."
         } else {
             let level = top.stufe.map { ", Stufe \($0)" } ?? ""
             text = "Amtliche Warnung des DWD vor \(what)\(level), \(top.whenText(reference: reference))."
