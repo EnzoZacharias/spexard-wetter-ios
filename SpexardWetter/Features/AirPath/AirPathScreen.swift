@@ -70,6 +70,8 @@ struct AirPathScreen: View {
             if let warmth = data.temperatur { AirWarmthCard(warmth: warmth, reference: data.reference, stored: stored) }
             SourceProblemsView(data.sourceErrors)
             Text(run(data)).font(.caption).opacity(0.75).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 2)
+        } else if data.hoehen.isEmpty, data.run != nil {
+            waiting("Der letzte Zugweg ist abgelaufen", "Er reicht nicht mehr bis jetzt, und ein neuer fehlt noch. Der Server rechnet ihn viermal am Tag.", data.sourceErrors ?? [])
         } else if data.hoehen.isEmpty {
             waiting("Noch kein Zugweg berechnet", "Der Server rechnet ihn viermal am Tag, nach einem Neustart dauert es etwa zehn Minuten.", (data.sourceErrors ?? []).filter { $0.message != "Noch kein Zugweg berechnet" })
         } else {
