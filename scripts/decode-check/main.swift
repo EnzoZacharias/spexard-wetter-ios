@@ -65,6 +65,20 @@ let checks: [String: Check] = [
         return "\(garden.perioden?.count ?? 0) Zeiträume Garten, \(station.perioden?.count ?? 0) Station"
     },
     "mock_karten": check(MapsResponse.self) { _ in "ok" },
+    "mock_boden": check(SoilResponse.self) { answer in
+        guard let soil = answer.boden, let course = soil.verlauf, let gauges = answer.pegel?.orte, !gauges.isEmpty else { return nil }
+        return "\(course.datum.count) Tage Boden, \(gauges.filter { $0.standCm != nil }.count) von \(gauges.count) Pegeln"
+    },
+    "mock_beste_zeit": check(BestTimeResponse.self) { answer in
+        answer.taetigkeiten.isEmpty ? nil : answer.taetigkeiten.map { "\($0.name) \($0.fenster?.count ?? 0)" }.joined(separator: ", ")
+    },
+    "mock_zugweg": check(AirPathResponse.self) { answer in
+        answer.hoehen.isEmpty ? "noch nicht berechnet" : answer.hoehen.map { "\($0.label): \($0.punkte.count) Stunden" }.joined(separator: ", ")
+    },
+    "mock_klima": check(ClimateResponse.self) { answer in
+        guard answer.tag != nil, answer.monat != nil, answer.jahr != nil, let stripes = answer.streifen else { return nil }
+        return "\(ClimateWords.days(answer.jahr).count) Tage, \(stripes.mittelC.count) Jahre"
+    },
 ]
 
 let folder = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "SpexardWetter/Resources"

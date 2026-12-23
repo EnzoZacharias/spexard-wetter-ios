@@ -1,0 +1,263 @@
+import Foundation
+
+// MARK: - /api/v1/zugweg
+
+/// Where the air is right now that arrives in the next 48 hours, for three heights: calculated
+/// backwards by the server with the wind of the GFS model.
+struct AirPathResponse: Decodable {
+    struct Run: Decodable {
+        /// "GFS Lauf 12 UTC"
+        let label: String?
+    }
+
+    struct Map: Decodable {
+        let bounds: RadarResponse.Bounds
+    }
+
+    /// What is at the place of the air at the moment.
+    struct There: Decodable {
+        /// "gemessen" (station of the DWD) or "modell" (GFS).
+        let art: String?
+        let station: String?
+        @Lenient var entfernungKm: Double?
+        let zeit: String?
+        /// Measured: mm in the last hour, model: mm/h.
+        @Lenient var regen: Double?
+        let satz: String?
+    }
+
+    /// The air that arrives at a full hour; without coordinates it comes from outside the map.
+    struct Point: Decodable, Identifiable {
+        let zeit: String
+        let lat: Double?
+        let lon: Double?
+        @Lenient var km: Double?
+        let richtung: String?
+        let ort: String?
+        /// In about two of three cases the true place is nearer than this.
+        @Lenient var unsicherKm: Double?
+        @Lenient var laufDavorKm: Double?
+        /// No connection to the air of the hour before.
+        let abgerissen: Bool?
+        @Lenient var hoeheTemperatur: Double?
+        @Lenient var da: There?
+        /// Way from now to the arrival as `[lat, lon]`.
+        let weg: [[Double]]?
+        let satz: String?
+
+        var id: String { zeit }
+        var arrival: Date? { Fmt.parse(zeit) }
+
+        /// It rains or snows there right now.
+        var isWet: Bool { (da?.regen ?? 0) >= 0.1 }
+    }
+
+    struct Height: Decodable, Identifiable {
+        let id: String
+        /// "1,5 km"
+        let label: String
+        let wofuer: String?
+        let punkte: [Point]
+    }
+
+    struct Rain: Decodable {
+        let satz: String?
+    }
+
+    /// Where the air of an arrival was one, two and three days before.
+    struct AirMass: Decodable, Identifiable {
+        struct Stop: Decodable, Identifiable {
+            let vorH: Int
+            let ort: String?
+            let meer: Bool?
+            @Lenient var temperatur: Double?
+
+            var id: Int { vorH }
+        }
+
+        let ankunft: String?
+        let inH: Int
+        let art: String?
+        @Lenient var meerAnteil: Double?
+        @Lenient var temperatur: Double?
+        let stationen: [Stop]?
+        let satz: String?
+        let wirkung: String?
+
+        var id: Int { inH }
+    }
+
+    /// Temperature of the air in 1.5 km height above the location.
+    struct Warmth: Decodable {
+        /// "warm" | "kalt" | ...
+        let art: String?
+        let satz: String?
+        let time: [String]?
+        let werte: Series<Double>?
+    }
+
+    let generatedAt: String?
+    let location: MapsResponse.Location?
+    @Lenient var run: Run?
+    let stand: String?
+    let map: Map
+    let hoehen: [Height]
+    @Lenient var regenAufDemWeg: Rain?
+    let regenBekannt: Bool?
+    let luftmasse: [AirMass]?
+    @Lenient var temperatur: Warmth?
+    let sourceErrors: [SourceProblem]?
+    let attribution: [String]?
+
+    var reference: Date { APIClient.reference(stand ?? generatedAt) }
+}
+
+extension AirPathResponse.Height {
+    /// The hours that are still to come (a stored answer begins in the past).
+    func coming(at reference: Date) -> [AirPathResponse.Point] {
+        punkte.filter { point in
+            guard let arrival = point.arrival else { return false }
+            return arrival > reference
+        }
+    }
+}
+
+/// Lines and boxes of the air path in degrees, for the map.
+enum AirPathShape {
+    struct Spot: Equatable {
+        let lat: Double
+        let lon: Double
+    }
+
+    /// The path of a height as lines that begin at home: a new one where the air is torn apart or comes
+    /// from outside the map.
+    static func lines(_ points: [AirPathResponse.Point], home: Spot?) -> [[Spot]] {
+        var out: [[Spot]] = [home.map { [$0] } ?? []]
+        for point in points {
+            guard let lat = point.lat, let lon = point.lon else {
+                out.append([])
+                continue
+            }
+            if point.abgerissen == true { out.append([]) }
+            out[out.count - 1].append(Spot(lat: lat, lon: lon))
+        }
+        return out.filter { $0.count > 1 }
+    }
+
+    /// The way of one hour from now to the arrival.
+    static func way(_ point: AirPathResponse.Point) -> [Spot] {
+        (point.weg ?? []).compactMap { $0.count == 2 ? Spot(lat: $0[0], lon: $0[1]) : nil }
+    }
+
+    /// The box around the spots with some room, at least 3 degrees high and 5 wide.
+    static func box(_ spots: [Spot]) -> RadarResponse.Bounds? {
+        guard let south = spots.map(\.lat).min(), let north = spots.map(\.lat).max(),
+              let west = spots.map(\.lon).min(), let east = spots.map(\.lon).max() else { return nil }
+        let high = max(north - south, 3) * 0.6
+        let wide = max(east - west, 5) * 0.6
+        let middle = Spot(lat: (north + south) / 2, lon: (east + west) / 2)
+        return RadarResponse.Bounds(south: middle.lat - high, west: middle.lon - wide, north: middle.lat + high, east: middle.lon + wide)
+    }
+
+    /// What the map opens with: home and the air of the next 12 hours, up to 24 hours if it is not far.
+    static func opening(_ points: [AirPathResponse.Point], home: Spot?, reference: Date) -> RadarResponse.Bounds? {
+        var spots = home.map { [$0] } ?? []
+        for point in points {
+            guard let lat = point.lat, let lon = point.lon, let arrival = point.arrival else { continue }
+            let hours = arrival.timeIntervalSince(reference) / 3600
+            if hours <= 12 || (hours <= 24 && (point.km ?? .infinity) <= 900) { spots.append(Spot(lat: lat, lon: lon)) }
+        }
+        return box(spots)
+    }
+}
+
+extension Endpoint {
+    static let airPath = Endpoint(path: "/api/v1/zugweg", mock: "mock_zugweg")
+}
+
+/// Choice and texts of the air path that need no view.
+enum AirPathWords {
+    /// The height the page opens with: rain moves with this wind.
+    static let firstHeight = "mitte"
+    private static let firstHours: Double = 6
+
+    /// The hour the page opens with: the air that arrives in about six hours, if its place is known.
+    static func firstIndex(_ points: [AirPathResponse.Point], reference: Date) -> Int {
+        var best = 0
+        var distance = Double.infinity
+        for (i, point) in points.enumerated() {
+            guard point.lat != nil, let arrival = point.arrival else { continue }
+            let off = abs(arrival.timeIntervalSince(reference) / 3600 - firstHours)
+            if off < distance { (best, distance) = (i, off) }
+        }
+        return best
+    }
+
+    /// "21 Uhr", on other days "Do 3 Uhr".
+    static func hour(_ date: Date, reference: Date) -> String {
+        let hour = "\(Fmt.calendar.component(.hour, from: date))\u{00A0}Uhr"
+        return Fmt.calendar.isDate(date, inSameDayAs: reference) ? hour : "\(Fmt.weekdayShort(date)) \(hour)"
+    }
+
+    /// "in 6 Stunden"
+    static func ahead(_ date: Date, reference: Date) -> String {
+        let hours = max(1, Int((date.timeIntervalSince(reference) / 3600).rounded()))
+        return hours == 1 ? "in 1 Stunde" : "in \(hours) Stunden"
+    }
+
+    /// Midnight first, then noon, then 6 and 18 o'clock: the order in which hours get a label. Nil = none.
+    static func rank(_ date: Date) -> Int? {
+        switch Fmt.calendar.component(.hour, from: date) {
+        case 0: return 0
+        case 12: return 1
+        case 6, 18: return 2
+        default: return nil
+        }
+    }
+
+    /// Where the measured or calculated value comes from.
+    static func source(_ there: AirPathResponse.There?) -> String? {
+        guard let there else { return nil }
+        if there.art == "modell" { return "Berechnet vom Modell GFS. Messwerte gibt es hier nur aus NRW und der Umgebung." }
+        var text = "Gemessen"
+        if let time = Fmt.parse(there.zeit) { text += " um \(Fmt.time(time)) Uhr" }
+        if let km = there.entfernungKm { text += ", \(Fmt.value(km, 0, "km")) neben dem berechneten Ort" }
+        return text + "."
+    }
+
+    /// How sure the place is, and what the run before said.
+    static func certainty(_ point: AirPathResponse.Point) -> String? {
+        guard let off = point.unsicherKm else { return nil }
+        var text = "In etwa zwei von drei Fällen stimmt der Ort auf \(Fmt.value(off, 0, "km")) genau, so groß ist der Kreis auf der Karte."
+        if let before = point.laufDavorKm {
+            text += before < 10
+                ? " Der Lauf davor sah die Luft an derselben Stelle."
+                : " Der Lauf davor sah sie \(Fmt.value(roundKm(before), 0, "km")) daneben."
+        }
+        return text
+    }
+
+    /// No false precision: tens below 100 km, fifties below 1000 km, then hundreds.
+    static func roundKm(_ km: Double) -> Double {
+        let step: Double = km < 100 ? 10 : (km < 1000 ? 50 : 100)
+        return max((km / step).rounded() * step, 10)
+    }
+
+    /// The air of the same hour in the other heights comes from somewhere else.
+    static func others(_ heights: [AirPathResponse.Height], except id: String, at zeit: String) -> [(height: AirPathResponse.Height, point: AirPathResponse.Point)] {
+        heights.compactMap { height in
+            guard height.id != id, let point = height.punkte.first(where: { $0.zeit == zeit }), point.lat != nil else { return nil }
+            return (height, point)
+        }
+    }
+
+    static func othersText(_ others: [(height: AirPathResponse.Height, point: AirPathResponse.Point)]) -> String? {
+        guard !others.isEmpty else { return nil }
+        let parts = others.enumerated().map { i, item in
+            "in \(item.height.label)\(i == 0 ? " Höhe" : "") \(Fmt.value(item.point.km, 0, "km")) im \(item.point.richtung ?? "")"
+        }
+        return "Zur selben Stunde kommt in anderen Höhen andere Luft an. Sie ist jetzt \(parts.joined(separator: ", "))."
+    }
+
+    static func massTitle(_ hours: Int) -> String { hours == 0 ? "Jetzt" : "In \(hours) Stunden" }
+}

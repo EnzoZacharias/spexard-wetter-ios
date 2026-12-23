@@ -10,16 +10,16 @@ struct RuleCheck {
 
     init(folder: String) { self.folder = folder }
 
-    private func answer<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
+    func answer<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
         try APIClient.decode(Data(contentsOf: URL(fileURLWithPath: "\(folder)/\(name).json")), as: type)
     }
 
-    private mutating func expect<V: Equatable>(_ what: String, _ value: V, _ expected: V) {
+    mutating func expect<V: Equatable>(_ what: String, _ value: V, _ expected: V) {
         count += 1
         if value != expected { problems.append("\(what): \(value) statt \(expected)") }
     }
 
-    private func time(_ text: String) -> Date { Fmt.parse(text) ?? .distantPast }
+    func time(_ text: String) -> Date { Fmt.parse(text) ?? .distantPast }
 
     mutating func run() throws {
         try dayParts()
@@ -29,6 +29,7 @@ struct RuleCheck {
         try nowcast()
         try air()
         try history()
+        try pages()
         times()
         texts()
     }
