@@ -31,6 +31,10 @@ struct AttentionCard: View {
             return .regenmenge
         case "pollenflug", "uv_index", "luftqualitaet", "biowetter":
             return .umwelt
+        case "bodenfeuchte", "nfk", "frosteindringtiefe", "bodentemperatur", "pegelstand", "mittleres_hochwasser", "informationswert":
+            return .boden
+        case "warmluftadvektion", "trajektorie":
+            return .zugweg
         default:
             return nil
         }
