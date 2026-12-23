@@ -23,6 +23,7 @@ struct RunsScreen: View {
                     if let data = ai.value {
                         AIModelCards(data: data, classic: models.value).id("ki")
                     }
+                    SourceProblemsView((runs.value?.sourceErrors ?? []) + (ai.value?.sourceErrors ?? []))
                     StandFooter(date: runs.date, fromCache: runs.fromCache, sources: "Wetterdaten: Open-Meteo.com (CC BY 4.0) · Modelle: ECMWF, NOAA GFS, DWD ICON")
                 }
                 .padding(16)

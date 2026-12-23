@@ -25,6 +25,7 @@ struct RoadScreen: View {
                         }
                         if let station = data.station { SnowDepthCard(station: station) }
                     }
+                    SourceProblemsView((road.value?.sourceErrors ?? []) + (winter.value?.sourceErrors ?? []))
                     StandFooter(
                         date: road.date,
                         fromCache: road.fromCache,
@@ -56,8 +57,14 @@ struct RoadScreen: View {
 
     @ViewBuilder
     private func roadCards(_ data: RoadResponse) -> some View {
-        if data.aktiv == false || data.hours.isEmpty {
+        if data.aktiv == false {
             StateMessage(kind: .empty, text: "Der DWD rechnet die Fahrbahntemperatur nur von Oktober bis April.").card()
+        } else if data.hours.isEmpty {
+            // the source failed (its reason stands below), or the stored answer is over
+            StateMessage(kind: .error, text: "Die Fahrbahntemperatur des DWD ist gerade nicht verfügbar. Ob es glatt wird, lässt sich hier im Moment nicht sagen.") {
+                await road.reload()
+            }
+            .card()
         } else {
             RoadSentenceCard(data: data)
             GlossaryNotesView(["strassentemperatur", "reifglaette"])

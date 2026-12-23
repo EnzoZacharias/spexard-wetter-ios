@@ -106,10 +106,12 @@ struct RainSumsScreen: View {
             if let gauge = data.regenmesser, let text = RainSumWords.gauge(gauge, place: name) {
                 RainGaugeCard(gauge: gauge, text: text)
             }
+            SourceProblemsView(data.sourceErrors)
             StandFooter(date: loader.date, fromCache: loader.fromCache, sources: footer(data))
         } else {
             StateMessage(kind: .empty, text: "Der Server lädt gerade die Messungen der letzten 30 Tage. Das dauert nach dem ersten Start wenige Minuten.")
                 .card()
+            SourceProblemsView(data.sourceErrors)
         }
     }
 
