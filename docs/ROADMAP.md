@@ -199,7 +199,7 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
 ### Nacht 22./23.12.
 
 - [x] Startseite geordnet: Glätte und Regen oben, dann Stunden, Tage und Bericht, danach was auffällt, die Werte von jetzt,
-      Rennrad, Weihnachten und Umwelt; jede Aussage nur einmal (Glätte steht bei der amtlichen Warnung, sonst in der Zeile
+      die beste Zeit, Weihnachten und Umwelt; jede Aussage nur einmal (Glätte steht bei der amtlichen Warnung, sonst in der Zeile
       zur Straße, sonst als Hinweis: `GlossaryNotes.once`)
 - [x] Neue Seiten wie die alten: Farben am Tag, neu laden beim Zurückkehren, Grund für einen gespeicherten Stand; fehlt ein
       Kartenbild, steht dort warum, mit „Noch einmal“
@@ -258,6 +258,8 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
       Seite nicht kennt (`-screen zugweg -option fehlt`) oder noch rechnet (`-scenario leer`)
 - [x] Mehr → Einordnung (`/api/v1/klima`), auch oben in der Historie: Tag, zwölf Monate, Monat und Klimastreifen
 - [x] Messwerte: Vergleich mit gestern um dieselbe Stunde an derselben Station (`Data/Models+Yesterday.swift`)
+- [x] Zeitachse der Diagramme an einer Stelle (`ChartAxes.times`): keine angeschnittene Stunde am rechten Rand; im Januar
+      stehen unter den Verläufen seit Neujahr Tage statt Monate; am Rand der Zugweg-Karte keine halbe Uhrzeit
 
 ## Als Nächstes
 
@@ -276,8 +278,8 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
       erlaubt 60 Suchen je Tag und Besucher; Aktualisierung stündlich)
 - [ ] Umwelt & Himmel auf dem Gerät prüfen (der Pi hat `/api/v1/umwelt` seit 2.0.0.dev7, Form wie die Beispieldaten);
       das mitgelieferte Lexikon hat die neuen Einträge
-- [ ] Stationsnamen des DWD stehen so da, wie der DWD sie schreibt („Guetersloh/Ems“, „Lippspringe, Bad“, „Delbrueck“);
-      schöner wäre eine Anzeigeform vom Server (an über 30 Stellen der App benutzt, daher nicht in der App umgeschrieben)
+- [ ] Zugweg auf dem Gerät prüfen: Regler ziehen, Film, Tipp auf einen Punkt der Karte; Boden und Einordnung mit dem Finger
+- [ ] Querformat auch für die eigenen Diagramme (Boden, Pegel, Einordnung, Straße, Trend, Historie, Polarwirbel, Skew-T)
 - [ ] Lexikon: zwei (i)-Knöpfe nebeneinander bei Ensembles und
       Modellgüte (gewollt: zwei Begriffe), evtl. als ein Knopf mit Auswahl
 - [ ] Auf dem Gerät prüfen, was der Simulator nicht zeigt: Tick und Ablesezeile unter dem Finger, Rasten der Stundenleiste,
