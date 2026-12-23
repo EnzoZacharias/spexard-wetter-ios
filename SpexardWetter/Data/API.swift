@@ -145,6 +145,14 @@ struct APIClient {
         return Fmt.parse(generatedAt) ?? Date()
     }
 
+    /// Without the cache of the system: `ResponseCache` alone keeps answers, and those that must not
+    /// stay on the device (`Endpoint.keep`) are written nowhere.
+    private static let session: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCache = nil
+        return URLSession(configuration: config)
+    }()
+
     /// `-mock -scenario regen`: made-up test answers for the screenshots
     /// (`mock_<name>_szenario_regen.json`), only in mock mode.
     static var mockScenario: String? {
@@ -248,14 +256,6 @@ struct APIClient {
         guard let i = args.firstIndex(of: "-offline"), args.indices.contains(i + 1) else { return nil }
         return Double(args[i + 1])
     }
-
-    /// Without the cache of the system: `ResponseCache` alone keeps answers, and those that must not
-    /// stay on the device (`Endpoint.keep`) are written nowhere.
-    private static let session: URLSession = {
-        let config = URLSessionConfiguration.ephemeral
-        config.urlCache = nil
-        return URLSession(configuration: config)
-    }()
 
     private func download(base: String, path: String, timeout: TimeInterval) async throws -> Data {
         guard let url = URL(string: base + path) else { throw APIError.badURL(base) }
