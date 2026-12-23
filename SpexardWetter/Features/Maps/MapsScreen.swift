@@ -264,7 +264,11 @@ struct MapsScreen: View {
                     }
                     .padding(4)
                 }
-                .onAppear { if let id = active?.id { proxy.scrollTo(id, anchor: .center) } }
+                .task(id: active?.id) {
+                    // the row has its width only after the first layout
+                    try? await Task.sleep(nanoseconds: 100_000_000)
+                    if let id = active?.id { withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) } }
+                }
             }
             .background(.ultraThinMaterial, in: Capsule())
 

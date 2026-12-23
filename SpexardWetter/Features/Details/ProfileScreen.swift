@@ -219,7 +219,6 @@ struct SoundingContent: View {
                 HStack(spacing: 2) {
                     Text("Gehobene Luftpakete").font(.caption2.weight(.semibold)).opacity(0.75)
                     InfoButton("cape", compact: true)
-                    InfoButton("cin", compact: true)
                 }
             }
             ForEach(Array((data.pakete ?? []).enumerated()), id: \.offset) { _, p in

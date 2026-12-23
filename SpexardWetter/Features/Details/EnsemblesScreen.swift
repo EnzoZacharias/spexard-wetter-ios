@@ -166,7 +166,7 @@ struct PlumeCard: View {
                     if let b = band.first(where: { $0.0 == date }) { text += ", 80 % der Läufe \(Fmt.temp(b.1)) bis \(Fmt.temp(b.2))" }
                     return text
                 }
-                .frame(height: 260)
+                .frame(height: 340)
                 .accessibilityLabel("Temperaturfahne des Ensembles")
                 .accessibilityValue("Median von \(Fmt.temp(median.points.map(\.value).min())) bis \(Fmt.temp(median.points.map(\.value).max()))")
             } else {

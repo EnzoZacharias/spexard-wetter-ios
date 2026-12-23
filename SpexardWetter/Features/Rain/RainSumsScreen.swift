@@ -259,6 +259,7 @@ struct RainSumsTable: View {
     let periods: [RainSumsResponse.Period]
     let current: String
     let place: String
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var radius: String {
         let km = periods.compactMap { $0.umkreis?.km }.first ?? 5
@@ -275,7 +276,7 @@ struct RainSumsTable: View {
                         .gridColumnAlignment(.leading)
                     Text("gefallen")
                     Text("üblich")
-                    Text(radius)
+                    if !typeSize.isAccessibilitySize { Text(radius) }
                 }
                 .font(.caption)
                 .opacity(0.8)
@@ -284,7 +285,7 @@ struct RainSumsTable: View {
                         Text(p.label).fontWeight(p.id == current ? .bold : .regular)
                         Text(RainSumWords.mm(p.standortMm)).fontWeight(.semibold)
                         Text(p.normalMm == nil ? "–" : RainSumWords.mm(p.normalMm))
-                        Text(RainSumWords.around(p))
+                        if !typeSize.isAccessibilitySize { Text(RainSumWords.around(p)) }
                     }
                     .font(.subheadline.monospacedDigit())
                     .lineLimit(1)
@@ -293,6 +294,12 @@ struct RainSumsTable: View {
             }
             // four columns do not fit with the largest text sizes
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            if typeSize.isAccessibilitySize {
+                // the fourth column would only be readable with a magnifier
+                Text("\(radius): " + periods.filter { $0.anteilPct != nil }.map { "\(RainSumWords.around($0)) in \($0.label)n" }.joined(separator: ", "))
+                    .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             VStack(spacing: 14) {
                 ForEach(periods.filter { $0.anteilPct != nil }) { p in
                     RainShareBar(period: p)
