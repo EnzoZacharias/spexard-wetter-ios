@@ -74,7 +74,7 @@ struct WarningCard: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .foregroundStyle(WarnLevel.ink(warning.stufe, pre: pre))
-                    .background(Capsule().fill(WarnLevel.color(warning.stufe, pre: pre)))
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(WarnLevel.color(warning.stufe, pre: pre)))
                 if let status = warning.status {
                     Text(status).font(.caption.weight(.semibold)).opacity(0.8)
                 }
