@@ -158,6 +158,7 @@ struct MoreScreen: View {
                 }
                 .padding(16)
             }
+            .screenshotAtBottom()
             .screenBackground()
             .navigationTitle("Mehr")
             .navigationDestination(for: MoreDestination.self) { destination in

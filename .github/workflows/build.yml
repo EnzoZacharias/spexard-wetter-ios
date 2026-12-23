@@ -104,6 +104,7 @@ jobs:
           xcrun simctl location "$DEVICE" set 52.28,8.05 || true
           WAIT=10 shot standort -myLocation
           shot mehr -tab mehr
+          shot mehr-unten -tab mehr -scrollBottom
           shot warnungen -screen warnungen
           WAIT=14 shot radar -tab radar
           WAIT=12 shot radar-prognose -tab radar -radarFrame 30
@@ -134,7 +135,9 @@ jobs:
           shot ensembles-tage -screen ensembles -option tage
           shot trend -screen trend
           shot grosswetterlage -screen grosswetterlage
+          shot grosswetterlage-unten -screen grosswetterlage -scrollBottom
           shot profil -screen profil
+          shot profil-unten -screen profil -scrollBottom
           shot profil-schnitt -screen profil -option icon_d2
           shot modellguete -screen modellguete
           shot status -screen status
@@ -175,16 +178,21 @@ jobs:
           shot strasse -screen strasse
           shot strasse-glaette -screen strasse -scenario glaette
           shot strasse-winter -screen strasse -scrollBottom
+          # the DWD delivers no road temperature (mock_strasse_szenario_ausfall.json)
+          shot strasse-ausfall -screen strasse -scenario ausfall
           shot glaette-home -scenario glaette
           shot glaette-weihnacht -scenario glaette -scrollTo winter
           shot rennrad -scrollTo rennrad
           shot rennrad-tage -showBriefing
+          # the server is gone and the stored answer is of yesterday: its "morgen" is today now
+          shot rennrad-gestern -scrollTo rennrad -time 2026-11-05T10:30+01:00 -offline 17
           shot laeufe -screen laeufe
           shot laeufe-temperatur -screen laeufe -option tmax
           shot laeufe-ki -screen laeufe -scrollBottom
           shot skewt -screen skewt -option 850
           shot hodograph -screen skewt -scrollBottom
           shot dwdberichte -screen dwdberichte
+          shot dwdberichte-warnungen -screen dwdberichte -option mittelfrist -scrollBottom
           shot dwdberichte-nrw -screen dwdberichte -option nrw
           xcrun simctl ui "$DEVICE" appearance dark
           shot home-dark

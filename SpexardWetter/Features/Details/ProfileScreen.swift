@@ -68,6 +68,7 @@ struct ProfileScreen: View {
             await load(force: true)
         }
         .task(id: view) { await load(force: false) }
+        .screenshotAtBottom()
         .screenBackground()
         .navigationTitle("Profil")
         .navigationBarTitleDisplayMode(.inline)

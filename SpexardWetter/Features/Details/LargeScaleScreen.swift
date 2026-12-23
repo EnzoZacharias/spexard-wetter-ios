@@ -37,6 +37,7 @@ struct LargeScaleScreen: View {
             async let b: Void = catalog.loadIfNeeded(.gwlCatalog, maxAge: 86_400)
             _ = await (a, b)
         }
+        .screenshotAtBottom()
         .screenBackground()
         .navigationTitle("Großwetterlage")
         .navigationBarTitleDisplayMode(.inline)
