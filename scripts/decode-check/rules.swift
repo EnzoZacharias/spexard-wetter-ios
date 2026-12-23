@@ -285,6 +285,10 @@ extension RuleCheck {
         expect("gegen gestern", warmth.map { [$0.change, $0.detail].map { $0.replacingOccurrences(of: "\u{00A0}", with: " ") } }, ["2,0 Grad kälter", "heute 5,4 °C, gestern 7,4 °C"])
         expect("ein alter Messwert ist nicht jetzt", AgainstYesterday(answer, reference: time("2026-11-04T22:00+01:00")) == nil, true)
         let short = try self.answer("mock_messwerte_24", as: MeasurementsResponse.self)
+        let hours = short.time.map { Fmt.parse($0) }
+        let before = AgainstYesterday.dayBefore(answer, of: hours)
+        expect("der Vortag zu jeder Stunde", before.compactMap { $0 }.count, 24)
+        expect("und zur letzten der Wert von gestern", before.last, 7.4)
         expect("24 Stunden reichen nicht bis gestern", AgainstYesterday(short, reference: APIClient.reference(short.generatedAt)) == nil, true)
     }
 }

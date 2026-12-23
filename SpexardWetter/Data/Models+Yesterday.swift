@@ -75,4 +75,16 @@ struct AgainstYesterday: Equatable {
         let detail = "heute \(Fmt.value(today, measure.decimals, measure.unit)), gestern \(Fmt.value(yesterday, measure.decimals, measure.unit))"
         return Row(id: measure.key, label: measure.label, change: change, detail: detail, station: found.station.name ?? found.station.id)
     }
+
+    /// The temperatures 24 hours before each of `times`, for a line behind today's curve.
+    static func dayBefore(_ answer: MeasurementsResponse, of times: [Date?]) -> [Double?] {
+        var known: [Date: Double] = [:]
+        for (at, value) in zip(answer.time, answer.series("temperature_c")?.values ?? []) {
+            if let at = Fmt.parse(at), let value { known[at] = value }
+        }
+        return times.map { at in
+            guard let at, let before = Fmt.calendar.date(byAdding: .day, value: -1, to: at) else { return nil }
+            return known[before]
+        }
+    }
 }

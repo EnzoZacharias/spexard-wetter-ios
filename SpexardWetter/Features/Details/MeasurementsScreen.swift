@@ -89,6 +89,13 @@ struct MeasurementsContent: View {
         }
     }
 
+    /// Yesterday's temperatures behind those of the last 24 hours.
+    private var dayBefore: [ChartSeries] {
+        guard let longer, longer.time.count > data.time.count else { return [] }
+        let line = ChartSeries("Vortag", color: .white.opacity(0.6), dashed: true, times: times, values: AgainstYesterday.dayBefore(longer, of: times))
+        return line.isEmpty ? [] : [line]
+    }
+
     @ViewBuilder
     private func charts(_ domain: ClosedRange<Date>) -> some View {
         let temp = data.series("temperature_c")
@@ -100,8 +107,8 @@ struct MeasurementsContent: View {
                 unit: "°C",
                 series: [
                     ChartSeries("Temperatur", color: Palette.warm, times: times, values: temp?.values ?? []),
-                    ChartSeries("Taupunkt", color: Palette.cold, dashed: true, times: times, values: dew?.values ?? []),
-                ],
+                    ChartSeries("Taupunkt", color: Palette.cold, times: times, values: dew?.values ?? []),
+                ] + dayBefore,
                 domain: domain,
                 nights: nights,
                 minSpan: 4,
