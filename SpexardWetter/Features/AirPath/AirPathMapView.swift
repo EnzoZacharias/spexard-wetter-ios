@@ -184,6 +184,26 @@ struct AirPathMapView: UIViewRepresentable {
             map.setVisibleMapRect(RadarOverlay(bounds: box).boundingMapRect, edgePadding: AirPathMapView.padding, animated: animated)
         }
 
+        /// An hour that the edge of the map would cut in two stays away until the map is moved.
+        private func hideCutHours(on map: MKMapView) {
+            for case let hour as LabelAnnotation in map.annotations where hour.rank != nil {
+                guard let view = map.view(for: hour) as? AirLabelView else { continue }
+                let at = map.convert(hour.coordinate, toPointTo: map)
+                let size = view.bounds.size
+                let place = CGRect(
+                    x: at.x + view.centerOffset.x - size.width / 2,
+                    y: at.y + view.centerOffset.y - size.height / 2,
+                    width: size.width,
+                    height: size.height
+                )
+                view.isCut = !map.bounds.contains(place)
+            }
+        }
+
+        func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) { hideCutHours(on: mapView) }
+
+        func mapView(_ mapView: MKMapView, didAdd views: [MKAnnotationView]) { hideCutHours(on: mapView) }
+
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             if let circle = overlay as? DoubtCircle {
                 let renderer = MKCircleRenderer(circle: circle)
@@ -273,6 +293,15 @@ final class AirDotView: MKAnnotationView {
 /// "12 Uhr" above a dot; MapKit hides hours that would cover a more important one.
 final class AirLabelView: MKAnnotationView {
     private let label = UILabel()
+    private var plate: UIColor?
+    /// Not completely on the map: nothing is drawn.
+    var isCut = false {
+        didSet {
+            guard isCut != oldValue else { return }
+            label.isHidden = isCut
+            backgroundColor = isCut ? .clear : plate
+        }
+    }
 
     override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
@@ -296,7 +325,10 @@ final class AirLabelView: MKAnnotationView {
         label.text = hour.text
         label.font = .monospacedDigitSystemFont(ofSize: chosen ? 14 : 12, weight: .semibold)
         label.textColor = chosen ? .black : .white
-        backgroundColor = chosen ? .white : AirPathMapView.dark.withAlphaComponent(0.78)
+        plate = chosen ? .white : AirPathMapView.dark.withAlphaComponent(0.78)
+        // a used view may come back as another hour
+        isCut = false
+        backgroundColor = plate
         label.sizeToFit()
         let size = CGSize(width: label.frame.width + 10, height: label.frame.height + 4)
         frame = CGRect(origin: frame.origin, size: size)
