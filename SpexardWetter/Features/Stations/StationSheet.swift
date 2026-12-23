@@ -48,7 +48,7 @@ struct StationSheet: View {
     private var whereLine: String {
         var parts = [StationWords.whereText(station, place: place)]
         if let height = station.hoeheM { parts.append("\(Fmt.number(height, decimals: 0)) m über dem Meer") }
-        if let time = Fmt.parse(station.zeit) { parts.append("gemessen um \(Fmt.time(time)) Uhr") }
+        if let time = Fmt.parse(station.zeit) { parts.append("gemessen um \(StationWords.clock(time, reference: data.reference))") }
         return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 

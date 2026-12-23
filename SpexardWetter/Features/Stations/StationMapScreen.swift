@@ -78,6 +78,7 @@ struct StationMapScreen: View {
             }
             mapCard(data, q)
             rankings(data, q).id("lists")
+            SourceProblemsView(data.sourceErrors)
             StandFooter(date: loader.date, fromCache: loader.fromCache, sources: footer(data))
         } else {
             StateMessage(kind: .empty, text: data.sourceErrors?.first?.message ?? "Gerade liegen keine Messwerte vor.").card()
@@ -111,7 +112,7 @@ struct StationMapScreen: View {
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(StationWords.measured(q) ?? "").font(.footnote.weight(.semibold))
+                    Text(StationWords.measured(q, reference: data.reference) ?? "").font(.footnote.weight(.semibold))
                     Spacer(minLength: 8)
                     Text("Station antippen").font(.footnote).opacity(0.85)
                 }

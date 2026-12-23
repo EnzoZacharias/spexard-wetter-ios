@@ -142,6 +142,7 @@ struct SatelliteScreen: View {
                 SatelliteColorKey(colors: colors)
             }
             about(shown)
+            SourceProblemsView(data.sourceErrors)
             StandFooter(date: loader.date, fromCache: loader.fromCache, sources: data.quelle ?? "Bild: EUMETSAT, Meteosat")
         } else {
             StateMessage(kind: .empty, text: data.sourceErrors?.first?.message ?? "Gerade gibt es kein Satellitenbild.").card()

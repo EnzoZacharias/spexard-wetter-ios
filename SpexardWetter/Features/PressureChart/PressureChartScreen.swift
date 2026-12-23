@@ -133,6 +133,7 @@ struct PressureChartScreen: View {
             chartCard(data, frame)
             PressureFactsCard(frame: frame)
             PressureGuideCard(open: $guideOpen).id("guide")
+            SourceProblemsView(data.sourceErrors)
             StandFooter(date: loader.date, fromCache: loader.fromCache, sources: footer(data))
         } else {
             StateMessage(kind: .empty, text: data.sourceErrors?.first?.message ?? "Der Server hat noch keine Wetterkarte berechnet.").card()

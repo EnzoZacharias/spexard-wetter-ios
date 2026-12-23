@@ -48,6 +48,9 @@ struct SourceProblemsView: View {
         case "dwd-mittelfrist": return "Mittelfristbericht des DWD"
         case "dwd-warnungen": return "Warnungen des DWD"
         case "dwd-nrw": return "Bericht des DWD für NRW"
+        case "dwd-synop": return "Stationsmeldungen des DWD"
+        case "noaa-gfs": return "Wettermodell GFS"
+        case "eumetsat": return "Satellitenbilder von EUMETSAT"
         case "brightsky": return "Bright Sky (DWD)"
         default:
             if source.hasPrefix("open-meteo") { return "Open-Meteo" }

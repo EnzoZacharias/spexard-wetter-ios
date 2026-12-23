@@ -85,6 +85,11 @@ struct StationMapResponse: Decodable {
     let zuhause: Home?
     let sourceErrors: [SourceProblem]?
     let attribution: [String]?
+
+    /// "Now" of the answer: the real clock, or the time of the example data in mock mode.
+    var reference: Date {
+        (APIClient.isMock ? Fmt.parse(generatedAt) : nil) ?? Date()
+    }
 }
 
 extension Endpoint {
@@ -136,10 +141,16 @@ enum StationWords {
     }
 
     /// "Gemessen um 17:20 Uhr", for sums and gusts "Stunde bis 17:00 Uhr".
-    static func measured(_ q: StationMapResponse.Quantity) -> String? {
+    static func measured(_ q: StationMapResponse.Quantity, reference: Date) -> String? {
         guard let end = Fmt.parse(q.zeitBis) else { return nil }
-        if q.isHourly { return "Stunde bis \(Fmt.time(end)) Uhr" }
-        return "Gemessen um \(Fmt.time(end)) Uhr"
+        return (q.isHourly ? "Stunde bis " : "Gemessen um ") + clock(end, reference: reference)
+    }
+
+    /// "17:20 Uhr", in a stored answer of another day "17:20 Uhr am Di 22.12.".
+    static func clock(_ date: Date, reference: Date) -> String {
+        let time = "\(Fmt.time(date)) Uhr"
+        if Fmt.calendar.isDate(date, inSameDayAs: reference) { return time }
+        return "\(time) am \(Fmt.weekdayShort(date)) \(Fmt.dayMonth(date))"
     }
 
     /// What the height alone does to the temperature, nil for a station about as high as home.
