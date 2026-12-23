@@ -10,16 +10,16 @@ struct RuleCheck {
 
     init(folder: String) { self.folder = folder }
 
-    private func answer<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
+    func answer<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
         try APIClient.decode(Data(contentsOf: URL(fileURLWithPath: "\(folder)/\(name).json")), as: type)
     }
 
-    private mutating func expect<V: Equatable>(_ what: String, _ value: V, _ expected: V) {
+    mutating func expect<V: Equatable>(_ what: String, _ value: V, _ expected: V) {
         count += 1
         if value != expected { problems.append("\(what): \(value) statt \(expected)") }
     }
 
-    private func time(_ text: String) -> Date { Fmt.parse(text) ?? .distantPast }
+    func time(_ text: String) -> Date { Fmt.parse(text) ?? .distantPast }
 
     mutating func run() throws {
         try dayParts()
@@ -32,7 +32,7 @@ struct RuleCheck {
         try road()
         try ride()
         try spoken()
-        try pages()
+        try catalogues()
         times()
         texts()
     }
@@ -215,7 +215,7 @@ struct RuleCheck {
     }
 
     /// The catalogues and the example pictures belong together.
-    private mutating func pages() throws {
+    private mutating func catalogues() throws {
         func has(_ name: String) -> Bool { FileManager.default.fileExists(atPath: "\(folder)/\(name)") }
         let chart = try answer("mock_druckkarte", as: PressureChartResponse.self)
         expect("jede Wetterkarte hat ihre Linien", chart.frames.filter { !has("\(chart.endpoint($0)?.mock ?? "").json") }.map(\.zeit), [])
