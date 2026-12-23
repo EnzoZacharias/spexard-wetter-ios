@@ -70,11 +70,11 @@ struct BestTimeRow: View {
                     Text(activity.name).font(.subheadline)
                     Spacer(minLength: 4)
                     if let best {
-                        Text(best.zeit)
+                        Text(best.tendenz == true ? "\(best.zeit) (Tendenz)" : best.zeit)
                             .font(.subheadline.weight(.semibold).monospacedDigit())
                             .multilineTextAlignment(.trailing)
                     } else {
-                        Text("kein gutes Fenster").font(.subheadline).opacity(0.75)
+                        Text(activity.closedWord(at: reference)).font(.subheadline).opacity(0.75)
                     }
                 }
                 if withReason {

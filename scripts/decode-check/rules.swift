@@ -356,6 +356,12 @@ extension RuleCheck {
         let after = time("2026-11-12T00:00+01:00")
         expect("vorbei ist vorbei", bike?.open(at: after).count, 0)
         expect("und das steht da", bike?.closedText(at: after), "Die besten Zeiten sind schon vorbei.")
+        expect("und kurz auf der Startseite", bike?.closedWord(at: after), "schon vorbei")
+        func empty(_ text: String?) -> BestTimeResponse.Activity {
+            BestTimeResponse.Activity(id: "laufen", name: "Laufen", satz: text, fenster: [], andereTage: nil, regel: nil)
+        }
+        expect("nicht bewertet ist nicht schlecht", [empty("Dafür fehlen gerade Daten."), empty(nil), empty("Bis Sonntag zu warm, über 25 °C.")].map { $0.closedWord(at: now) },
+               ["keine Daten", "keine Daten", "kein gutes Fenster"])
         expect("Himmelsrichtung in Worten", BestTimeWords.reason("Hinweg gegen den Wind Richtung O, Rückweg mit Rückenwind"), "Hinweg gegen den Wind Richtung Ost, Rückweg mit Rückenwind")
         let line = BestTimeWords.split("Sa: Regenrisiko bis 70 %")
         expect("Tag und Grund", [line.day, line.why], ["Sa", "Regenrisiko bis 70 %"])

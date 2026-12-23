@@ -40,7 +40,13 @@ struct BestTimeResponse: Decodable {
         /// What stands there without an open window: the sentence of the server, or that its times are over.
         func closedText(at reference: Date) -> String {
             if let given = fenster, !given.isEmpty { return "Die besten Zeiten sind schon vorbei." }
-            return satz ?? "Dafür fehlen gerade Daten."
+            return satz ?? BestTimeWords.noData
+        }
+
+        /// The same in two or three words for the row of the start screen.
+        func closedWord(at reference: Date) -> String {
+            if let given = fenster, !given.isEmpty { return "schon vorbei" }
+            return satz == nil || satz == BestTimeWords.noData ? "keine Daten" : "kein gutes Fenster"
         }
     }
 
@@ -63,6 +69,8 @@ extension Endpoint {
 
 enum BestTimeWords {
     static let bike = "rennrad"
+    /// The sentence of the server when an activity cannot be judged.
+    static let noData = "Dafür fehlen gerade Daten."
 
     static func symbol(_ id: String) -> String {
         switch id {
