@@ -238,7 +238,7 @@ jobs:
           shot zugweg-unten -screen zugweg -scrollBottom
           shot zugweg-leer -screen zugweg -scenario leer
           shot zugweg-fehlt -screen zugweg -option fehlt
-          shot messwerte-vortag -screen messwerte -scrollAt 0.3
+          shot messwerte-vortag -screen messwerte -scrollAt 0.4
           shot einordnung -screen einordnung
           shot einordnung-mitte -screen einordnung -scrollAt 0.5
           shot einordnung-unten -screen einordnung -scrollBottom

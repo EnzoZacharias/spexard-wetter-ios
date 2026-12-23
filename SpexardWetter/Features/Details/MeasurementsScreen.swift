@@ -43,6 +43,7 @@ struct MeasurementsScreen: View {
             }
             .padding(16)
         }
+        .screenshotAtBottom()
         .refreshable {
             Haptics.armRefresh()
             await loader.load(endpoint)
