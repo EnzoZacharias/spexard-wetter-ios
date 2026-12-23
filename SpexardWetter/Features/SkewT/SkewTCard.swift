@@ -399,7 +399,10 @@ struct SkewTDrawing {
             // significant layers can lie a few hPa apart
             if let lastY, abs(lastY - y) < 15 { continue }
             lastY = y
-            let barb = WindBarb(at: CGPoint(x: x, y: y), from: from, kmh: kmh, length: 19)
+            // the middle of the staff stands in the middle of the column, so no feather is cut off
+            let length: CGFloat = 19
+            let start = x - CGFloat(sin(from * .pi / 180)) * length / 2
+            let barb = WindBarb(at: CGPoint(x: start, y: y), from: from, kmh: kmh, length: length)
             if barb.calm {
                 context.stroke(Path(ellipseIn: CGRect(x: x - 3, y: y - 3, width: 6, height: 6)), with: .color(.white), lineWidth: 1.2)
             } else {
