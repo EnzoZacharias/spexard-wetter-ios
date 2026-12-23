@@ -125,6 +125,7 @@ struct GaugeBar: View {
             .opacity(0.8)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
         .accessibilityElement(children: .contain)
     }

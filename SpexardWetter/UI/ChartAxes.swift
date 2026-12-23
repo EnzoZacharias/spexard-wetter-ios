@@ -39,11 +39,13 @@ enum ChartAxes {
         }
     }
 
+    /// The label stands right of its line: a month that begins at the very end has no room for one.
     private static func firstOfMonths(_ days: [Date]) -> [Date] {
         guard let first = days.first, let last = days.last,
               var month = Fmt.calendar.dateInterval(of: .month, for: first)?.start else { return [] }
+        let end = last.addingTimeInterval(-last.timeIntervalSince(first) * 0.08)
         var out: [Date] = []
-        while month <= last {
+        while month <= end {
             if month >= first { out.append(month) }
             guard let next = Fmt.calendar.date(byAdding: .month, value: 1, to: month) else { break }
             month = next

@@ -112,19 +112,35 @@ struct BestWindowView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(window.zeit)
-                    .font(big ? .title3.weight(.semibold) : .subheadline.weight(.semibold))
-                    .monospacedDigit()
-                if let day = BestTimeWords.day(window, reference: reference) { TagView(day.lowercased()) }
-                if window.tendenz == true { TagView("nur Tendenz") }
-                Spacer(minLength: 0)
+            // with large letters the small words go below the time
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    time.fixedSize()
+                    tags
+                    Spacer(minLength: 0)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    time.fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 8) { tags }
+                }
             }
             if let why = window.grund {
                 Text(BestTimeWords.reason(why)).font(.footnote).opacity(0.9).fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var time: some View {
+        Text(window.zeit)
+            .font(big ? .title3.weight(.semibold) : .subheadline.weight(.semibold))
+            .monospacedDigit()
+    }
+
+    @ViewBuilder
+    private var tags: some View {
+        if let day = BestTimeWords.day(window, reference: reference) { TagView(day.lowercased()) }
+        if window.tendenz == true { TagView("nur Tendenz") }
     }
 }
 

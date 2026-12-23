@@ -333,6 +333,7 @@ struct SoilOutlookCard: View {
                     .accessibilityValue("\(Fmt.value(day.minC, 1, "")) bis \(Fmt.value(day.maxC, 1, "Grad"))")
                 }
             }
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             if let note = outlook.hinweis {
                 Text(note).font(.caption).opacity(0.75).fixedSize(horizontal: false, vertical: true)
             }
