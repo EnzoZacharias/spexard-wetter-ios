@@ -74,8 +74,9 @@ struct TrendContent: View {
                 VStack(alignment: .leading, spacing: 10) {
                     CardTitle("Wochen 2 bis 6", systemImage: "calendar", info: "ec46")
                     GlossaryNotesView(["polarwirbel", "nao", "ao"])
-                    ForEach(weeks) { week in
-                        weekRow(week)
+                    ForEach(Array(weeks.enumerated()), id: \.element.id) { i, week in
+                        // the same reason stands only at the first of its weeks
+                        weekRow(week, reason: i == 0 || weeks[i - 1].confidence?.text != week.confidence?.text)
                         Divider().overlay(.white.opacity(0.15))
                     }
                 }
@@ -196,16 +197,14 @@ struct TrendContent: View {
                 Fact(label: "Höchstwert vs. normal", value: "ECMWF \(signed(b.ecmwfTmaxAnomalyK)) K\nGEFS \(signed(b.gefsTmaxAnomalyK)) K")
                 Fact(label: "Regenrisiko", value: "ECMWF \(Fmt.percent(b.ecmwfRainProbPct))\nGEFS \(Fmt.percent(b.gefsRainProbPct))\nnormal \(Fmt.percent(b.normalRainProbPct))")
             }
-            if let why = b.confidence?.why {
-                // the server writes the spread as "Δ 1.8 K"; German decimal comma here
-                Text(Fmt.keepUnits(why.replacingOccurrences(of: "Δ (\\d+)\\.(\\d)", with: "Δ $1,$2", options: .regularExpression)))
-                    .font(.caption).opacity(0.75)
+            if let text = b.confidence?.text {
+                Text(text).font(.caption).opacity(0.75).fixedSize(horizontal: false, vertical: true)
             }
         }
         .card()
     }
 
-    private func weekRow(_ w: TrendResponse.Week) -> some View {
+    private func weekRow(_ w: TrendResponse.Week, reason: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
                 Text(period(w.from, w.to)).font(.subheadline.weight(.semibold))
@@ -221,7 +220,10 @@ struct TrendContent: View {
             }
             Text(weekFacts(w)).font(.caption).opacity(0.8)
             if let c = w.confidence {
-                Text("Konfidenz \(c.level ?? "–")\(c.why.map { ": \($0)" } ?? "")").font(.caption2).opacity(0.7)
+                Text("Konfidenz \(c.level ?? "–")" + (reason ? c.text.map { ". \($0)" } ?? "" : ""))
+                    .font(.caption2)
+                    .opacity(0.7)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .combine)

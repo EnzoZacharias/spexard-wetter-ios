@@ -145,7 +145,14 @@ struct EnsembleDaysResponse: Decodable {
 struct TrendResponse: Decodable {
     struct Confidence: Decodable {
         let level: String?
+        /// The reason in short technical words, with "Δ 1.8 K".
         let why: String?
+        /// The same as a plain sentence (older servers do not send it).
+        let satz: String?
+
+        var text: String? {
+            satz ?? why.map { Fmt.keepUnits($0.replacingOccurrences(of: "Δ (\\d+)\\.(\\d)", with: "Δ $1,$2", options: .regularExpression)) }
+        }
     }
 
     struct Block: Decodable {

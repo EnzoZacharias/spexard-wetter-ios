@@ -34,6 +34,7 @@ struct RuleCheck {
         try spoken()
         try stationNames()
         try chances()
+        try trendWords()
         try radarOutlook()
         try catalogues()
         times()
@@ -228,6 +229,14 @@ struct RuleCheck {
         if let later = rain?.in60Min {
             expect("Regen kommt an", RadarWords.outlook(later, trend: rain?.trend), "In einer Stunde (20:20) liegt Niederschlag über dem Standort.")
         }
+    }
+
+    /// The trend gives its confidence as a sentence, with an older server as before.
+    private mutating func trendWords() throws {
+        let trend = try answer("mock_trend", as: TrendResponse.self)
+        expect("Konfidenz als Satz", trend.blocks?.first?.confidence?.text, "Nur eine grobe Richtung, kein Wetter für einzelne Tage.")
+        let old = try JSONDecoder().decode(TrendResponse.Confidence.self, from: Data(#"{"level":"niedrig","why":"einig (Δ 1.8 K)"}"#.utf8))
+        expect("ohne Satz mit Komma", old.text?.replacingOccurrences(of: "\u{00A0}", with: " "), "einig (Δ 1,8 K)")
     }
 
     /// The chances per day begin with today, also in a stored answer.
