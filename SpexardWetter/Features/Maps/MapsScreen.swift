@@ -16,7 +16,8 @@ struct MapsScreen: View {
     @State private var index = 0
     @State private var playing = false
     @State private var image: CGImage?
-    @State private var imageMissing = false
+    /// Why the picture of the shown time is missing.
+    @State private var imageProblem: String?
     @State private var probe: CLLocationCoordinate2D?
     @State private var showInfo = false
     @State private var sentenceExpanded = false
@@ -150,7 +151,7 @@ struct MapsScreen: View {
         let loaded = await MapFrames.shared.image(path: path, mock: Self.mockName(layer.id, frame))
         guard !Task.isCancelled else { return }
         image = loaded
-        imageMissing = loaded == nil
+        imageProblem = loaded == nil ? await MapFrames.shared.problem(path: path) : nil
     }
 
     private func prefetchLayer() async {
@@ -324,7 +325,7 @@ struct MapsScreen: View {
                     .font(.footnote)
                     .opacity(0.8)
                 Spacer(minLength: 0)
-                if image == nil && !imageMissing {
+                if image == nil && imageProblem == nil {
                     ProgressView().tint(.white).controlSize(.small)
                 }
             }
@@ -371,10 +372,8 @@ struct MapsScreen: View {
                     .opacity(0.9)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if imageMissing {
-                Text("Für diese Zeit liefert der Server kein Kartenbild.")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
+            if let imageProblem {
+                MapPictureProblem(text: imageProblem) { await showFrame() }
             }
             if let probe, let text = probeText(data, layer, at: probe) {
                 HStack(spacing: 6) {

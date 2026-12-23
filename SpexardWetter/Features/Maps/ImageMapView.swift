@@ -211,8 +211,9 @@ enum MapMarkDrawing {
 struct ImageMapCard: View {
     let bounds: RadarResponse.Bounds
     let image: CGImage?
-    /// The image could not be loaded (else a spinner stands in while it is missing).
-    var failed = false
+    /// Why the image could not be loaded (nil = a spinner stands in while it is missing).
+    var problem: String?
+    var retry: (() async -> Void)?
     var smooth = false
     var alpha: CGFloat = 1
     var marks: [MapMark] = []
@@ -240,17 +241,36 @@ struct ImageMapCard: View {
         }
         .aspectRatio(ratio, contentMode: .fit)
         .overlay {
-            if failed {
-                Text("Das Bild ist gerade nicht abrufbar.")
-                    .font(.footnote.weight(.semibold))
+            if let problem {
+                MapPictureProblem(text: problem, retry: retry)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(Capsule().fill(.black.opacity(0.6)))
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.black.opacity(0.6)))
             } else if image == nil {
                 ProgressView().tint(.white)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+/// Why there is no picture, with a button that asks again.
+struct MapPictureProblem: View {
+    let text: String
+    var retry: (() async -> Void)?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(text).font(.footnote.weight(.semibold))
+            if let retry {
+                Button("Noch einmal") { Task { await retry() } }
+                    .font(.footnote.weight(.semibold))
+                    .underline()
+                    .buttonStyle(.plain)
+            }
+        }
+        .foregroundStyle(.white)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

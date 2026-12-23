@@ -8,7 +8,8 @@ struct RainSumsScreen: View {
     @StateObject private var place = Loader<RainAtPlaceResponse>()
     @State private var periodId: String = LaunchArgs.option ?? "7d"
     @State private var image: CGImage?
-    @State private var imageMissing = false
+    /// Why the picture of the shown period is missing.
+    @State private var imageProblem: String?
     @State private var probe: CLLocationCoordinate2D?
 
     var body: some View {
@@ -71,7 +72,7 @@ struct RainSumsScreen: View {
         let loaded = await MapFrames.shared.image(path: path, mock: "mock_regenmenge_\(period.id)")
         guard !Task.isCancelled else { return }
         image = loaded
-        imageMissing = loaded == nil
+        imageProblem = loaded == nil ? await MapFrames.shared.problem(path: path) : nil
     }
 
     // MARK: content
@@ -98,7 +99,8 @@ struct RainSumsScreen: View {
                 period: period,
                 place: name,
                 image: image,
-                imageMissing: imageMissing,
+                problem: imageProblem,
+                retry: { await showImage() },
                 probe: $probe,
                 answer: place
             )
@@ -133,7 +135,8 @@ struct RainSumsMapCard: View {
     let period: RainSumsResponse.Period
     let place: String
     let image: CGImage?
-    let imageMissing: Bool
+    let problem: String?
+    let retry: () async -> Void
     @Binding var probe: CLLocationCoordinate2D?
     @ObservedObject var answer: Loader<RainAtPlaceResponse>
 
@@ -175,7 +178,8 @@ struct RainSumsMapCard: View {
             ImageMapCard(
                 bounds: map.bounds,
                 image: image,
-                failed: imageMissing,
+                problem: problem,
+                retry: retry,
                 alpha: 0.72,
                 marks: marks,
                 accessibilityText: spoken,

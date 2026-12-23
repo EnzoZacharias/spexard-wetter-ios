@@ -14,6 +14,8 @@ actor MapFrames {
     private var pngOrder: [String] = []
     private var decoded: [String: CGImage] = [:]
     private var decodedOrder: [String] = []
+    /// Why the last download of a path brought no picture.
+    private var problems: [String: String] = [:]
     private let maxPngs = 200
     private let maxDecoded = 8
 
@@ -41,6 +43,13 @@ actor MapFrames {
         }
         return image
     }
+
+    /// Says why `image(path:)` gave nothing.
+    func problem(path: String) -> String {
+        problems[path] ?? Self.noPicture
+    }
+
+    private static let noPicture = "Für diese Zeit gibt es kein Bild."
 
     /// Loads the PNG only (prefetch of a layer before it is played).
     func prefetch(path: String, mock: String?) async {
@@ -70,8 +79,15 @@ actor MapFrames {
         guard !base.isEmpty, let url = URL(string: base + path) else { return nil }
         var request = URLRequest(url: url)
         request.setValue("image/png, image/jpeg", forHTTPHeaderField: "Accept")
-        guard let (data, response) = try? await session.data(for: request),
-              let http = response as? HTTPURLResponse, http.statusCode == 200 else { return nil }
+        guard let (data, response) = try? await session.data(for: request), let http = response as? HTTPURLResponse else {
+            problems[path] = FetchProblem.offline.sentence
+            return nil
+        }
+        guard http.statusCode == 200 else {
+            problems[path] = http.statusCode == 404 ? Self.noPicture : FetchProblem(APIError.http(http.statusCode, nil)).sentence
+            return nil
+        }
+        problems[path] = nil
         return data
     }
 

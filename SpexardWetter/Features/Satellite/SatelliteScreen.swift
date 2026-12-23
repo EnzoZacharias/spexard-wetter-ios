@@ -8,7 +8,8 @@ struct SatelliteScreen: View {
     @State private var index = 0
     @State private var playing = false
     @State private var image: CGImage?
-    @State private var imageMissing = false
+    /// Why the picture of the shown time is missing.
+    @State private var imageProblem: String?
     /// Newest time when the slider was set (a new image moves it to the end again).
     @State private var setUpFor: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -78,7 +79,7 @@ struct SatelliteScreen: View {
         playing = false
         productId = id
         image = nil
-        imageMissing = false
+        imageProblem = nil
         setUpFor = "\(new.id)/\(new.zeiten.last ?? "")"
         index = max(new.zeiten.count - 1, 0)
         if let old {
@@ -100,7 +101,7 @@ struct SatelliteScreen: View {
         let loaded = await load(data, shown, stamp)
         guard !Task.isCancelled else { return }
         if let loaded { image = loaded }
-        imageMissing = loaded == nil
+        imageProblem = loaded == nil ? await MapFrames.shared.problem(path: data.imagePath(product: shown.id, time: stamp)) : nil
     }
 
     private func animate() async {
@@ -161,7 +162,8 @@ struct SatelliteScreen: View {
             ImageMapCard(
                 bounds: box,
                 image: image,
-                failed: imageMissing && image == nil,
+                problem: image == nil ? imageProblem : nil,
+                retry: { await showFrame() },
                 smooth: true,
                 marks: home,
                 accessibilityText: "Satellitenbild \(shown.label), Aufnahme \(clock)"
@@ -171,7 +173,7 @@ struct SatelliteScreen: View {
                     Text(clock).font(.title2.weight(.semibold).monospacedDigit())
                     Text(age).font(.footnote).opacity(0.85)
                     Spacer(minLength: 0)
-                    if imageMissing {
+                    if imageProblem != nil {
                         Text("Bild fehlt").font(.caption.weight(.semibold)).foregroundStyle(.orange)
                     }
                 }
