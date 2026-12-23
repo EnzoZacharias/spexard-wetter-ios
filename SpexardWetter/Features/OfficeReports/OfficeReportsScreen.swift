@@ -7,27 +7,42 @@ struct OfficeReportsScreen: View {
     @State private var kind: String = LaunchArgs.option ?? OfficeReport.Kind.kurzfrist.rawValue
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                if loader.fromCache { OfflineBanner(date: loader.date) }
-                if let data = loader.value {
-                    content(data)
-                } else if let error = loader.error {
-                    StateMessage(kind: .error, text: error) { await loader.reload() }.card()
-                } else {
-                    StateMessage(kind: .loading, text: "Die Berichte werden geladen …").card()
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if loader.fromCache { OfflineBanner(date: loader.date) }
+                    if let data = loader.value {
+                        content(data)
+                    } else if let error = loader.error {
+                        StateMessage(kind: .error, text: error) { await loader.reload() }.card()
+                    } else {
+                        StateMessage(kind: .loading, text: "Die Berichte werden geladen …").card()
+                    }
                 }
+                .padding(16)
             }
-            .padding(16)
+            .refreshable {
+                Haptics.armRefresh()
+                await loader.reload()
+            }
+            .task {
+                await loader.loadIfNeeded(.officeReports, maxAge: 900)
+                // screenshots: `-scrollBottom` shows the chapters on storm, snow and ice
+                guard ProcessInfo.processInfo.arguments.contains("-scrollBottom"), let target = hazardId else { return }
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                proxy.scrollTo(target, anchor: .top)
+            }
         }
-        .refreshable {
-            Haptics.armRefresh()
-            await loader.reload()
-        }
-        .task { await loader.loadIfNeeded(.officeReports, maxAge: 900) }
         .screenBackground()
         .navigationTitle("DWD-Berichte")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var hazardId: String? {
+        guard let data = loader.value,
+              let report = OfficeReport.all(data).first(where: { $0.id == kind }),
+              let index = report.sections.firstIndex(where: { $0.title == OfficeReport.hazardTitle }) else { return nil }
+        return "\(report.id)/\(index)"
     }
 
     @ViewBuilder
@@ -44,7 +59,7 @@ struct OfficeReportsScreen: View {
             }
             OfficeReportHead(report: shown)
             ForEach(Array(shown.sections.enumerated()), id: \.offset) { i, section in
-                OfficeReportSection(section: section, open: i == 0)
+                OfficeReportSection(section: section, open: section.open)
                     // another report starts with its own open and closed parts
                     .id("\(shown.id)/\(i)")
             }
@@ -53,6 +68,8 @@ struct OfficeReportsScreen: View {
                 .opacity(0.85)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4)
+            // a missing report has no segment above
+            SourceProblemsView(data.sourceErrors)
             StandFooter(date: loader.date, fromCache: loader.fromCache, sources: "Quelle: Deutscher Wetterdienst (DWD)")
         } else {
             StateMessage(kind: .empty, text: data.sourceErrors?.first?.message ?? "Die Textberichte des DWD sind gerade nicht verfügbar.").card()

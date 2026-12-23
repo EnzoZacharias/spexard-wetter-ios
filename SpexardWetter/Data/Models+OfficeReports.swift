@@ -20,10 +20,20 @@ struct OfficeReportsResponse: Decodable {
         let name: String?
     }
 
+    /// The chapters below the days. The DWD sets their headings freely ("Sturm", "Frost/Glätte"), so
+    /// every key of the server is kept, known or not.
     struct Chapters: Decodable {
-        let entwicklungGrosswetterlage: String?
-        let clusteranalyse: String?
-        let basis: String?
+        /// Key (camelCase, "frostGlätte") -> text.
+        let texts: [String: String]
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: AnyKey.self)
+            var out: [String: String] = [:]
+            for key in container.allKeys {
+                if let text = try? container.decode(String.self, forKey: key) { out[key.stringValue] = text }
+            }
+            texts = out
+        }
     }
 
     struct Report: Decodable {
@@ -42,6 +52,8 @@ struct OfficeReportsResponse: Decodable {
         let warnlageBis48h: String?
         let warnlageMittelfrist: String?
         let vorhersage: [Block]?
+        /// Further chapters of the report for NRW.
+        let weitere: [Block]?
     }
 
     struct Reports: Decodable {
@@ -88,6 +100,8 @@ struct OfficeReport: Identifiable {
     struct Section {
         let title: String
         let parts: [Part]
+        /// Open without a tap.
+        var open = false
     }
 
     let kind: Kind
@@ -119,21 +133,24 @@ extension OfficeReport {
                 part("Mögliche Warnereignisse", block.potentielleWarnelemente),
                 part("Modellvergleich", block.modellvergleich),
                 part("Konsistenz zu früheren Läufen", block.konsistenz),
+                part("Außerdem", block.text),
             ]
-            sections.append(Section(title: block.titel ?? "Vorhersage", parts: parts.compactMap { $0 }))
+            sections.append(Section(title: block.titel ?? "Vorhersage", parts: parts.compactMap { $0 }, open: sections.isEmpty))
         }
+        let chapters: [String: String] = report.abschnitte?.texts ?? [:]
+        // storm, snow, ice: open at once, these are the chapters people look for
+        sections.append(Section(title: hazardTitle, parts: hazards(chapters), open: true))
         var pattern: String?
         if let code = report.gwl?.code {
             pattern = [code, report.gwl?.name, report.gwlText].compactMap { $0 }.joined(separator: ", ")
         }
-        let extra: [Part?] = [
-            part("Großwetterlage", pattern ?? report.gwlText),
-            part("Entwicklung der Großwetterlage im Ensemble", report.abschnitte?.entwicklungGrosswetterlage),
-            part("Clusteranalyse", report.abschnitte?.clusteranalyse),
-            part("Grundlage", report.abschnitte?.basis),
-        ]
-        let background = extra.compactMap { $0 }
-        if !background.isEmpty { sections.append(Section(title: "Großwetterlage und Grundlage", parts: background)) }
+        var background: [Part] = []
+        if let first = part("Großwetterlage", pattern ?? report.gwlText) { background.append(first) }
+        for chapter in modelChapters {
+            if let next = part(chapter.title, chapters[chapter.key]) { background.append(next) }
+        }
+        let backgroundTitle = background.count > 1 ? "Großwetterlage und Modelle" : (background.first?.title ?? "")
+        sections.append(Section(title: backgroundTitle, parts: background))
         return OfficeReport(
             kind: kind,
             product: report.produkt,
@@ -146,15 +163,77 @@ extension OfficeReport {
         )
     }
 
+    static let hazardTitle = "Mögliche Warnereignisse"
+
+    /// Chapters about the models, in the order of the report; all others describe the weather itself.
+    private static let modelChapters: [(key: String, title: String)] = [
+        ("entwicklungGrosswetterlage", "Entwicklung der Großwetterlage"),
+        ("modellvergleich", "Modellvergleich"),
+        ("konsistenz", "Konsistenz zu früheren Läufen"),
+        ("clusteranalyse", "Clusteranalyse"),
+        ("plumes", "Rauchfahnen (Plumes)"),
+        ("efiEps", "EFI und EPS"),
+        ("basis", "Grundlage"),
+    ]
+
+    /// Usual headings of the weather chapters, the most important first.
+    private static let hazardChapters: [(key: String, title: String)] = [
+        ("potentielleWarnelemente", "Überblick"),
+        ("sturm", "Sturm"),
+        ("wind", "Wind"),
+        ("gewitter", "Gewitter"),
+        ("starkregen", "Starkregen"),
+        ("dauerregen", "Dauerregen"),
+        ("dauerregenSchnee", "Dauerregen und Schnee"),
+        ("schnee", "Schnee"),
+        ("frostGlätte", "Frost und Glätte"),
+        ("frost", "Frost"),
+        ("glätte", "Glätte"),
+        ("nebel", "Nebel"),
+        ("hitze", "Hitze"),
+    ]
+
+    /// The weather chapters: the known ones first, then every other one under its own heading.
+    private static func hazards(_ chapters: [String: String]) -> [Part] {
+        var rest: [String: String] = chapters
+        for chapter in modelChapters { rest[chapter.key] = nil }
+        var out: [Part] = []
+        for chapter in hazardChapters {
+            if let next = part(chapter.title, rest[chapter.key]) { out.append(next) }
+            rest[chapter.key] = nil
+        }
+        for key in rest.keys.sorted() {
+            if let next = part(heading(key), rest[key]) { out.append(next) }
+        }
+        return out
+    }
+
+    /// "schauerGewitter" -> "Schauer, Gewitter"; text without a heading of its own -> "Außerdem".
+    static func heading(_ key: String) -> String {
+        if key == "text" || key == "abschnitt" { return "Außerdem" }
+        var words: [String] = []
+        for letter in key {
+            if letter.isUppercase || words.isEmpty {
+                words.append(String(letter).uppercased())
+            } else {
+                words[words.count - 1].append(letter)
+            }
+        }
+        return words.joined(separator: ", ")
+    }
+
     private static func state(_ report: OfficeReportsResponse.Report) -> OfficeReport {
         let warnings: [Part?] = [
             part("Bis 48 Stunden", report.warnlageBis48h),
             part("Danach", report.warnlageMittelfrist),
         ]
-        var sections: [Section] = [Section(title: "Warnlage", parts: warnings.compactMap { $0 })]
+        var sections: [Section] = [Section(title: "Warnlage", parts: warnings.compactMap { $0 }, open: true)]
         for block in report.vorhersage ?? [] {
             let from = Fmt.parse(block.von).map { "Ab \(Fmt.weekdayShort($0)) \(Fmt.time($0)) Uhr" } ?? "Vorhersage"
             sections.append(Section(title: block.titel ?? "Vorhersage", parts: [part(from, block.text)].compactMap { $0 }))
+        }
+        for block in report.weitere ?? [] {
+            sections.append(Section(title: block.titel ?? "Außerdem", parts: [part("Wortlaut", block.text)].compactMap { $0 }))
         }
         return OfficeReport(
             kind: .nrw,
