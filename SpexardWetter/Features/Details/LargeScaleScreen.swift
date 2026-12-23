@@ -16,6 +16,7 @@ struct LargeScaleScreen: View {
             VStack(alignment: .leading, spacing: 12) {
                 if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                 PressureChartLinkRow()
+                PageLinkRow(.zugweg)
                 if let data = loader.value {
                     LargeScaleContent(data: data, catalog: catalog.value)
                 } else if let error = loader.error {

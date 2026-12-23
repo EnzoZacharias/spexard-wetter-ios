@@ -106,6 +106,7 @@ struct RainSumsScreen: View {
             if let gauge = data.regenmesser, let text = RainSumWords.gauge(gauge, place: name) {
                 RainGaugeCard(gauge: gauge, text: text)
             }
+            PageLinkRow(.boden, title: "Was macht der Regen mit dem Boden?", text: "Wasser im Boden und die Pegel von Dalke, Ölbach, Ems und Lutter")
             SourceProblemsView(data.sourceErrors)
             StandFooter(date: loader.date, fromCache: loader.fromCache, sources: footer(data))
         } else {

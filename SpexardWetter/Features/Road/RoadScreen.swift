@@ -25,6 +25,7 @@ struct RoadScreen: View {
                         }
                         if let station = data.station { SnowDepthCard(station: station) }
                     }
+                    PageLinkRow(.boden, title: "Ist der Boden gefroren?", text: "Frosttiefe, Bodentemperatur und Wasserstände")
                     SourceProblemsView((road.value?.sourceErrors ?? []) + (winter.value?.sourceErrors ?? []))
                     StandFooter(
                         date: road.date,

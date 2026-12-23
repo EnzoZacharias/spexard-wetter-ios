@@ -10,6 +10,7 @@ struct HistoryScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                ClimateLinkRow()
                 Picker("Zeitraum", selection: $unit) {
                     ForEach(HistoryUnit.allCases) { u in
                         Text(u.label).tag(u)
