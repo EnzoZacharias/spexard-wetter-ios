@@ -115,7 +115,6 @@ struct PlumeCard: View {
             HStack(spacing: 2) {
                 Text(data.model?.label ?? "Ensemble").font(.headline)
                 InfoButton("eps")
-                InfoButton("perzentile")
             }
             Text("Temperatur in 2 m: jede dünne Linie ist ein Lauf (\(data.model?.members ?? members.count) Läufe), die Fläche umfasst 80 % der Läufe (10 bis 90 %), die dicke Linie ist der Median.")
                 .font(.caption)

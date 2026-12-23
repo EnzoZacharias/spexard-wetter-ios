@@ -40,11 +40,7 @@ struct SkewTScreen: View {
     @ViewBuilder
     private func content(_ data: SoundingResponse) -> some View {
         if data.points.count > 1 {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Radiosonde \(data.station?.name ?? "")").font(.headline)
-                Text(launch(data)).font(.footnote).opacity(0.9)
-            }
-            .card()
+            SoundingHeader(data: data)
             SkewTCard(data: data)
             HodographCard(data: data).id("hodograph")
             StandFooter(date: loader.date, fromCache: loader.fromCache, sources: "Quellen: DWD (TEMP), University of Wyoming")
@@ -52,9 +48,23 @@ struct SkewTScreen: View {
             StateMessage(kind: .empty, text: data.sourceErrors?.first?.message ?? "Gerade gibt es keine Messwerte der Sonde.").card()
         }
     }
+}
+
+/// "Radiosonde Essen" with the time of the ascent, on the pages profile and Skew-T.
+struct SoundingHeader: View {
+    let data: SoundingResponse
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Radiosonde \(data.station?.name ?? "")").font(.headline)
+            Text(launch).font(.footnote).opacity(0.9)
+        }
+        .accessibilityElement(children: .combine)
+        .card()
+    }
 
     /// "Aufstieg heute 11:44 Uhr, 116 km entfernt"
-    private func launch(_ data: SoundingResponse) -> String {
+    private var launch: String {
         var parts: [String] = []
         if let time = Fmt.parse(data.launchUtc.map(SoundingContent.utcToISO) ?? nil) {
             parts.append("Aufstieg \(Fmt.relativeDateTime(time, reference: Date()))")

@@ -53,17 +53,11 @@ struct VerificationContent: View {
             if data.hatDaten == false {
                 StateMessage(kind: .empty, text: data.hinweis ?? "Noch keine Auswertung für diesen Zeitraum.").card()
             }
-            if let lines = data.aussagen, !lines.isEmpty {
+            if !lines.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 2) {
-                        CardTitle(periodTitle, systemImage: "checkmark.seal", info: "mae")
-                        InfoButton("bias")
-                    }
+                    CardTitle(periodTitle, systemImage: "checkmark.seal", info: "mae")
                     ForEach(lines, id: \.self) { line in
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text("•")
-                            Text(line).font(.callout)
-                        }
+                        Text(Fmt.keepUnits(line)).font(.callout).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .card()
@@ -72,6 +66,12 @@ struct VerificationContent: View {
                 VariableCard(variable: variable)
             }
         }
+    }
+
+    /// Without the sentences on one quantity: they stand at the bars of that quantity.
+    private var lines: [String] {
+        let own = Set((data.variablen ?? []).compactMap(\.aussage))
+        return (data.aussagen ?? []).filter { !own.contains($0) }
     }
 
     private var periodTitle: String {
@@ -88,7 +88,11 @@ struct VariableCard: View {
         let ranks = (variable.rangliste ?? []).filter { $0.mae != nil }
         let unit = variable.fehlerEinheit ?? ""
         VStack(alignment: .leading, spacing: 8) {
-            Text(variable.label ?? variable.key).font(.headline)
+            HStack(spacing: 2) {
+                Text(variable.label ?? variable.key).font(.headline)
+                Spacer(minLength: 4)
+                InfoButton("bias")
+            }
             if let text = variable.aussage { Text(text).font(.footnote).opacity(0.9) }
             if !ranks.isEmpty {
                 Chart(ranks) { r in

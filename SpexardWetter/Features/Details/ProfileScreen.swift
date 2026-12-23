@@ -112,11 +112,7 @@ struct SoundingContent: View {
         let all = (temp + dew).map(\.value)
         let top = (temp + dew).map(\.height).max() ?? 5000
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Radiosonde \(data.station?.text ?? data.station?.name ?? "")").font(.headline)
-                Text(launchText).font(.caption).opacity(0.8)
-            }
-            .card()
+            SoundingHeader(data: data)
 
             if temp.count > 1 {
                 VStack(alignment: .leading, spacing: 8) {
@@ -199,15 +195,6 @@ struct SoundingContent: View {
                 .card()
             }
         }
-    }
-
-    private var launchText: String {
-        var parts: [String] = []
-        if let t = Fmt.parse(data.launchUtc.map(Self.utcToISO) ?? nil) {
-            parts.append("Aufstieg \(Fmt.relativeDateTime(t, reference: Date()))")
-        }
-        if let q = data.quelle { parts.append(q) }
-        return parts.joined(separator: " · ")
     }
 
     /// "2026-11-04T10:44Z" -> "2026-11-04T10:44+00:00" (the parser expects an offset).

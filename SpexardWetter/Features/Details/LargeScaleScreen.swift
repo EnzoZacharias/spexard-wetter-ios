@@ -15,7 +15,6 @@ struct LargeScaleScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
-                PageLinkRow(.wetterkarte)
                 if let data = loader.value {
                     LargeScaleContent(data: data, catalog: catalog.value)
                 } else if let error = loader.error {
@@ -23,6 +22,7 @@ struct LargeScaleScreen: View {
                 } else {
                     StateMessage(kind: .loading).card()
                 }
+                PageLinkRow(.wetterkarte)
                 PageLinkRow(.dwdberichte, title: "DWD-Berichte im Wortlaut")
                 StandFooter(date: loader.date, fromCache: loader.fromCache, sources: "Quellen: DWD (Synoptische Übersichten), NOAA CPC (AO/NAO), Open-Meteo.com (CC BY 4.0)")
             }

@@ -82,15 +82,19 @@ struct MeteogramContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let model = data.model {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(model.label ?? model.id ?? "Modell").font(.headline)
-                    Text(modelNote(model)).font(.caption).opacity(0.8)
+            VStack(alignment: .leading, spacing: 8) {
+                if let model = data.model {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(model.label ?? model.id ?? "Modell").font(.headline)
+                        Text(modelNote(model)).font(.caption).opacity(0.8)
+                    }
                 }
-                .card()
+                if let domain {
+                    SymbolStrip(times: times, codes: data.hourly.weatherCode?.expanded(n) ?? [], nights: nights, domain: domain)
+                }
             }
+            .card()
             if let domain {
-                SymbolStrip(times: times, codes: data.hourly.weatherCode?.expanded(n) ?? [], nights: nights, domain: domain)
                 TimeChart(
                     title: "Temperatur und Taupunkt",
                     unit: "°C",
@@ -207,7 +211,8 @@ struct MeteogramContent: View {
     }
 }
 
-/// Weather symbols above the charts: as many as fit side by side, for long ranges one per day (noon).
+/// Weather symbols with their hours, right above the same hours of the charts: as many as fit side
+/// by side, for long ranges one per day (noon).
 struct SymbolStrip: View {
     let times: [Date?]
     let codes: [Int?]
@@ -218,6 +223,8 @@ struct SymbolStrip: View {
         let id: Int
         let date: Date
         let symbol: String
+        /// "18", for one symbol per day "Do".
+        let label: String
     }
 
     private func items(width: CGFloat) -> [Item] {
@@ -230,7 +237,7 @@ struct SymbolStrip: View {
             let hour = Fmt.calendar.component(.hour, from: date)
             guard every == 24 ? hour == 12 : hour % every == 0 else { continue }
             let night = nights.contains { $0.contains(date) }
-            out.append(Item(id: i, date: date, symbol: WeatherSymbol.name(code: code, night: night)))
+            out.append(Item(id: i, date: date, symbol: WeatherSymbol.name(code: code, night: night), label: every == 24 ? Fmt.weekdayShort(date) : Fmt.hour(date)))
         }
         return out
     }
@@ -239,14 +246,17 @@ struct SymbolStrip: View {
         GeometryReader { geo in
             let total = domain.upperBound.timeIntervalSince(domain.lowerBound)
             ForEach(items(width: geo.size.width - 30)) { item in
-                Image(systemName: item.symbol)
-                    .symbolRenderingMode(.multicolor)
-                    .font(.system(size: 16))
-                    .position(x: 30 + (geo.size.width - 30) * CGFloat(item.date.timeIntervalSince(domain.lowerBound) / total), y: 14)
+                VStack(spacing: 3) {
+                    Image(systemName: item.symbol)
+                        .symbolRenderingMode(.multicolor)
+                        .font(.system(size: 16))
+                        .frame(height: 20)
+                    Text(item.label).font(.system(size: 11).monospacedDigit()).opacity(0.8)
+                }
+                .position(x: 30 + (geo.size.width - 30) * CGFloat(item.date.timeIntervalSince(domain.lowerBound) / total), y: 19)
             }
         }
-        .frame(height: 28)
-        .padding(.horizontal, 14)
+        .frame(height: 38)
         .accessibilityHidden(true)
     }
 }
