@@ -219,10 +219,28 @@ jobs:
           shot glaette-home -scenario glaette
           shot glaette-weihnacht -scenario glaette -scrollTo winter
           shot rennrad -scrollTo rennrad
-          shot rennrad-tage -showBriefing
+          shot rennrad-tage -screen bestezeit -showBriefing
           # the server is gone and the stored answer is of yesterday: its "morgen" is today now
           shot rennrad-gestern -scrollTo rennrad -time 2026-11-05T10:30+01:00 -offline 17
           WAIT=12 shot messkarte-gestern -screen messkarte -time 2026-11-05T10:30+01:00 -offline 17
+          # best hours, soil and rivers, air path, climate, comparison with yesterday
+          shot bestezeit -screen bestezeit
+          shot bestezeit-unten -screen bestezeit -scrollBottom
+          shot boden -screen boden
+          shot boden-mitte -screen boden -scrollAt 0.45
+          shot boden-unten -screen boden -scrollBottom
+          shot boden-frost -screen boden -scenario frost -scrollAt 0.4
+          shot boden-trocken -screen boden -scenario trocken
+          WAIT=12 shot zugweg -screen zugweg
+          WAIT=12 shot zugweg-oben -screen zugweg -option oben
+          shot zugweg-mitte -screen zugweg -scrollAt 0.6
+          shot zugweg-unten -screen zugweg -scrollBottom
+          shot zugweg-leer -screen zugweg -scenario leer
+          shot zugweg-fehlt -screen zugweg -option fehlt
+          shot einordnung -screen einordnung
+          shot einordnung-mitte -screen einordnung -scrollAt 0.5
+          shot einordnung-unten -screen einordnung -scrollBottom
+          shot finger-boden -screen boden -scrollAt 0.3 -finger 2026-08-14T12:00+02:00
           shot laeufe -screen laeufe
           shot laeufe-temperatur -screen laeufe -option tmax
           shot laeufe-ki -screen laeufe -scrollBottom
@@ -234,6 +252,7 @@ jobs:
           xcrun simctl ui "$DEVICE" appearance dark
           shot home-dark
           shot messkarte-station-dark -screen messkarte -station 0-20000-0-10427
+          shot boden-dark -screen boden
           # the largest usual text size (Settings, accessibility)
           xcrun simctl ui "$DEVICE" content_size accessibility-large || true
           shot schrift-gross-regenmenge -screen regenmenge -scrollBottom
@@ -241,6 +260,10 @@ jobs:
           shot schrift-gross-laeufe -screen laeufe
           shot schrift-gross-messkarte -screen messkarte -scrollBottom
           shot schrift-gross-skewt -screen skewt -option 850
+          shot schrift-gross-bestezeit -screen bestezeit
+          shot schrift-gross-boden -screen boden -scrollBottom
+          shot schrift-gross-zugweg -screen zugweg -scrollAt 0.4
+          shot schrift-gross-einordnung -screen einordnung
           xcrun simctl ui "$DEVICE" content_size large || true
           ls -la screenshots
 
