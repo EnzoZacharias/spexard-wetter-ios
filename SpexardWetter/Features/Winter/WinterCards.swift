@@ -115,17 +115,34 @@ struct SnowDepthCard: View {
     }
 }
 
-/// Start screen: white Christmas from 1 to 26 December, tapping opens the winter page.
+/// Start screen, 1 to 26 December: the answer in two sentences; the 30 years stand on the winter page.
 struct ChristmasHomeCard: View {
     @ObservedObject private var store = SeasonStore.shared
     @Environment(\.openRoute) private var openRoute
 
     var body: some View {
-        if let christmas = store.winter?.weihnachten, christmas.aktiv == true, christmas.satz != nil {
-            ChristmasCard(christmas: christmas)
+        if let christmas = store.winter?.weihnachten, christmas.aktiv == true, let answer = christmas.satz {
+            Button {
+                openRoute(.more(.strasse))
+            } label: {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        CardTitle("Weiße Weihnacht?", systemImage: "snowflake")
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).opacity(0.6)
+                    }
+                    Text(answer).font(.headline)
+                    if let past = christmas.satzStatistik {
+                        Text(past).font(.footnote).opacity(0.9)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
                 .contentShape(Rectangle())
-                .onTapGesture { openRoute(.more(.strasse)) }
-                .accessibilityHint("Öffnet Straße und Winter")
+            }
+            .buttonStyle(.plain)
+            .card()
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("Öffnet Straße und Winter")
         }
     }
 }

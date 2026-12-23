@@ -149,8 +149,9 @@ struct NoteCallout: View {
     var level: String?
     /// "ICON-D2 · Sa 07.11." (where the value comes from and when it occurs).
     var caption: String?
-    /// Two lines until tapped (next to charts, where the full text would push the chart away).
-    var compact = false
+    /// Only this many lines until tapped (next to charts, where the full text would push the chart
+    /// away, and on the start page). nil = the whole text.
+    var lines: Int?
     @State private var expanded = false
 
     private var tint: Color {
@@ -173,7 +174,7 @@ struct NoteCallout: View {
                     .foregroundStyle(tint)
                 Text(Fmt.keepUnits(text))
                     .font(.footnote)
-                    .lineLimit(compact && !expanded ? 2 : nil)
+                    .lineLimit(expanded ? nil : lines)
                     .fixedSize(horizontal: false, vertical: true)
                 if let caption, !caption.isEmpty {
                     Text(caption).font(.caption2).opacity(0.75)
@@ -181,7 +182,7 @@ struct NoteCallout: View {
             }
             .contentShape(Rectangle())
             .onTapGesture {
-                if compact { withAnimation(.snappy) { expanded.toggle() } }
+                if lines != nil { withAnimation(.snappy) { expanded.toggle() } }
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Was heißt das jetzt, \(title): \(text)\(caption.map { ". \($0)" } ?? "")")
@@ -201,7 +202,7 @@ struct NoteCallout: View {
 }
 
 extension NoteCallout {
-    init(note: GlossaryNote, compact: Bool = false) {
+    init(note: GlossaryNote, lines: Int? = nil) {
         self.init(
             text: note.text,
             // the term, not the same words over every note
@@ -209,7 +210,7 @@ extension NoteCallout {
             glossaryId: note.id,
             level: note.stufe,
             caption: [note.quelle, note.wann].compactMap { $0 }.filter { !$0.isEmpty && $0 != "jetzt" }.joined(separator: " · "),
-            compact: compact
+            lines: lines
         )
     }
 }
@@ -250,7 +251,7 @@ struct GlossaryNotesView: View {
         if !notes.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(notes, id: \.self) { note in
-                    NoteCallout(note: note, compact: compact)
+                    NoteCallout(note: note, lines: compact ? 2 : nil)
                 }
             }
         }

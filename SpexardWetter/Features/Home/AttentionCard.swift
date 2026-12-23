@@ -4,6 +4,7 @@ import SwiftUI
 /// itself (CAPE, inversion, low-level jet, polar vortex ...), each leading to the screen with the value.
 struct AttentionCard: View {
     @ObservedObject private var store = GlossaryNotes.shared
+    @ObservedObject private var season = SeasonStore.shared
     @Environment(\.openRoute) private var openRoute
     @State private var expanded = false
 
@@ -29,22 +30,31 @@ struct AttentionCard: View {
             return .wetterkarte
         case "radolan":
             return .regenmenge
-        case "pollenflug", "uv_index", "luftqualitaet", "biowetter":
+        case "pollenflug", "uv_index", "luftqualitaet", "biowetter", "ozon", "saharastaub":
             return .umwelt
         default:
             return nil
         }
     }
 
+    /// Without the notes that stand elsewhere on the start page: at the current values, and the ice
+    /// on the road in its own line at the top.
+    private var notes: [GlossaryNote] {
+        let road = season.roadNotice != nil
+        return GlossaryNotes.once(store.notes).filter { note in
+            !NowDetailsCard.noteIds.contains(note.id) && !(road && note.id == "strassentemperatur")
+        }
+    }
+
     var body: some View {
-        let notes = store.notes.filter { !NowDetailsCard.noteIds.contains($0.id) }
+        let notes = notes
         if !notes.isEmpty {
             let shown = expanded ? notes : Array(notes.prefix(3))
             VStack(alignment: .leading, spacing: 8) {
                 CardTitle("Gerade auffällig", systemImage: "lightbulb", trailing: notes.count > 1 ? "\(notes.count) Werte" : nil)
                 ForEach(shown, id: \.self) { note in
                     HStack(alignment: .center, spacing: 4) {
-                        NoteCallout(note: note)
+                        NoteCallout(note: note, lines: 3)
                         if let destination = Self.destination(note.id) {
                             Button {
                                 openRoute(.more(destination))

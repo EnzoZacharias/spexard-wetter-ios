@@ -47,6 +47,13 @@ struct WarningBlock: Decodable {
     /// Vorabinformation.
     var top: DwdWarning? { warnings.first ?? preWarnings.first }
     var topIsPre: Bool { warnings.isEmpty && !preWarnings.isEmpty }
+    /// A warning of slippery roads is among them ("GLÄTTE", "GLATTEIS").
+    var warnsOfIce: Bool {
+        warnings.contains { warning in
+            let event = (warning.ereignis ?? "").lowercased()
+            return event.contains("glätte") || event.contains("glatteis")
+        }
+    }
     var totalCount: Int { warnings.count + preWarnings.count }
 }
 
@@ -123,6 +130,8 @@ struct NowcastResponse: Decodable {
         @Lenient var expectedMm: Double?
         @Lenient var peakMmH: Double?
         let peakIntensity: String?
+        /// Time of the strongest rain.
+        let peakAt: String?
         let rainNearbyInNowcast: Bool?
         /// "trocken" | "tropfen" (single drops, no real rain) | "regen"
         let bedeutung: String?

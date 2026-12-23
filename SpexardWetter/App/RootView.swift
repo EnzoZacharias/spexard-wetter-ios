@@ -74,10 +74,16 @@ struct RootView: View {
             await SpotlightIndex.update()
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await GlossaryNotes.shared.refresh() } }
-            if phase == .active { Task { await SeasonStore.shared.refresh() } }
-            if phase == .active { Task { await RainActivityCenter.refresh() } }
-            if phase == .active { RainControlCenter.reload() }
+            guard phase == .active else { return }
+            Task { await GlossaryNotes.shared.refresh() }
+            Task { await SeasonStore.shared.refresh() }
+            Task { await RainActivityCenter.refresh() }
+            RainControlCenter.reload()
+        }
+        // an open app: the notes move on with the start page (both ask only when their answer is old)
+        .onChange(of: home.lastUpdate) { _, _ in
+            Task { await GlossaryNotes.shared.refresh() }
+            Task { await SeasonStore.shared.refresh() }
         }
         .onOpenURL { open($0) }
         .modifier(OutsideRoutes(open: { open($0) }))

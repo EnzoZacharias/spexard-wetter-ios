@@ -11,7 +11,7 @@ struct RoadScreen: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if road.fromCache { OfflineBanner(date: road.date) }
+                    if road.fromCache { OfflineBanner(date: road.date, problem: road.problem) }
                     if let data = road.value {
                         roadCards(data)
                     } else if let error = road.error {
@@ -50,6 +50,10 @@ struct RoadScreen: View {
                 }
             }
         }
+        .reloadOnReturn {
+            await road.reloadIfOld(900)
+            await winter.reloadIfOld(3600)
+        }
         .screenBackground()
         .navigationTitle("Straße & Winter")
         .navigationBarTitleDisplayMode(.inline)
@@ -67,7 +71,6 @@ struct RoadScreen: View {
             .card()
         } else {
             RoadSentenceCard(data: data)
-            GlossaryNotesView(["strassentemperatur", "reifglaette"])
             RoadChartCard(hours: data.hours)
             RoadStationsCard(data: data)
         }
@@ -408,11 +411,13 @@ struct RoadLane: View {
 
 /// Start screen: one line, only while the DWD sees ice or frost on the road.
 struct RoadHomeRow: View {
+    /// An official warning of ice stands above already.
+    var officialIce = false
     @ObservedObject private var store = SeasonStore.shared
     @Environment(\.openRoute) private var openRoute
 
     var body: some View {
-        if let road = store.road, road.aktiv != false, let notice = road.hinweis, !notice.isOver(at: road.reference) {
+        if let notice = store.roadNotice, !officialIce {
             Button {
                 openRoute(.more(.strasse))
             } label: {
@@ -442,20 +447,7 @@ struct RoadLinkRow: View {
 
     var body: some View {
         if let road = store.road, road.aktiv != false, let text = road.satz ?? road.hinweis?.text {
-            NavigationLink(value: MoreDestination.strasse) {
-                HStack(spacing: 12) {
-                    Image(systemName: "road.lanes").font(.title3)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(road.hinweis?.word ?? "Straße").font(.subheadline.weight(.semibold))
-                        Text(Fmt.keepUnits(text)).font(.footnote).multilineTextAlignment(.leading)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).opacity(0.6)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .card()
+            PageLinkRow(.strasse, title: road.hinweis?.word ?? "Straße", text: text)
         }
     }
 }

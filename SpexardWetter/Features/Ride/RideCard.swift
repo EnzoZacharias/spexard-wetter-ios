@@ -12,10 +12,10 @@ struct RideCard: View {
         VStack(alignment: .leading, spacing: 10) {
             CardTitle("Rennrad-Fenster", systemImage: "bicycle")
             if let data = loader.value, !data.openDays.isEmpty {
-                ForEach(data.openDays) { day in
+                ForEach(data.rideDays) { day in
                     RideRow(day: day, reference: data.reference)
                 }
-                if loader.fromCache { StoredNote(date: loader.date) }
+                if loader.fromCache { StoredNote(date: loader.date, problem: loader.problem) }
                 Button {
                     showDays = true
                 } label: {
@@ -43,7 +43,7 @@ struct RideCard: View {
             if ProcessInfo.processInfo.arguments.contains("-showBriefing") { showDays = true }
         }
         .sheet(isPresented: $showDays) {
-            if let data = loader.value { BriefingSheet(data: data, date: loader.date, fromCache: loader.fromCache) }
+            if let data = loader.value { BriefingSheet(data: data, date: loader.date, fromCache: loader.fromCache, problem: loader.problem) }
         }
     }
 }
@@ -60,12 +60,6 @@ struct RideRow: View {
         return full ? all : Array(all.prefix(1))
     }
 
-    /// Why there is no window: the reason of the server, or its windows have passed.
-    private var noWindow: String {
-        if let given = day.rennrad?.fenster, !given.isEmpty { return "Das Fenster ist schon vorbei." }
-        return day.rennrad?.hinweis ?? "Kein passendes Fenster."
-    }
-
     private func detail(_ window: BriefingResponse.Window) -> String {
         var parts: [String] = []
         if let wind = window.wind { parts.append(BriefingWords.directionsInWords(wind)) }
@@ -79,7 +73,7 @@ struct RideRow: View {
             if !full { Text(day.title(reference: reference)).font(.subheadline).opacity(0.9).frame(width: 62, alignment: .leading) }
             VStack(alignment: .leading, spacing: 6) {
                 if windows.isEmpty {
-                    Text(noWindow).font(.subheadline)
+                    Text(day.noWindow).font(.subheadline)
                 }
                 ForEach(Array(windows.enumerated()), id: \.offset) { _, window in
                     windowView(window)
@@ -113,10 +107,11 @@ struct RideRow: View {
 /// One line in a card of the start screen: its values are the stored ones of an earlier answer.
 struct StoredNote: View {
     let date: Date?
+    var problem: FetchProblem?
 
     var body: some View {
         if let date {
-            Label("Gespeicherter Stand: \(Fmt.relativeDateTime(date, reference: Date()))", systemImage: "icloud.slash")
+            Label("Gespeicherter Stand: \(Fmt.relativeDateTime(date, reference: Date()))", systemImage: problem?.symbol ?? "clock.arrow.circlepath")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.orange)
         }
@@ -128,13 +123,14 @@ struct BriefingSheet: View {
     let data: BriefingResponse
     let date: Date?
     let fromCache: Bool
+    var problem: FetchProblem?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if fromCache { OfflineBanner(date: date) }
+                    if fromCache { OfflineBanner(date: date, problem: problem) }
                     ForEach(data.openDays) { day in
                         BriefingDayCard(day: day, reference: data.reference)
                     }

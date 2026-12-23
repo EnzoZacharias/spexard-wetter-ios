@@ -195,7 +195,15 @@ final class GlossaryNotes: ObservableObject {
 
     /// The notes of these glossary ids, in the given order.
     func notes(_ ids: [String]) -> [GlossaryNote] {
-        ids.flatMap { id in notes.filter { $0.id == id } }
+        let list = Self.once(notes)
+        return ids.flatMap { id in list.filter { $0.id == id } }
+    }
+
+    /// Nothing is said twice: where the road forecast sees ice, the note of the point forecast on
+    /// slippery roads goes.
+    nonisolated static func once(_ notes: [GlossaryNote]) -> [GlossaryNote] {
+        guard notes.contains(where: { $0.id == "strassentemperatur" && $0.isAlert }) else { return notes }
+        return notes.filter { $0.id != "glaette" }
     }
 
     /// The notes on the local weather of one day: `wann` names it ("heute", "morgen" from the
@@ -208,11 +216,13 @@ final class GlossaryNotes: ObservableObject {
         let cal = Fmt.calendar
         let key = String(format: "%02d.%02d.", cal.component(.day, from: day), cal.component(.month, from: day))
         let tomorrow = cal.date(byAdding: .day, value: 1, to: generatedAt) ?? generatedAt
-        return notes.filter { note in
+        let onDay = once(notes).filter { note in
             guard let wann = note.wann?.lowercased(), !(note.bezug ?? "").hasPrefix("large_scale") else { return false }
             if wann.hasPrefix("jetzt") || wann.hasPrefix("heute") { return cal.isDate(day, inSameDayAs: generatedAt) }
             if wann.hasPrefix("morgen") { return cal.isDate(day, inSameDayAs: tomorrow) }
             return wann.contains(key)
         }
+        // frost in the air says it for the ground too
+        return onDay.contains { $0.id == "frost" } ? onDay.filter { $0.id != "bodenfrost" } : onDay
     }
 }

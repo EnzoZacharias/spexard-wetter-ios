@@ -51,6 +51,18 @@ struct BriefingResponse: Decodable {
             return "\(Fmt.weekdayShort(date)) \(Fmt.dayMonth(date))"
         }
 
+        /// The sun of this day has set ("07:27–16:51").
+        func isDark(reference: Date) -> Bool {
+            guard let set = sonne?.components(separatedBy: "–").last, let end = Fmt.parse("\(datum)T\(set)") else { return false }
+            return end <= reference
+        }
+
+        /// Why there is no window: the reason of the server, or its windows have passed.
+        var noWindow: String {
+            if let given = rennrad?.fenster, !given.isEmpty { return "Das Fenster ist schon vorbei." }
+            return rennrad?.hinweis ?? "Kein passendes Fenster."
+        }
+
         /// The ride windows that have not ended yet.
         func openWindows(reference: Date) -> [Window] {
             (rennrad?.fenster ?? []).filter { window in
@@ -74,6 +86,12 @@ struct BriefingResponse: Decodable {
             guard let date = Fmt.parse(day.datum) else { return true }
             return date >= today
         }
+    }
+
+    /// The days for the ride card: today only while it is light, unless nothing else is there.
+    var rideDays: [Day] {
+        let light = openDays.filter { !$0.isDark(reference: reference) }
+        return light.isEmpty ? openDays : light
     }
 
     /// "Heute und morgen", after midnight with a stored answer only "Heute".

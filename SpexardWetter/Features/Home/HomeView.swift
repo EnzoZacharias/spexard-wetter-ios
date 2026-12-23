@@ -12,13 +12,14 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openRoute) private var openRoute
 
-    /// Everything beyond the everyday questions.
+    /// Everything beyond the everyday questions: first what is unusual, then the values of now, then
+    /// what is nice to know.
     @ViewBuilder
     private var details: some View {
-        ChristmasHomeCard().id("winter")
-        AttentionCard()
-        RideCard(refreshed: model.lastUpdate).id("rennrad")
+        AttentionCard().id("auffaellig")
         NowDetailsCard(now: model.now, sun: model.todaySun)
+        RideCard(refreshed: model.lastUpdate).id("rennrad")
+        ChristmasHomeCard().id("winter")
         if let environment = model.environment {
             EnvironmentHomeCard(data: environment) { openRoute(.more(.umwelt)) }
                 .id("umwelt")
@@ -49,7 +50,7 @@ struct HomeView: View {
                         if let error = model.errorText {
                             ErrorCard(text: error, retry: { await model.load() }) { showSettings = true }
                         }
-                        RoadHomeRow()
+                        RoadHomeRow(officialIce: model.warningBlock?.warnsOfIce == true)
                         RainNowcastCard(
                             nowcast: model.currentNowcast,
                             error: model.nowcastProblem,

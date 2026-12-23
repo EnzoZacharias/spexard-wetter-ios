@@ -15,6 +15,12 @@ final class SeasonStore: ObservableObject {
 
     private init() {}
 
+    /// Ice or frost on the road from now on (nil = none, out of season, or the hours are over).
+    var roadNotice: RoadResponse.Notice? {
+        guard let road, road.aktiv != false, let notice = road.hinweis, !notice.isOver(at: road.reference) else { return nil }
+        return notice
+    }
+
     /// Example data are of different days: the winter ones only with `-scenario glaette`.
     private static var mockWinter: Bool { APIClient.mockScenario == "glaette" }
 

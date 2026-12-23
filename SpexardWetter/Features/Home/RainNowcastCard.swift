@@ -1,8 +1,8 @@
 import Charts
 import SwiftUI
 
-/// Rain in the next two hours at the location. Dry: one line. Rain: the server's sentence plus the
-/// DWD radar nowcast in 5-minute steps (measured up to the analysis, forecast after it).
+/// Rain in the next two hours at the location. Dry: one line. Rain: the server's headline, the DWD
+/// radar nowcast in 5-minute steps (measured up to the analysis, forecast after it), amount and peak.
 struct RainNowcastCard: View {
     let nowcast: NowcastResponse?
     let error: String?
@@ -97,16 +97,15 @@ struct RainNowcastCard: View {
                 .accessibilityHint("Öffnet die Radarkarte")
             }
         }
-        if let text = s?.text, !text.isEmpty {
-            Text(text).font(.footnote).opacity(0.85).fixedSize(horizontal: false, vertical: true)
-        }
         if steps.contains(where: { $0.mmh != nil }) {
             NowcastChart(steps: steps)
+        } else if let text = s?.text, !text.isEmpty {
+            // without the bars the server's sentence says how the rain goes on
+            Text(Fmt.keepUnits(text)).font(.footnote).opacity(0.85).fixedSize(horizontal: false, vertical: true)
         }
         HStack(alignment: .top, spacing: 8) {
-            Fact(label: "Erwartete Menge", value: Fmt.precip(s?.expectedMm))
-            Fact(label: "Stärkste Phase", value: peakText(s))
-            Fact(label: "Umkreis 3 km", value: nearText(s))
+            Fact(label: "Zusammen", value: Fmt.precip(s?.expectedMm))
+            Fact(label: peakLabel(s), value: peakText(s))
         }
         RainActivityButton(state: RainActivityCenter.State(nc))
         if let surroundings, !surroundings.isEmpty {
@@ -120,17 +119,16 @@ struct RainNowcastCard: View {
         }
     }
 
+    /// "Am stärksten gegen 18:25"
+    private func peakLabel(_ s: NowcastResponse.Summary?) -> String {
+        Fmt.parse(s?.peakAt).map { "Am stärksten gegen \(Fmt.time($0))" } ?? "Am stärksten"
+    }
+
     private func peakText(_ s: NowcastResponse.Summary?) -> String {
         guard let peak = s?.peakMmH else { return "–" }
         guard peak > 0 else { return "trocken" }
         let word = s?.peakIntensity.map { ", \($0)" } ?? ""
         return Fmt.rate(peak) + word
-    }
-
-    private func nearText(_ s: NowcastResponse.Summary?) -> String {
-        if s?.rainWithin3kmNow == true { return "Regen gerade" }
-        if s?.rainNearbyInNowcast == true { return "Regen kommt näher" }
-        return s?.rainWithin3kmNow == nil ? "–" : "trocken"
     }
 }
 
