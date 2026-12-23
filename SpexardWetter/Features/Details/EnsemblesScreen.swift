@@ -159,14 +159,7 @@ struct PlumeCard: View {
                 .chartXScale(domain: first...last)
                 .chartYScale(domain: lo...hi)
                 .chartXAxis {
-                    AxisMarks(values: ChartTime.ticks(from: first, to: last, wide: large)) { value in
-                        AxisGridLine().foregroundStyle(.white.opacity(0.12))
-                        AxisValueLabel {
-                            if let date = value.as(Date.self) {
-                                Text(ChartTime.label(date, daily: last.timeIntervalSince(first) >= 80 * 3600)).foregroundStyle(.white.opacity(0.75))
-                            }
-                        }
-                    }
+                    ChartAxes.times(first...last, wide: large)
                 }
                 .chartYAxis {
                     AxisMarks(position: .leading, values: .automatic(desiredCount: 5)) { value in

@@ -4,6 +4,23 @@ import SwiftUI
 /// Axes that several charts share.
 @MainActor
 enum ChartAxes {
+    /// Hours or days below a chart over time, twice as many in landscape (`wide`). The label stands
+    /// right of its line: a line at the very end has no room for one. `lines`: off on a coloured area.
+    @AxisContentBuilder
+    static func times(_ domain: ClosedRange<Date>, wide: Bool = false, lines: Bool = true) -> some AxisContent {
+        let span = domain.upperBound.timeIntervalSince(domain.lowerBound)
+        let daily = span >= 80 * 3600
+        let end = domain.upperBound.addingTimeInterval(-span * (daily ? 0.08 : 0.04))
+        AxisMarks(values: ChartTime.ticks(from: domain.lowerBound, to: domain.upperBound, wide: wide)) { value in
+            AxisGridLine().foregroundStyle(.white.opacity(lines ? 0.12 : 0))
+            AxisValueLabel {
+                if let date = value.as(Date.self), date <= end {
+                    Text(ChartTime.label(date, daily: daily)).foregroundStyle(.white.opacity(0.75))
+                }
+            }
+        }
+    }
+
     /// Months below a chart of many weeks: the first of every month while there is room, else of every other.
     @AxisContentBuilder
     static func months(_ days: [Date]) -> some AxisContent {

@@ -340,9 +340,6 @@ struct TimeChart: View {
         return (zeroBased ? lo : lo - pad)...(hi + pad)
     }
 
-    private var ticks: [Date] { ChartTime.ticks(from: domain.lowerBound, to: domain.upperBound, wide: large) }
-    private var daily: Bool { domain.upperBound.timeIntervalSince(domain.lowerBound) >= 80 * 3600 }
-
     var body: some View {
         if large {
             VStack(alignment: .leading, spacing: 8) {
@@ -480,14 +477,7 @@ struct TimeChart: View {
             ChartCursorLine(cursor: cursor, proxy: proxy)
         }
         .chartXAxis {
-            AxisMarks(values: ticks) { value in
-                AxisGridLine().foregroundStyle(.white.opacity(0.12))
-                AxisValueLabel {
-                    if let date = value.as(Date.self) {
-                        Text(ChartTime.label(date, daily: daily)).foregroundStyle(.white.opacity(0.75))
-                    }
-                }
-            }
+            ChartAxes.times(domain, wide: large)
         }
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: large ? 6 : 4)) { value in

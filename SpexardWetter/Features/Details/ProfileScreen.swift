@@ -317,13 +317,7 @@ struct CrossSectionCard: View {
                 .chartXScale(domain: domain)
                 .chartYScale(domain: 0...top)
                 .chartXAxis {
-                    AxisMarks(values: ChartTime.ticks(from: domain.lowerBound, to: domain.upperBound)) { value in
-                        AxisValueLabel {
-                            if let date = value.as(Date.self) {
-                                Text(ChartTime.label(date, daily: false)).foregroundStyle(.white.opacity(0.75))
-                            }
-                        }
-                    }
+                    ChartAxes.times(domain, lines: false)
                 }
                 .chartYAxis {
                     AxisMarks(position: .leading, values: .automatic(desiredCount: 6)) { value in

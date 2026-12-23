@@ -24,14 +24,7 @@ struct AirWarmthChart: View {
         }
         .chartYScale(domain: low...high)
         .chartXAxis {
-            AxisMarks(values: ChartTime.ticks(from: dates[0], to: dates[dates.count - 1])) { value in
-                AxisGridLine().foregroundStyle(.white.opacity(0.12))
-                AxisValueLabel {
-                    if let date = value.as(Date.self) {
-                        Text(ChartTime.label(date, daily: false)).foregroundStyle(.white.opacity(0.75))
-                    }
-                }
-            }
+            ChartAxes.times(dates[0]...dates[dates.count - 1])
         }
         .chartYAxis { ChartAxes.values { Fmt.temp($0) } }
         .chartFinger(dates) { date in

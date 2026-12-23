@@ -248,14 +248,7 @@ struct RoadChartCard: View {
         .chartYScale(domain: y)
         .chartXSelection(value: $selected)
         .chartXAxis {
-            AxisMarks(values: ChartTime.ticks(from: domain.lowerBound, to: domain.upperBound)) { value in
-                AxisGridLine().foregroundStyle(.white.opacity(0.12))
-                AxisValueLabel {
-                    if let date = value.as(Date.self) {
-                        Text(ChartTime.label(date, daily: false)).foregroundStyle(.white.opacity(0.8))
-                    }
-                }
-            }
+            ChartAxes.times(domain)
         }
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 5)) { value in
