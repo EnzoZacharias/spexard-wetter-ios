@@ -22,7 +22,7 @@ struct DayPartsRow: View {
         HStack(alignment: .top, spacing: 4) {
             ForEach(parts) { part in
                 VStack(spacing: 5) {
-                    Text(part.kind.name).font(.caption.weight(.semibold))
+                    Text(part.name).font(.caption.weight(.semibold))
                     Text(part.hours).font(.caption2).opacity(0.75)
                     Image(systemName: part.symbol)
                         .symbolRenderingMode(.multicolor)

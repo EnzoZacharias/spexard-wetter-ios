@@ -2,29 +2,35 @@ import Foundation
 
 /// A quarter of a day ("Nachmittag, 12 bis 18 Uhr") taken from the hourly forecast.
 struct DayPart: Identifiable {
+    /// `early` is the night the day begins with, `night` the one after it.
     enum Kind: Int, CaseIterable {
-        case morning = 6, afternoon = 12, evening = 18, night = 24
+        case early = 0, morning = 6, afternoon = 12, evening = 18, night = 24
 
         var name: String {
             switch self {
+            case .early, .night: return "Nacht"
             case .morning: return "Vormittag"
             case .afternoon: return "Nachmittag"
             case .evening: return "Abend"
-            case .night: return "Nacht"
             }
         }
 
         var hours: String {
             switch self {
+            case .early, .night: return "0–6 Uhr"
             case .morning: return "6–12 Uhr"
             case .afternoon: return "12–18 Uhr"
             case .evening: return "18–24 Uhr"
-            case .night: return "0–6 Uhr"
             }
         }
+
+        /// The hour of the clock at its end.
+        var endHour: Int { self == .night ? 6 : rawValue + 6 }
     }
 
     let kind: Kind
+    /// Only for the night after the day: the day it leads to.
+    let leadsTo: Date?
     /// "12–18 Uhr", for the part that already runs "noch bis 18 Uhr".
     let hours: String
     let symbol: String
@@ -41,6 +47,9 @@ struct DayPart: Identifiable {
 
     var id: Int { kind.rawValue }
 
+    /// "Vormittag", "Nacht" (before the day) or "Nacht zu Do" (after it).
+    var name: String { leadsTo.map { "Nacht zu \(Fmt.weekdayShort($0))" } ?? kind.name }
+
     var tempText: String {
         let lo = Fmt.temp(low)
         let hi = Fmt.temp(high)
@@ -50,15 +59,16 @@ struct DayPart: Identifiable {
     /// "1,2 mm", "bis 40 %" (chance without an amount), "kaum Regen" or "trocken".
     var rainText: String {
         if let precip, precip >= 0.1 { return Fmt.precip(precip) }
-        if let rainProb { return rainProb >= 10 ? "bis \(Fmt.percent(rainProb))" : "trocken" }
-        guard precip != nil, let wettest else { return "–" }
-        return wettest >= 0.1 ? "kaum Regen" : "trocken"
+        if let rainProb, rainProb >= 10 { return "bis \(Fmt.percent(rainProb))" }
+        // a small chance does not make it dry when one of the models has rain
+        if let wettest { return wettest >= 0.1 ? "kaum Regen" : "trocken" }
+        return rainProb == nil ? "–" : "trocken"
     }
 
     var isWet: Bool { (precip ?? 0) >= 0.1 || (rainProb ?? 0) >= 10 }
 
     var spoken: String {
-        var text = "\(kind.name), \(hours): \(tempText)"
+        var text = "\(leadsTo.map { "Nacht zu \(Fmt.weekdayName($0))" } ?? kind.name), \(hours): \(tempText)"
         if let precip, precip >= 0.1 {
             text += ", \(Fmt.precip(precip)) Regen oder Schnee"
         } else {
@@ -70,14 +80,15 @@ struct DayPart: Identifiable {
 }
 
 extension WeatherDerived {
-    /// The parts of the day that starts at `day` and the night after it, from `reference` on. Parts
-    /// with less than two hours left or without hourly forecast are left out.
+    /// The parts of the day that starts at `day`, from `reference` on: together they are the whole
+    /// day, so their rain adds up to that of the day. Once its first night is over, the night after
+    /// it follows. Parts with less than two hours left or without hourly forecast are left out.
     static func dayParts(_ answer: HoursResponse?, day: Date, reference: Date) -> [DayPart] {
         guard let answer else { return [] }
         let h = answer.hours
         let times: [Date?] = (0..<h.time.count).map { Fmt.parse(h.time[$0]) }
         let now = Fmt.calendar.dateInterval(of: .hour, for: reference)?.start ?? reference
-        return DayPart.Kind.allCases.compactMap { kind -> DayPart? in
+        let parts = DayPart.Kind.allCases.compactMap { kind -> DayPart? in
             // by the clock, so that days of 23 or 25 hours fit too
             guard let begin = clockTime(kind.rawValue, after: day), let end = clockTime(kind.rawValue + 6, after: day) else { return nil }
             let start = max(begin, now)
@@ -105,7 +116,8 @@ extension WeatherDerived {
             let middle = start.addingTimeInterval(end.timeIntervalSince(start) / 2)
             return DayPart(
                 kind: kind,
-                hours: start > begin ? "noch bis \(kind == .night ? 6 : kind.rawValue + 6) Uhr" : kind.hours,
+                leadsTo: kind == .night ? end : nil,
+                hours: start > begin ? "noch bis \(kind.endHour) Uhr" : kind.hours,
                 symbol: WeatherSymbol.name(code: partCode(codes, precip: sum ?? 0), night: isNight(at: middle, sun: answer.sun)),
                 low: low,
                 high: high,
@@ -115,6 +127,7 @@ extension WeatherDerived {
                 gust: gusts.max()
             )
         }
+        return parts.contains { $0.kind == .early } ? parts.filter { $0.kind != .night } : parts
     }
 
     /// "18" on the day itself, "30" = 6 o'clock on the next day.
