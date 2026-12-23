@@ -65,20 +65,64 @@ let checks: [String: Check] = [
         return "\(garden.perioden?.count ?? 0) Zeiträume Garten, \(station.perioden?.count ?? 0) Station"
     },
     "mock_karten": check(MapsResponse.self) { _ in "ok" },
+    "mock_briefing": check(BriefingResponse.self) { answer in
+        guard let day = answer.openDays.last else { return nil }
+        return "\(answer.span), \(day.openWindows(reference: answer.reference).count) Fenster"
+    },
+    "mock_druckkarte": check(PressureChartResponse.self) { answer in
+        guard answer.run != nil, answer.frames.contains(where: { $0.satz != nil }) else { return nil }
+        return "\(answer.frames.count) Karten"
+    },
+    "wetterkarte_linien": check(PressureChartBase.self) { $0.kueste.isEmpty ? nil : "Küsten und Grenzen" },
+    "mock_dwd_berichte": check(OfficeReportsResponse.self) { answer in
+        let reports = OfficeReport.all(answer)
+        return reports.isEmpty ? nil : reports.map(\.id).joined(separator: ", ")
+    },
+    "mock_ki": check(AIModelResponse.self) { $0.tage.isEmpty ? nil : "\($0.tage.count) Tage" },
+    "mock_laeufe": check(RunsResponse.self) { answer in
+        guard RunQuantity(rawValue: answer.groesse) != nil, !answer.modelle.isEmpty else { return nil }
+        return "\(answer.groesse), \(answer.modelle.count) Modelle"
+    },
+    "mock_messkarte": check(StationMapResponse.self) { answer in
+        guard let first = answer.groessen.first, answer.stationen.contains(where: { $0.value(first.id) != nil }) else { return nil }
+        return "\(answer.stationen.count) Stationen, \(answer.groessen.count) Größen"
+    },
+    "mock_regenmenge": check(RainSumsResponse.self) { answer in
+        guard answer.map != nil, let first = answer.zeitraeume.first, answer.imagePath(first) != nil else { return nil }
+        return "\(answer.zeitraeume.count) Zeiträume"
+    },
+    "mock_regenmenge_ort": check(RainAtPlaceResponse.self) { $0.werte.isEmpty ? nil : "\($0.werte.count) Mengen" },
+    "mock_satellit": check(SatelliteResponse.self) { answer in
+        guard answer.box != nil, !answer.produkte.isEmpty else { return nil }
+        return answer.produkte.map { "\($0.id) \($0.zeiten.count)" }.joined(separator: ", ")
+    },
+    // out of season and without the source the stations are missing, that is an answer too
+    "mock_strasse": check(RoadResponse.self) { "\($0.orte.count) Stellen, \($0.hours.count) Stunden" },
+    "mock_winter": check(WinterResponse.self) { $0.weihnachten?.satz },
 ]
+
+/// The drawings of the weather chart are named by the hour ("mock_druckkarte_006").
+func isChartDrawing(_ name: String) -> Bool {
+    name.hasPrefix("mock_druckkarte_") && Int(name.dropFirst(16)) != nil
+}
+let drawing = check(PressureChartLines.self) { $0.isobaren.isEmpty ? nil : "\($0.isobaren.count) Linien, \($0.zentren.count) Zentren" }
 
 let folder = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "SpexardWetter/Resources"
 let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? [])
     .filter { $0.hasSuffix(".json") }
     .sorted()
+/// The example answers of the repository: here every file needs a type, a folder of the server's
+/// answers may hold others.
+let ownFiles = names.contains("mock_hours_szenario_regen.json")
 var failed = 0
 var read = 0
 for file in names {
     let name = String(file.dropLast(5))
     let base = name.components(separatedBy: "_szenario_").first ?? name
     let key = checks.keys.filter { base.hasPrefix($0) }.max { $0.count < $1.count }
-    guard let key, let run = checks[key] else {
-        print("--   \(file): kein Typ hinterlegt")
+    guard let run = isChartDrawing(base) ? drawing : key.flatMap({ checks[$0] }) else {
+        print("\(ownFiles ? "FEHLER" : "--  ") \(file): kein Typ hinterlegt")
+        if ownFiles { failed += 1 }
         continue
     }
     do {
@@ -93,7 +137,7 @@ for file in names {
 print("\(read) Antworten gelesen, \(failed) nicht lesbar")
 
 // the rules only hold for the example answers of the repository, not for fresh ones
-if names.contains("mock_hours_szenario_regen.json") {
+if ownFiles {
     var rules = RuleCheck(folder: folder)
     do {
         try rules.run()

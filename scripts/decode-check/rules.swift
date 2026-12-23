@@ -29,6 +29,10 @@ struct RuleCheck {
         try nowcast()
         try air()
         try history()
+        try road()
+        try ride()
+        try spoken()
+        try pages()
         times()
         texts()
     }
@@ -154,6 +158,80 @@ struct RuleCheck {
         expect("Satz zum Heizen", station?.heizen?.satz?.contains("Gradtage"), true)
         expect("Satz zur Sonne", station?.sonne?.satz?.isEmpty, false)
         expect("der laufende Monat sagt, wie weit er reicht", station?.perioden?.last?.umfang, "bis 03.11.")
+    }
+
+    /// Ice on the road is said once: by the road forecast, not by the point forecast too.
+    private mutating func road() throws {
+        let icy = try answer("mock_strasse_szenario_glaette", as: RoadResponse.self)
+        expect("Glätte in Sicht", [icy.hinweis?.word, icy.hinweis?.when], ["Glatteis möglich", "Mi 20 bis Do 10 Uhr"])
+        expect("Glätte ist eine Achtung", icy.hinweis?.isIce, true)
+        expect("die Glätte ist vorbei", icy.hinweis?.isOver(at: time("2026-12-24T11:00+01:00")), true)
+        expect("ohne Quelle keine Stunden", try answer("mock_strasse_szenario_ausfall", as: RoadResponse.self).hours.count, 0)
+
+        func notes(_ json: String) throws -> [GlossaryNote] {
+            try APIClient.decoder.decode(GlossaryNotesResponse.self, from: Data(#"{"hinweise":[\#(json)]}"#.utf8)).hinweise
+        }
+        let ice = #"{"id":"glaette","stufe":"hinweis","text":"a","wann":"Do 24.12. 04–06 Uhr"}"#
+        let ground = #"{"id":"bodenfrost","text":"b","wann":"Do 24.12. 05–06 Uhr"}"#
+        let air = #"{"id":"frost","text":"c","wann":"morgen"}"#
+        func street(_ level: String) -> String { #"{"id":"strassentemperatur","stufe":"\#(level)","text":"d","wann":"Mi 23.12. 20 Uhr bis Do 24.12. 10 Uhr"}"# }
+        expect("die Straße spricht für die Glätte", GlossaryNotes.once(try notes([ice, ground, street("achtung")].joined(separator: ","))).map(\.id), ["bodenfrost", "strassentemperatur"])
+        expect("nur Frost auf der Straße sagt nichts zur Glätte", GlossaryNotes.once(try notes([ice, street("hinweis")].joined(separator: ","))).map(\.id), ["glaette", "strassentemperatur"])
+        let all = try notes([ice, ground, air].joined(separator: ","))
+        let day = GlossaryNotes.notes(all, onDay: time("2026-12-24"), generatedAt: time("2026-12-23T17:00+01:00"))
+        expect("Luftfrost sagt es auch für den Boden", day.map(\.id), ["glaette", "frost"])
+
+        func block(_ event: String) throws -> WarningBlock {
+            try APIClient.decoder.decode(WarningBlock.self, from: Data(#"{"status":"1 Warnung","warnungen":[{"ereignis":"\#(event)"}]}"#.utf8))
+        }
+        expect("amtliche Warnung vor Glätte", [try block("GLÄTTE").warnsOfIce, try block("GLATTEIS").warnsOfIce, try block("FROST").warnsOfIce], [true, true, false])
+    }
+
+    /// The cycling window: a day whose sun has set needs no row while another day is there.
+    private mutating func ride() throws {
+        let data = try answer("mock_briefing", as: BriefingResponse.self)
+        expect("heute und morgen", data.openDays.count, 2)
+        let today = data.openDays.first
+        expect("am Mittag ist es hell", today?.isDark(reference: time("2026-11-04T13:00+01:00")), false)
+        expect("nach Sonnenuntergang ist der Tag vorbei", today?.isDark(reference: time("2026-11-04T17:00+01:00")), true)
+        expect("abends zählt morgen", data.rideDays.map(\.datum), ["2026-11-05"])
+        expect("der Grund des Servers", today?.noWindow, "Tageslicht für diesen Tag bereits vorbei.")
+        expect("Windrichtung in Worten", BriefingWords.directionsInWords("Hinweg gegen den Wind Richtung O, Rückweg mit Rückenwind"),
+               "Hinweg gegen den Wind Richtung Ost, Rückweg mit Rückenwind")
+    }
+
+    /// What Siri says about the road, the rain of the last days and the cycling window.
+    private mutating func spoken() throws {
+        let stand = time("2026-11-04T17:43+01:00")
+        let calm = SiriAnswers.road(try answer("mock_strasse", as: RoadResponse.self), stand: stand, offline: false)
+        expect("Straße ohne Zeichen, die eine Stimme verschluckt", calm.contains("\u{2212}") || calm.contains("°"), false)
+        expect("Straße: ein Satz", calm.isEmpty, false)
+        expect("Straße ohne Quelle", SiriAnswers.road(try answer("mock_strasse_szenario_ausfall", as: RoadResponse.self), stand: stand, offline: false),
+               "Das Straßenwetter des DWD ist gerade nicht verfügbar.")
+        expect("Regenmengen", SiriAnswers.rainSums(try answer("mock_regenmenge", as: RainSumsResponse.self), stand: stand, offline: false),
+               "In den letzten 24 Stunden ist in Spexard kein Niederschlag gefallen. In den letzten 7 Tagen sind in Spexard 1,4\u{00A0}mm gefallen, üblich sind etwa 16\u{00A0}mm.")
+        let ride = SiriAnswers.ride(try answer("mock_briefing", as: BriefingResponse.self), stand: stand, offline: false)
+        expect("Rennrad", ride, "Morgen passt es von 07:27 bis 16:51 Uhr: Ost 13 km/h, Böen bis 28 km/h. Hinweg gegen den Wind Richtung Ost, Rückweg mit Rückenwind.")
+    }
+
+    /// The catalogues and the example pictures belong together.
+    private mutating func pages() throws {
+        func has(_ name: String) -> Bool { FileManager.default.fileExists(atPath: "\(folder)/\(name)") }
+        let chart = try answer("mock_druckkarte", as: PressureChartResponse.self)
+        expect("jede Wetterkarte hat ihre Linien", chart.frames.filter { !has("\(chart.endpoint($0)?.mock ?? "").json") }.map(\.zeit), [])
+        for name in ["mock_satellit", "mock_satellit_szenario_nacht"] {
+            let space = try answer(name, as: SatelliteResponse.self)
+            let images = space.produkte.flatMap { p in p.zeiten.map { SatelliteResponse.mockName(product: p.id, time: $0) } }
+            expect("jede Aufnahme hat ihr Bild (\(name))", images.filter { !has("\($0).jpg") }, [])
+        }
+        let rain = try answer("mock_regenmenge", as: RainSumsResponse.self)
+        expect("jeder Zeitraum hat seine Karte", rain.zeitraeume.filter { !has("mock_regenmenge_\($0.id).png") }.map(\.id), [])
+        for quantity in RunQuantity.allCases {
+            expect("Läufe für \(quantity.label)", try answer("mock_laeufe_\(quantity.rawValue)", as: RunsResponse.self).groesse, quantity.rawValue)
+        }
+        let stations = try answer("mock_messkarte", as: StationMapResponse.self)
+        let ids = Set(stations.stationen.map(\.id))
+        expect("jede Station einer Rangliste ist auf der Karte", stations.groessen.flatMap { $0.listen ?? [] }.flatMap(\.ids).filter { !ids.contains($0) }, [])
     }
 
     /// The fast reading of a time gives the same moment as the system's formatter.
