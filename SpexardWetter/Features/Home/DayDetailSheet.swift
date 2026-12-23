@@ -83,7 +83,18 @@ struct DayDetailSheet: View {
             if let after { neighbour(after, icon: "chevron.right", leading: false) }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.top, 22)
+        .padding(.bottom, 8)
+        // the text fades out behind the buttons
+        .background(alignment: .bottom) {
+            LinearGradient(
+                colors: [BackgroundGradient.bottom(night: night).opacity(0), BackgroundGradient.bottom(night: night)],
+                startPoint: .top,
+                endPoint: .center
+            )
+            .ignoresSafeArea(edges: .bottom)
+            .allowsHitTesting(false)
+        }
     }
 
     private func neighbour(_ day: DayItem, icon: String, leading: Bool) -> some View {
