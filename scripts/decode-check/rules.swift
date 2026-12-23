@@ -34,6 +34,7 @@ struct RuleCheck {
         try spoken()
         try stationNames()
         try chances()
+        try radarOutlook()
         try catalogues()
         times()
         texts()
@@ -215,6 +216,18 @@ struct RuleCheck {
                "In den letzten 24 Stunden ist in Spexard kein Niederschlag gefallen. In den letzten 7 Tagen sind in Spexard 1,4\u{00A0}mm gefallen, üblich sind etwa 16\u{00A0}mm.")
         let ride = SiriAnswers.ride(try answer("mock_briefing", as: BriefingResponse.self), stand: stand, offline: false)
         expect("Rennrad", ride, "Morgen passt es von 07:27 bis 16:51 Uhr: Ost 13 km/h, Böen bis 28 km/h. Hinweg gegen den Wind Richtung Ost, Rückweg mit Rückenwind.")
+    }
+
+    /// What the radar page says about the next hour.
+    private mutating func radarOutlook() throws {
+        let dry = try answer("mock_radar", as: RadarResponse.self).umkreis
+        if let later = dry?.in60Min {
+            expect("Regen zieht ab", RadarWords.outlook(later, trend: dry?.trend), "In einer Stunde (20:20) liegt der nächste Niederschlag 51 km südöstlich, er entfernt sich.")
+        }
+        let rain = try answer("mock_radar_szenario_regen", as: RadarResponse.self).umkreis
+        if let later = rain?.in60Min {
+            expect("Regen kommt an", RadarWords.outlook(later, trend: rain?.trend), "In einer Stunde (20:20) liegt Niederschlag über dem Standort.")
+        }
     }
 
     /// The chances per day begin with today, also in a stored answer.

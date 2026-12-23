@@ -103,14 +103,27 @@ struct RadarScreen: View {
         VStack(alignment: .leading, spacing: 6) {
             topButtons(data)
             VStack(alignment: .leading, spacing: 4) {
-                Text(Fmt.keepUnits(data.umkreis?.text ?? "Keine Zusammenfassung vom Server."))
-                    .font(.footnote)
-                    .lineLimit(summaryExpanded ? nil : 2)
-                    .fixedSize(horizontal: false, vertical: true)
-                if summaryExpanded, let later = data.umkreis?.in60Min {
-                    Text(outlook(later, trend: data.umkreis?.trend))
+                // what comes next; the panel below already says what the picture shows
+                if let later = data.umkreis?.in60Min {
+                    HStack(alignment: .top, spacing: 8) {
+                        Text(Fmt.keepUnits(RadarWords.outlook(later, trend: data.umkreis?.trend)))
+                            .font(.footnote)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if data.umkreis?.text != nil {
+                            Image(systemName: summaryExpanded ? "chevron.up" : "chevron.down")
+                                .font(.caption.weight(.semibold))
+                                .opacity(0.7)
+                                .padding(.top, 2)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                }
+                if summaryExpanded || data.umkreis?.in60Min == nil {
+                    Text(Fmt.keepUnits(data.umkreis?.text ?? "Keine Zusammenfassung vom Server."))
                         .font(.footnote)
                         .opacity(0.9)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if loader.fromCache {
                     Label("Offline – Stand \(loader.date.map { Fmt.relativeDateTime($0, reference: Date()) } ?? "unbekannt")", systemImage: "icloud.slash")
@@ -171,15 +184,6 @@ struct RadarScreen: View {
             }
             .accessibilityLabel("Radar neu laden")
         }
-    }
-
-    private func outlook(_ later: RadarResponse.Stats, trend: String?) -> String {
-        let time = Fmt.parse(later.time).map { Fmt.time($0) } ?? "–"
-        let what = later.nearestKm != nil
-            ? "nächster Niederschlag \(RadarWords.whereText(later.nearestKm, later.nearestDir))"
-            : "kein Niederschlag im Umkreis"
-        let tail = RadarWords.trend(trend).map { " – \($0)." } ?? "."
-        return "In einer Stunde (\(time)): \(what)\(tail)"
     }
 
     // MARK: player and legend

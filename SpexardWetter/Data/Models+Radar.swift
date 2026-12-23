@@ -110,15 +110,21 @@ enum RadarWords {
     /// "W" -> "westlich".
     static func directionWord(_ dir: String) -> String { directions[dir] ?? dir }
 
-    static func trend(_ value: String?) -> String? {
-        switch value {
-        case "näher": return "kommt näher"
-        case "weiter": return "entfernt sich"
-        case "gleich": return "bleibt etwa gleich weit entfernt"
-        case "abgezogen": return "in einer Stunde nicht mehr im Umkreis"
-        case "neu": return "erreicht den Umkreis"
-        default: return nil
+    /// "In einer Stunde (20:20) liegt der nächste Niederschlag 51 km südöstlich, er entfernt sich."
+    static func outlook(_ later: RadarResponse.Stats, trend: String?) -> String {
+        let hour = Fmt.parse(later.time).map { "In einer Stunde (\(Fmt.time($0)))" } ?? "In einer Stunde"
+        guard let km = later.nearestKm else {
+            return "\(hour) ist \(trend == "abgezogen" ? "kein Niederschlag mehr" : "kein Niederschlag") im Umkreis."
         }
+        guard let dir = later.nearestDir, !dir.isEmpty else { return "\(hour) liegt Niederschlag über dem Standort." }
+        let tail: String
+        switch trend {
+        case "näher": tail = ", er kommt näher"
+        case "weiter": tail = ", er entfernt sich"
+        case "neu": tail = ", jetzt ist der Umkreis noch trocken"
+        default: tail = ""
+        }
+        return "\(hour) liegt der nächste Niederschlag \(whereText(km, dir))\(tail)."
     }
 
     /// "0,1–0,5", "ab 50" (mm/h without unit).
