@@ -38,6 +38,8 @@ struct RuleCheck {
         let afternoon = WeatherDerived.dayParts(wet, day: today, reference: time("2026-11-04T13:30+01:00"))
         expect("der laufende Teil sagt, bis wann er geht", afternoon.first?.hours, "noch bis 18 Uhr")
         expect("Regen am Abend", afternoon.first { $0.kind == .evening }?.isWet, true)
+        let later = WeatherDerived.dayParts(dry, day: time("2026-11-06"), reference: time("2026-11-04T17:30+01:00"))
+        expect("ohne Regen in allen Modellen trocken", later.first?.rainText, "trocken")
         let last = WeatherDerived.dayParts(dry, day: time("2026-11-19"), reference: time("2026-11-04T17:30+01:00"))
         expect("ohne Stundenwerte keine Tagesteile", last.count, 0)
         expect("Gewitter zählt immer", WeatherDerived.partCode([3, 3, 95, 3], precip: 0), 95)

@@ -32,6 +32,8 @@ struct DayPart: Identifiable {
     let high: Double
     /// Sum of the hours in mm.
     let precip: Double?
+    /// The same sum of the wettest models: tells "dry in every model" from "a drop in one of them".
+    let wettest: Double?
     /// Highest chance of one hour in percent (only while the ensemble reaches).
     let rainProb: Double?
     /// Strongest hourly gust in the mean of the models in km/h.
@@ -45,11 +47,12 @@ struct DayPart: Identifiable {
         return lo == hi ? hi : "\(lo) bis \(hi)"
     }
 
-    /// "1,2 mm", "bis 40 %" (chance without an amount) or "trocken".
+    /// "1,2 mm", "bis 40 %" (chance without an amount), "kaum Regen" or "trocken".
     var rainText: String {
         if let precip, precip >= 0.1 { return Fmt.precip(precip) }
         if let rainProb { return rainProb >= 10 ? "bis \(Fmt.percent(rainProb))" : "trocken" }
-        return precip == nil ? "–" : Fmt.precip(0)
+        guard precip != nil, let wettest else { return "–" }
+        return wettest >= 0.1 ? "kaum Regen" : "trocken"
     }
 
     var isWet: Bool { (precip ?? 0) >= 0.1 || (rainProb ?? 0) >= 10 }
@@ -59,7 +62,7 @@ struct DayPart: Identifiable {
         if let precip, precip >= 0.1 {
             text += ", \(Fmt.precip(precip)) Regen oder Schnee"
         } else {
-            text += isWet ? ", Regenrisiko \(rainText)" : ", trocken"
+            text += isWet ? ", Regenrisiko \(rainText)" : (rainText == "–" ? "" : ", \(rainText)")
         }
         if let gust, gust >= 45 { text += ", Böen bis \(Fmt.wind(gust))" }
         return text
@@ -83,6 +86,7 @@ extension WeatherDerived {
             var temps: [Double] = []
             var codes: [Int] = []
             var rain: [Double] = []
+            var most: [Double] = []
             var chances: [Double] = []
             var gusts: [Double] = []
             for (i, time) in times.enumerated() {
@@ -92,6 +96,7 @@ extension WeatherDerived {
                 // rain, gusts and the symbol of an hour stand at its end
                 if let code = h.symbol[i] { codes.append(code) }
                 if let mm = h.precipMm[i] { rain.append(mm) }
+                if let mm = h.precipMaxMm?[i] { most.append(mm) }
                 if let p = h.rainProbPct[i] { chances.append(p) }
                 if let g = h.gustKmh?[i] { gusts.append(g) }
             }
@@ -105,6 +110,7 @@ extension WeatherDerived {
                 low: low,
                 high: high,
                 precip: sum,
+                wettest: most.isEmpty ? nil : most.reduce(0, +),
                 rainProb: chances.max(),
                 gust: gusts.max()
             )
