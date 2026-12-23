@@ -76,7 +76,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
     /// The list of the "Mehr" tab in topics.
     static let groups: [MoreGroup] = [
         MoreGroup(title: "Karten", items: [.regenmenge, .satellit, .messkarte, .karten, .wetterkarte, .zugweg]),
-        MoreGroup(title: "Jetzt und heute", items: [.bestezeit, .warnungen, .strasse, .boden, .umwelt, .messwerte]),
+        MoreGroup(title: "Jetzt und heute", items: [.warnungen, .bestezeit, .strasse, .boden, .umwelt, .messwerte]),
         MoreGroup(title: "Rückblick", items: [.historie, .einordnung]),
         MoreGroup(title: "Vorhersage", items: [.meteogramm, .modelle, .laeufe, .ensembles, .trend]),
         MoreGroup(title: "Hintergrund", items: [.grosswetterlage, .dwdberichte, .profil, .modellguete]),
