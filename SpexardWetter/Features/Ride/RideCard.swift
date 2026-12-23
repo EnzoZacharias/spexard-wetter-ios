@@ -11,15 +11,16 @@ struct RideCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             CardTitle("Rennrad-Fenster", systemImage: "bicycle")
-            if let days = loader.value?.tage, !days.isEmpty {
-                ForEach(days) { day in
-                    RideRow(day: day)
+            if let data = loader.value, !data.openDays.isEmpty {
+                ForEach(data.openDays) { day in
+                    RideRow(day: day, reference: data.reference)
                 }
+                if loader.fromCache { StoredNote(date: loader.date) }
                 Button {
                     showDays = true
                 } label: {
                     HStack(spacing: 4) {
-                        Text("Heute und morgen im Einzelnen")
+                        Text("\(data.span) im Einzelnen")
                         Image(systemName: "chevron.right")
                     }
                     .font(.footnote.weight(.semibold))
@@ -50,12 +51,19 @@ struct RideCard: View {
 /// "Morgen  07:27 bis 16:51 Uhr" with wind and route hint, or why there is no window.
 struct RideRow: View {
     let day: BriefingResponse.Day
+    let reference: Date
     /// All windows and the limits (sheet) or only the best window (card).
     var full = false
 
     private var windows: [BriefingResponse.Window] {
-        let all = day.rennrad?.fenster ?? []
+        let all = day.openWindows(reference: reference)
         return full ? all : Array(all.prefix(1))
+    }
+
+    /// Why there is no window: the reason of the server, or its windows have passed.
+    private var noWindow: String {
+        if let given = day.rennrad?.fenster, !given.isEmpty { return "Das Fenster ist schon vorbei." }
+        return day.rennrad?.hinweis ?? "Kein passendes Fenster."
     }
 
     private func detail(_ window: BriefingResponse.Window) -> String {
@@ -68,10 +76,10 @@ struct RideRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             // the sheet has the day as heading of the card
-            if !full { Text(day.title).font(.subheadline).opacity(0.9).frame(width: 62, alignment: .leading) }
+            if !full { Text(day.title(reference: reference)).font(.subheadline).opacity(0.9).frame(width: 62, alignment: .leading) }
             VStack(alignment: .leading, spacing: 6) {
                 if windows.isEmpty {
-                    Text(day.rennrad?.hinweis ?? "Kein passendes Fenster.").font(.subheadline)
+                    Text(noWindow).font(.subheadline)
                 }
                 ForEach(Array(windows.enumerated()), id: \.offset) { _, window in
                     windowView(window)
@@ -102,6 +110,19 @@ struct RideRow: View {
     }
 }
 
+/// One line in a card of the start screen: its values are the stored ones of an earlier answer.
+struct StoredNote: View {
+    let date: Date?
+
+    var body: some View {
+        if let date {
+            Label("Gespeicherter Stand: \(Fmt.relativeDateTime(date, reference: Date()))", systemImage: "icloud.slash")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.orange)
+        }
+    }
+}
+
 /// Both days in detail: ride windows with their limits, everything that stands out, the confidence.
 struct BriefingSheet: View {
     let data: BriefingResponse
@@ -114,9 +135,10 @@ struct BriefingSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if fromCache { OfflineBanner(date: date) }
-                    ForEach(data.tage ?? []) { day in
-                        BriefingDayCard(day: day)
+                    ForEach(data.openDays) { day in
+                        BriefingDayCard(day: day, reference: data.reference)
                     }
+                    SourceProblemsView(data.sourceErrors)
                     Text("Ein Rennrad-Fenster ist hell, hat unter 20 % Regenrisiko, Böen unter 40 km/h und frostfreien Boden. Das beste steht zuerst.")
                         .font(.caption)
                         .opacity(0.85)
@@ -127,7 +149,7 @@ struct BriefingSheet: View {
                 .padding(16)
             }
             .screenBackground()
-            .navigationTitle("Heute und morgen")
+            .navigationTitle(data.span)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -140,6 +162,7 @@ struct BriefingSheet: View {
 
 struct BriefingDayCard: View {
     let day: BriefingResponse.Day
+    let reference: Date
 
     private var sky: String {
         var parts: [String] = []
@@ -158,7 +181,7 @@ struct BriefingDayCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text(day.title).font(.title3.weight(.semibold))
+                Text(day.title(reference: reference)).font(.title3.weight(.semibold))
                 Spacer()
                 if let level = day.konfidenz?.stufe {
                     Text("Sicherheit \(level)").font(.footnote.weight(.semibold))
@@ -170,7 +193,7 @@ struct BriefingDayCard: View {
                 Text("Warum nicht hoch: \(why)").font(.footnote).opacity(0.85).fixedSize(horizontal: false, vertical: true)
             }
             Label("Rennrad", systemImage: "bicycle").font(.footnote.weight(.semibold)).opacity(0.85)
-            RideRow(day: day, full: true)
+            RideRow(day: day, reference: reference, full: true)
             if let notes = day.besonderheiten, !notes.isEmpty {
                 Label("Was auffällt", systemImage: "eye").font(.footnote.weight(.semibold)).opacity(0.85)
                 ForEach(notes, id: \.self) { note in

@@ -32,8 +32,6 @@ struct BriefingResponse: Decodable {
 
     struct Day: Decodable, Identifiable {
         let datum: String
-        /// "heute", "morgen".
-        let label: String?
         /// "07:27–16:51"
         let sonne: String?
         let wind: String?
@@ -44,11 +42,20 @@ struct BriefingResponse: Decodable {
 
         var id: String { datum }
 
-        var title: String {
-            switch label {
-            case "heute": return "Heute"
-            case "morgen": return "Morgen"
-            default: return Fmt.parse(datum).map { "\(Fmt.weekdayShort($0)) \(Fmt.dayMonth($0))" } ?? datum
+        /// "Heute", "Morgen" or "Do 5.11.", from the date: the word of the server ("heute") is wrong in
+        /// a stored answer of yesterday.
+        func title(reference: Date) -> String {
+            guard let date = Fmt.parse(datum) else { return datum }
+            let word = Fmt.weekday(date, reference: reference)
+            if word == "Heute" || word == "Morgen" { return word }
+            return "\(Fmt.weekdayShort(date)) \(Fmt.dayMonth(date))"
+        }
+
+        /// The ride windows that have not ended yet.
+        func openWindows(reference: Date) -> [Window] {
+            (rennrad?.fenster ?? []).filter { window in
+                guard let bis = window.bis, let end = Fmt.parse("\(datum)T\(bis)") else { return true }
+                return end > reference
             }
         }
     }
@@ -57,6 +64,28 @@ struct BriefingResponse: Decodable {
     let tage: [Day]?
     let modellguete: String?
     let sourceErrors: [SourceProblem]?
+
+    /// "Now": the real clock, in the screenshots `-time` or the time of the example answer.
+    var reference: Date {
+        guard APIClient.isMock else { return Date() }
+        return Fmt.parse(LaunchArgs.value("-time")) ?? Fmt.parse(generatedAt) ?? Date()
+    }
+
+    /// The days that are not over yet: a stored answer can begin with yesterday.
+    var openDays: [Day] {
+        let today = Fmt.calendar.startOfDay(for: reference)
+        return (tage ?? []).filter { day in
+            guard let date = Fmt.parse(day.datum) else { return true }
+            return date >= today
+        }
+    }
+
+    /// "Heute und morgen", after midnight with a stored answer only "Heute".
+    var span: String {
+        let days = openDays
+        guard days.count == 1, let first = days.first else { return "Heute und morgen" }
+        return first.title(reference: reference)
+    }
 }
 
 extension Endpoint {
