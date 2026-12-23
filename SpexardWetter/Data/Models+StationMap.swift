@@ -86,10 +86,7 @@ struct StationMapResponse: Decodable {
     let sourceErrors: [SourceProblem]?
     let attribution: [String]?
 
-    /// "Now" of the answer: the real clock, or the time of the example data in mock mode.
-    var reference: Date {
-        (APIClient.isMock ? Fmt.parse(generatedAt) : nil) ?? Date()
-    }
+    var reference: Date { APIClient.reference(generatedAt) }
 }
 
 extension Endpoint {

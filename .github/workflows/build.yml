@@ -186,6 +186,7 @@ jobs:
           shot rennrad-tage -showBriefing
           # the server is gone and the stored answer is of yesterday: its "morgen" is today now
           shot rennrad-gestern -scrollTo rennrad -time 2026-11-05T10:30+01:00 -offline 17
+          WAIT=12 shot messkarte-gestern -screen messkarte -time 2026-11-05T10:30+01:00 -offline 17
           shot laeufe -screen laeufe
           shot laeufe-temperatur -screen laeufe -option tmax
           shot laeufe-ki -screen laeufe -scrollBottom

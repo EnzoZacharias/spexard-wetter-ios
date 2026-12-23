@@ -94,7 +94,7 @@ Screenshots in CI: `-tab radar|bericht|mehr`, `-screen <seite>` (z. B. `messwert
 (ausgedachte Glätte, dazu die Weihnachtskarte), `-scrollTo winter|rennrad`, `-showBriefing`, `-rainActivity`
 (startet den Regen-Countdown, mit `-scenario regen`), `-myLocation` (fragt sofort den Standort ab, in CI steht der
 Simulator in Osnabrück), `-scenario ausfall` (der DWD liefert keine Fahrbahntemperatur), `-offline 17` (als wäre der Server
-weg und die Beispieldaten der gespeicherte Stand von vor 17 Stunden), `-time <ISO>` (Uhrzeit für das Rennrad-Fenster).
+weg und die Beispieldaten der gespeicherte Stand von vor 17 Stunden), `-time <ISO>` (Uhrzeit für Rennrad-Fenster, Straße und Messwertkarte).
 Die Beispieldaten dieser Seiten kommen aus
 `python scripts/make_page_mocks.py <wetter-mcp> [weather_alerts-Antwort]`; die Satellitenbilder darin sind von EUMETSAT (Meteosat). Die Karten-Beispieldaten kommen aus einem echten
 Lauf, den der Server-Code verarbeitet hat: `python scripts/make_map_mocks.py <karten.json> <Laufordner>`.
