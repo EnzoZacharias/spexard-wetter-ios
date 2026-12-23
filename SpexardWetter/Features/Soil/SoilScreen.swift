@@ -128,7 +128,7 @@ struct SoilWaterCard: View {
                 Text(Fmt.keepUnits(year)).font(.footnote).fixedSize(horizontal: false, vertical: true)
             }
             if let mm = soil.wasser?.verdunstung7tMm {
-                Text("In den letzten 7 Tagen hätten Gras und Boden bis zu \(Fmt.precip(mm)) verdunsten können.")
+                Text(Fmt.keepUnits("In den letzten 7 Tagen hätten Gras und Boden bis zu \(Fmt.precip(mm)) verdunsten können."))
                     .font(.footnote)
                     .opacity(0.85)
                     .fixedSize(horizontal: false, vertical: true)
@@ -161,9 +161,6 @@ struct SoilWaterCard: View {
                     RuleMark(y: .value("Trockenstress", stress))
                         .foregroundStyle(Palette.warm)
                         .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                        .annotation(position: .bottom, alignment: .leading) {
-                            Text("darunter wird es trocken").font(.caption2.weight(.semibold)).foregroundStyle(Palette.warm)
-                        }
                 }
             }
             .chartYScale(domain: 0...top)
@@ -178,6 +175,17 @@ struct SoilWaterCard: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Wasser im \(ground.label) seit dem \(Fmt.dayMonth(list[0].date))")
             .accessibilityValue("Zuletzt \(Fmt.percent(list.last?.value)), trockenster Wert \(Fmt.percent(list.map(\.value).min()))")
+            // below the chart: on the blue area small orange words are hard to read
+            if limits.contains(where: { $0 >= 50 }) {
+                HStack(spacing: 6) {
+                    HStack(spacing: 3) {
+                        ForEach(0..<3, id: \.self) { _ in Capsule().fill(Palette.warm).frame(width: 5, height: 2) }
+                    }
+                    Text("darunter wird es trocken")
+                }
+                .font(.caption)
+                .accessibilityHidden(true)
+            }
         }
     }
 }

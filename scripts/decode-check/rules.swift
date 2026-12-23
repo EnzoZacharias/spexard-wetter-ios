@@ -335,6 +335,7 @@ extension RuleCheck {
         let ems = gauges.first { $0.id == "ems" }
         expect("fällt", SoilWords.trend(ems?.trend).map { $0.replacingOccurrences(of: "\u{00A0}", with: " ") }, "fällt, 6 cm in 6 Stunden")
         expect("nur die Ems hat Informationswerte", gauges.filter { SoilWords.officialLevels($0.marken) != nil }.map(\.id), ["ems"])
+        expect("Stufe und Wert bleiben zusammen", SoilWords.officialLevels(ems?.marken)?.contains("cm (Stufe\u{00A0}2) und"), true)
         expect("Kurve einer Woche", SoilWords.points(ems?.verlauf).count, 168)
         if let marks = ems?.marken {
             expect("Mittel in der Mitte", SoilWords.place(marks.mwCm, marks), 0.5)

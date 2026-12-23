@@ -235,8 +235,8 @@ enum SoilWords {
     /// The official levels of the Ems.
     static func officialLevels(_ marks: SoilResponse.Marks?) -> String? {
         guard let info = marks?.infoCm, info.count >= 3 else { return nil }
-        let levels = info.prefix(3).enumerated().map { "\(Fmt.value($1, 0, "cm")) (Stufe \($0 + 1))" }
-        return "Das Land informiert hier ab \(levels[0]), \(levels[1]) und \(levels[2])."
+        let levels = info.prefix(3).enumerated().map { "\(Fmt.value($1, 0, "cm")) (Stufe\u{00A0}\($0 + 1))" }
+        return Fmt.keepUnits("Das Land informiert hier ab \(levels[0]), \(levels[1]) und \(levels[2]).")
     }
 
     /// Place of a level on a bar from mean low (0) over the mean (half) to mean high water (1), so that
