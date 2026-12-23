@@ -8,6 +8,11 @@
 // (`mock_historie_tage.json` = `/api/v1/historie?zeitraum=tage`).
 import Foundation
 
+/// The check has no launch arguments; in the app this comes from `App/Navigation.swift` (SwiftUI).
+enum LaunchArgs {
+    static func value(_ name: String) -> String? { nil }
+}
+
 typealias Check = (Data) throws -> String
 
 func check<T: Decodable>(_ type: T.Type, _ describe: @escaping (T) -> String?) -> Check {
