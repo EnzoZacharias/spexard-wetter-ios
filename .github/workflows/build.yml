@@ -137,6 +137,7 @@ jobs:
           shot widgets-tag -screen widgets -option gross -time 2026-11-04T13:10+01:00
           shot widgets-messwert -screen widgets -option messwert
           shot widgets-ort -screen widgets -option ort
+          shot widgets-regen -screen widgets -option regen
           WAIT=10 shot siri -screen siri
           WAIT=10 shot siri-unten -screen siri -scrollBottom
           shot gefahren -screen warnungen -scrollBottom

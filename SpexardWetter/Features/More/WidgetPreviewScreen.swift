@@ -6,6 +6,7 @@ struct WidgetPreviewScreen: View {
     @State private var snapshot: WidgetSnapshot?
     @State private var history: HistoryWidgetData?
     @State private var report: ReportWidgetData?
+    @State private var rainSums: RainSumWidgetData?
     @State private var now: WeatherNow?
     @State private var environment: EnvironmentResponse?
     @State private var place: Place?
@@ -22,7 +23,7 @@ struct WidgetPreviewScreen: View {
             .task {
                 if !loaded { await reload() }
                 // screenshots: `-screen widgets -option gross` starts at the large widget
-                if let target = LaunchArgs.option, ["gross", "historie", "messwert", "ort", "bericht"].contains(target) {
+                if let target = LaunchArgs.option, ["gross", "historie", "messwert", "ort", "bericht", "regen"].contains(target) {
                     try? await Task.sleep(nanoseconds: 400_000_000)
                     proxy.scrollTo(target, anchor: .top)
                 }
@@ -120,6 +121,18 @@ struct WidgetPreviewScreen: View {
                 rainWidget()
                 accessoryRain()
             }
+            .id("regen")
+            section("Regenmenge") {
+                HStack(alignment: .top, spacing: 14) {
+                    rainSumWidget(.systemSmall, width: 170)
+                    RainSumWidgetContent(family: .accessoryRectangular, data: rainSums, placeholder: !loaded)
+                        .foregroundStyle(.white)
+                        .frame(width: 160, height: 76, alignment: .leading)
+                        .padding(8)
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.black.opacity(0.45)))
+                }
+                rainSumWidget(.systemMedium, width: 364)
+            }
             section("Sperrbildschirm") {
                 HStack(alignment: .top, spacing: 14) {
                     accessory(.accessoryRectangular, width: 172, height: 76)
@@ -134,11 +147,13 @@ struct WidgetPreviewScreen: View {
         async let main = WidgetSnapshot.load()
         async let past = HistoryWidgetData.load()
         async let text = ReportWidgetData.load()
+        async let sums = RainSumWidgetData.load()
         async let current: Fetched<WeatherNow> = APIClient().fetch(.now)
         async let env: Fetched<EnvironmentResponse> = APIClient().fetch(.environment)
         snapshot = await main
         history = await past
         report = await text
+        rainSums = await sums
         now = (try? await current)?.value
         environment = (try? await env)?.value
         let chosen = await MainActor.run { PlaceStore.shared.favorites.first ?? (APIClient.isMock ? PlaceStore.mockPlace : nil) }
@@ -243,6 +258,15 @@ struct WidgetPreviewScreen: View {
         LiveStripWidget(family: family, snapshot: snapshot, placeholder: !loaded)
             .padding(16)
             .frame(width: 364, height: height)
+            .background(BackgroundGradient(night: snapshot?.night ?? false))
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.25)))
+    }
+
+    private func rainSumWidget(_ family: WidgetFamily, width: CGFloat) -> some View {
+        RainSumWidgetContent(family: family, data: rainSums, placeholder: !loaded)
+            .padding(16)
+            .frame(width: width, height: 170)
             .background(BackgroundGradient(night: snapshot?.night ?? false))
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.25)))

@@ -227,6 +227,61 @@ struct SpexardReportWidget: Widget {
     }
 }
 
+// MARK: - Regenmenge
+
+struct RainSumEntry: TimelineEntry {
+    let date: Date
+    let data: RainSumWidgetData?
+    var placeholder = false
+}
+
+struct RainSumProvider: TimelineProvider {
+    func placeholder(in context: Context) -> RainSumEntry {
+        RainSumEntry(date: Date(), data: nil, placeholder: true)
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (RainSumEntry) -> Void) {
+        Task {
+            completion(RainSumEntry(date: Date(), data: await RainSumWidgetData.load()))
+        }
+    }
+
+    /// The sums move on once an hour; the next load after an hour (20 minutes after a failure).
+    func getTimeline(in context: Context, completion: @escaping (Timeline<RainSumEntry>) -> Void) {
+        Task {
+            let data = await RainSumWidgetData.load()
+            let minutes: Double = data == nil ? 20 : 60
+            let entry = RainSumEntry(date: Date(), data: data)
+            completion(Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(minutes * 60))))
+        }
+    }
+}
+
+struct RainSumWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: RainSumEntry
+
+    var body: some View {
+        RainSumWidgetContent(family: family, data: entry.data, placeholder: entry.placeholder)
+            .containerBackground(for: .widget) {
+                BackgroundGradient(night: WeatherDerived.isNight(at: entry.date, sun: nil))
+            }
+            .widgetURL(URL(string: "spexardwetter://regenmenge"))
+    }
+}
+
+/// Fallen rain of 24 hours, 7 and 30 days next to the usual amount.
+struct SpexardRainSumWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "SpexardRegenmenge", provider: RainSumProvider()) { entry in
+            RainSumWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Regenmenge")
+        .description("Wie viel Regen in 24 Stunden, 7 und 30 Tagen gefallen ist und was üblich wäre.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+    }
+}
+
 // MARK: - Messwert (configurable: which quantity)
 
 /// Settings of the "Messwert" widget (long press → Widget bearbeiten).
@@ -414,6 +469,7 @@ struct SpexardWidgetBundle: WidgetBundle {
         SpexardWeatherWidget()
         SpexardLiveStripWidget()
         SpexardRainWidget()
+        SpexardRainSumWidget()
         SpexardReportWidget()
         SpexardHistoryWidget()
         SpexardMeasurementWidget()
