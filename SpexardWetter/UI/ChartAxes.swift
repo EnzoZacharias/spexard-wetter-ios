@@ -2,6 +2,7 @@ import Charts
 import SwiftUI
 
 /// Axes that several charts share.
+@MainActor
 enum ChartAxes {
     /// Months below a chart of many weeks: the first of every month while there is room, else of every other.
     @AxisContentBuilder
