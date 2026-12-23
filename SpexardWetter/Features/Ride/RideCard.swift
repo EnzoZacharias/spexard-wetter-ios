@@ -1,26 +1,24 @@
 import SwiftUI
 
-/// Start screen: the best hours for the road bike today and tomorrow; a tap opens the notes of the
-/// server for both days.
+/// Start screen: the best hours of the next days, the road bike first with its reason, the other
+/// activities with one line each. Same answer as the screen "Beste Zeit", which a tap opens.
 struct RideCard: View {
     /// Time of the last update of the start screen: a refresh there refreshes the card.
     let refreshed: Date?
-    @StateObject private var loader = Loader<BriefingResponse>()
-    @State private var showDays = false
+    @StateObject private var loader = Loader<BestTimeResponse>()
+    @Environment(\.openRoute) private var openRoute
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            CardTitle("Rennrad-Fenster", systemImage: "bicycle")
-            if let data = loader.value, !data.openDays.isEmpty {
-                ForEach(data.openDays) { day in
-                    RideRow(day: day, reference: data.reference)
-                }
+            CardTitle("Beste Zeit", systemImage: "clock.badge.checkmark")
+            if let data = loader.value {
+                rows(data)
                 if loader.fromCache { StoredNote(date: loader.date) }
                 Button {
-                    showDays = true
+                    openRoute(.more(.bestezeit))
                 } label: {
                     HStack(spacing: 4) {
-                        Text("\(data.span) im Einzelnen")
+                        Text("Alle Zeiten und Gründe")
                         Image(systemName: "chevron.right")
                     }
                     .font(.footnote.weight(.semibold))
@@ -30,83 +28,64 @@ struct RideCard: View {
                 .buttonStyle(.plain)
             } else if let error = loader.error {
                 StateMessage(kind: .error, text: error) { await loader.reload() }
-            } else if loader.value != nil {
-                StateMessage(kind: .empty, text: "Für heute und morgen liegen gerade keine Stundenwerte vor.")
             } else {
                 StateMessage(kind: .loading)
             }
         }
         .card()
-        .task(id: refreshed) {
-            await loader.loadIfNeeded(.briefing, maxAge: 1200)
-            // screenshots: `-showBriefing` opens the notes
-            if ProcessInfo.processInfo.arguments.contains("-showBriefing") { showDays = true }
+        .task(id: refreshed) { await loader.loadIfNeeded(.bestTime, maxAge: 1200) }
+    }
+
+    @ViewBuilder
+    private func rows(_ data: BestTimeResponse) -> some View {
+        if let bike = data.bikeFirst.first {
+            BestTimeRow(activity: bike, reference: data.reference, withReason: true)
         }
-        .sheet(isPresented: $showDays) {
-            if let data = loader.value { BriefingSheet(data: data, date: loader.date, fromCache: loader.fromCache) }
+        if data.taetigkeiten.count > 1 {
+            Divider().overlay(.white.opacity(0.2))
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(data.bikeFirst.dropFirst()) { activity in
+                    BestTimeRow(activity: activity, reference: data.reference, withReason: false)
+                }
+            }
         }
     }
 }
 
-/// "Morgen  07:27 bis 16:51 Uhr" with wind and route hint, or why there is no window.
-struct RideRow: View {
-    let day: BriefingResponse.Day
+/// "Laufen  Do 10 bis 18 Uhr", for the road bike with wind and route hint.
+struct BestTimeRow: View {
+    let activity: BestTimeResponse.Activity
     let reference: Date
-    /// All windows and the limits (sheet) or only the best window (card).
-    var full = false
-
-    private var windows: [BriefingResponse.Window] {
-        let all = day.openWindows(reference: reference)
-        return full ? all : Array(all.prefix(1))
-    }
-
-    /// Why there is no window: the reason of the server, or its windows have passed.
-    private var noWindow: String {
-        if let given = day.rennrad?.fenster, !given.isEmpty { return "Das Fenster ist schon vorbei." }
-        return day.rennrad?.hinweis ?? "Kein passendes Fenster."
-    }
-
-    private func detail(_ window: BriefingResponse.Window) -> String {
-        var parts: [String] = []
-        if let wind = window.wind { parts.append(BriefingWords.directionsInWords(wind)) }
-        if let rain = window.regenMaxPct, rain > 0 { parts.append("Regenrisiko höchstens \(Fmt.percent(rain))") }
-        return parts.joined(separator: ", ")
-    }
+    let withReason: Bool
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            // the sheet has the day as heading of the card
-            if !full { Text(day.title(reference: reference)).font(.subheadline).opacity(0.9).frame(width: 62, alignment: .leading) }
-            VStack(alignment: .leading, spacing: 6) {
-                if windows.isEmpty {
-                    Text(noWindow).font(.subheadline)
-                }
-                ForEach(Array(windows.enumerated()), id: \.offset) { _, window in
-                    windowView(window)
-                }
-                if full, let limits = day.rennrad?.einschraenkungen, !limits.isEmpty {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Warum nicht länger").font(.caption.weight(.semibold))
-                        ForEach(limits, id: \.self) { Text($0).font(.caption) }
+        let best = activity.open(at: reference).first
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: BestTimeWords.symbol(activity.id))
+                .font(.footnote)
+                .frame(width: 22)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(activity.name).font(.subheadline)
+                    Spacer(minLength: 4)
+                    if let best {
+                        Text(best.zeit)
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .multilineTextAlignment(.trailing)
+                    } else {
+                        Text("kein gutes Fenster").font(.subheadline).opacity(0.75)
                     }
-                    .opacity(0.9)
+                }
+                if withReason {
+                    Text(BestTimeWords.reason(best?.grund ?? activity.closedText(at: reference)))
+                        .font(.footnote)
+                        .opacity(0.9)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
-    }
-
-    private func windowView(_ window: BriefingResponse.Window) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(BriefingWords.time(window)).font(.subheadline.weight(.semibold).monospacedDigit())
-            Text(detail(window)).font(.footnote)
-            if let hint = window.hinweis ?? day.rennrad?.windtipp {
-                Text(BriefingWords.directionsInWords(hint)).font(.footnote).opacity(0.85)
-            }
-            if let ice = window.eis { Text(ice).font(.footnote).foregroundStyle(.orange) }
-        }
     }
 }
 
@@ -123,33 +102,35 @@ struct StoredNote: View {
     }
 }
 
-/// Both days in detail: ride windows with their limits, everything that stands out, the confidence.
+/// Today and tomorrow in the notes of the server: the sky, what stands out and how sure it is. The road
+/// bike windows stand on the screen behind it, here only why they are not longer.
 struct BriefingSheet: View {
-    let data: BriefingResponse
-    let date: Date?
-    let fromCache: Bool
+    @StateObject private var loader = Loader<BriefingResponse>()
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if fromCache { OfflineBanner(date: date) }
-                    ForEach(data.openDays) { day in
-                        BriefingDayCard(day: day, reference: data.reference)
+                    if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
+                    if let data = loader.value, !data.openDays.isEmpty {
+                        ForEach(data.openDays) { day in
+                            BriefingDayCard(day: day, reference: data.reference)
+                        }
+                        SourceProblemsView(data.sourceErrors)
+                    } else if loader.value != nil {
+                        StateMessage(kind: .empty, text: "Für heute und morgen liegen gerade keine Stundenwerte vor.").card()
+                    } else if let error = loader.error {
+                        StateMessage(kind: .error, text: error) { await loader.reload() }.card()
+                    } else {
+                        StateMessage(kind: .loading).card()
                     }
-                    SourceProblemsView(data.sourceErrors)
-                    Text("Ein Rennrad-Fenster ist hell, hat unter 20 % Regenrisiko, Böen unter 40 km/h und frostfreien Boden. Das beste steht zuerst.")
-                        .font(.caption)
-                        .opacity(0.85)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 4)
-                    StandFooter(date: date, fromCache: fromCache, sources: "Wetterdaten: Open-Meteo.com (CC BY 4.0) · Deutscher Wetterdienst")
+                    StandFooter(date: loader.date, fromCache: loader.fromCache, sources: "Wetterdaten: Open-Meteo.com (CC BY 4.0) · Deutscher Wetterdienst")
                 }
                 .padding(16)
             }
             .screenBackground()
-            .navigationTitle(data.span)
+            .navigationTitle(loader.value?.span ?? "Heute und morgen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -157,6 +138,7 @@ struct BriefingSheet: View {
                 }
             }
         }
+        .task { await loader.loadIfNeeded(.briefing, maxAge: 1200) }
     }
 }
 
@@ -192,8 +174,14 @@ struct BriefingDayCard: View {
             if let why = day.konfidenz?.warum {
                 Text("Warum nicht hoch: \(why)").font(.footnote).opacity(0.85).fixedSize(horizontal: false, vertical: true)
             }
-            Label("Rennrad", systemImage: "bicycle").font(.footnote.weight(.semibold)).opacity(0.85)
-            RideRow(day: day, reference: reference, full: true)
+            if let limits = day.rennrad?.einschraenkungen, !limits.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label("Was das Rennrad-Fenster begrenzt", systemImage: "bicycle").font(.footnote.weight(.semibold))
+                    ForEach(limits, id: \.self) { Text(Fmt.keepUnits($0)).font(.footnote) }
+                }
+                .opacity(0.9)
+                .accessibilityElement(children: .combine)
+            }
             if let notes = day.besonderheiten, !notes.isEmpty {
                 Label("Was auffällt", systemImage: "eye").font(.footnote.weight(.semibold)).opacity(0.85)
                 ForEach(notes, id: \.self) { note in
