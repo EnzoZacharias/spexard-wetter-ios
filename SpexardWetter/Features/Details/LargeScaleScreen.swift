@@ -196,7 +196,8 @@ struct VortexCard: View {
         if let d = Fmt.parse(r.ersterTag) { text += " ab \(Fmt.weekdayShort(d)) \(Fmt.dayMonth(d))" }
         if let days = r.tageMitOst { text += ", \(days) Tage mit Ostwind" }
         if let back = Fmt.parse(r.wiederWestAb) { text += ", wieder West ab \(Fmt.dayMonth(back))" }
-        return text + "."
+        // a date at the end already has its full stop
+        return text.hasSuffix(".") ? text : text + "."
     }
 
     @ViewBuilder
@@ -224,7 +225,8 @@ struct VortexCard: View {
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: 5)) { value in
                     AxisValueLabel {
-                        if let d = value.as(Date.self) {
+                        // no room for a date at the right end
+                        if let d = value.as(Date.self), last.timeIntervalSince(d) > 1.5 * 86_400 {
                             Text(Fmt.dayMonth(d)).foregroundStyle(.white.opacity(0.75))
                         }
                     }
