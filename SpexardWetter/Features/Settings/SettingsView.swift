@@ -10,7 +10,7 @@ struct SettingsView: View {
     @State private var cacheBytes = ResponseCache.size
 
     /// The rows look like the cards of the other screens.
-    private var rowFill: Color { CardBackground.fill(night: night) }
+    private var rowFill: Color { CardPlate.fill(night: night) }
 
     private var cacheText: String {
         cacheBytes < 1_000_000

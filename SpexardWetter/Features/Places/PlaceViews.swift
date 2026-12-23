@@ -32,7 +32,7 @@ struct PlacePickerSheet: View {
     let homeLabel: String
 
     /// The rows look like the cards of the other screens.
-    private var rowFill: Color { CardBackground.fill(night: night) }
+    private var rowFill: Color { CardPlate.fill(night: night) }
 
     var body: some View {
         NavigationStack {
