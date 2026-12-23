@@ -203,9 +203,10 @@ der Wetterserver liefert; Beispieldaten für `-mock` kommen aus `wetter-mcp/web/
 - [x] Mehr → DWD-Berichte (`weather_alerts?detail=full`): Synoptische Übersicht Kurzfrist und Mittelfrist, Bericht für NRW
       im Wortlaut, auch von der Großwetterlage aus (`-screen dwdberichte -option nrw`); alle Kapitel des Berichts, auch solche
       mit neuer Überschrift, Sturm, Schnee und Glätte schon aufgeklappt (`-option mittelfrist -scrollBottom`)
-- [x] Fällt eine Quelle aus, sagen Straße & Winter, Regenmenge, Lauf für Lauf, DWD-Berichte und das Rennrad-Blatt, welche und
-      warum (`UI/SourceProblemsView.swift`, `-scenario ausfall`); das Rennrad-Fenster nennt seine Tage nach dem Datum und
-      zeigt einen gespeicherten Stand als solchen (`-offline 17 -time 2026-11-05T10:30+01:00`)
+- [x] Fällt eine Quelle aus, sagen Straße & Winter, Regenmenge, Lauf für Lauf, DWD-Berichte, Satellit, Messwertkarte,
+      Wetterkarte und das Rennrad-Blatt, welche und warum (`UI/SourceProblemsView.swift`, `-scenario ausfall`);
+      das Rennrad-Fenster nennt seine Tage nach dem Datum und zeigt einen gespeicherten Stand als solchen
+      (`-offline 17 -time 2026-11-05T10:30+01:00`)
 - [x] Suche des iPhones findet alle Seiten und die Lexikon-Begriffe (`App/SpotlightIndex.swift`)
 - [x] Beispieldaten dazu aus den Fixtures der Webseite: `python scripts/make_page_mocks.py <wetter-mcp>`
 
