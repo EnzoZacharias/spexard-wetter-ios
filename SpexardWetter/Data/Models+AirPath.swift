@@ -259,6 +259,17 @@ enum AirPathWords {
         return text + "."
     }
 
+    /// Temperature of the air there and, known for 1.5 km only, at its arrival: the two may differ a lot.
+    static func warmth(_ data: AirPathResponse, _ height: AirPathResponse.Height, _ point: AirPathResponse.Point, stored: Bool) -> String? {
+        guard let there = point.hoeheTemperatur else { return nil }
+        let start = "Die Luft, die hier in \(height.label) Höhe ankommt, \(stored ? "hatte" : "hat") dort \(Fmt.value(there, 0, "°C"))"
+        let why = "Unterwegs ändert sich das: Sinkt Luft, wird sie wärmer, steigt sie, wird sie kälter."
+        guard height.id == firstHeight, let course = data.temperatur, let i = course.time?.firstIndex(of: point.zeit),
+              let here = course.werte?[i] else { return "\(start). \(why)" }
+        if here.rounded() == there.rounded() { return "\(start), bei der Ankunft etwa genauso viel." }
+        return "\(start), bei der Ankunft \(Fmt.value(here, 0, "°C")). \(why)"
+    }
+
     /// How sure the place is, and what the run before said.
     static func certainty(_ point: AirPathResponse.Point) -> String? {
         guard let off = point.unsicherKm else { return nil }

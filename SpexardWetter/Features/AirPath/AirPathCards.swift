@@ -16,9 +16,7 @@ struct AirThereCard: View {
             } else {
                 Text(Fmt.keepUnits(point.da?.satz ?? "Für diesen Ort liegt kein Wert vor.")).font(.subheadline.weight(.semibold))
                 if let source = AirPathWords.source(point.da, reference: data.reference) { Text(source).font(.caption).opacity(0.75) }
-                if let warmth = point.hoeheTemperatur {
-                    Text(Fmt.keepUnits("Die Luft selbst zieht in \(height.label) Höhe und \(stored ? "hatte" : "hat") dort \(Fmt.value(warmth, 0, "°C")).")).font(.footnote)
-                }
+                if let warmth = AirPathWords.warmth(data, height, point, stored: stored) { Text(Fmt.keepUnits(warmth)).font(.footnote) }
                 if let sure = AirPathWords.certainty(point) { Text(Fmt.keepUnits(sure)).font(.footnote) }
                 if let others = AirPathWords.othersText(AirPathWords.others(data.hoehen, except: height.id, at: point.zeit), stored: stored) {
                     Text(Fmt.keepUnits(others)).font(.footnote)

@@ -407,6 +407,9 @@ extension RuleCheck {
         let wet = try rainOnTheWay(in: "oben")
         expect("Regen nur in 3 km Höhe", wet.hoehen.map { AirPathWords.rain(wet, $0) }.enumerated().filter { $0.offset != 1 }.map(\.element),
                ["\(dry) In 3 km Höhe ist das anders: Wähle sie über der Karte.", "Es regnet."])
+        expect("dort und bei der Ankunft", AirPathWords.warmth(answer, height, points[first], stored: false).map { $0.replacingOccurrences(of: "\u{00A0}", with: " ") },
+               "Die Luft, die hier in 1,5 km Höhe ankommt, hat dort 0 °C, bei der Ankunft 4 °C. Unterwegs ändert sich das: Sinkt Luft, wird sie wärmer, steigt sie, wird sie kälter.")
+        expect("gleich warm braucht keinen Grund", AirPathWords.warmth(answer, height, points[0], stored: false)?.hasSuffix("etwa genauso viel."), true)
         // a stored answer of yesterday
         let next = time("2026-11-05T10:30+01:00")
         let later = height.coming(at: next)
