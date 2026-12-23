@@ -171,7 +171,7 @@ struct BriefingDayCard: View {
                     InfoButton("konfidenz", compact: true)
                 }
             }
-            if !sky.isEmpty { Text(sky).font(.footnote).fixedSize(horizontal: false, vertical: true) }
+            if !sky.isEmpty { Text(Fmt.keepUnits(sky)).font(.footnote).fixedSize(horizontal: false, vertical: true) }
             if let why = day.konfidenz?.warum {
                 Text("Warum nicht hoch: \(why)").font(.footnote).opacity(0.85).fixedSize(horizontal: false, vertical: true)
             }

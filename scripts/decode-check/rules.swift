@@ -300,6 +300,7 @@ struct RuleCheck {
         expect("erster Satz", Fmt.firstSentence("Nächster Niederschlag 44 km südlich. Nur Einzelechos."), "Nächster Niederschlag 44 km südlich.")
         expect("ein Satz bleibt ganz", Fmt.firstSentence("Kein Niederschlag im Umkreis."), "Kein Niederschlag im Umkreis.")
         expect("Zahl und Einheit bleiben zusammen", Fmt.keepUnits("über 2500 J/kg"), "über 2500\u{00A0}J/\u{2060}kg")
+        expect("ein Bereich bleibt zusammen", Fmt.keepUnits("Sonne 07:25–16:52 Uhr, mild – Regen"), "Sonne 07:25–\u{2060}16:52 Uhr, mild – Regen")
     }
 }
 

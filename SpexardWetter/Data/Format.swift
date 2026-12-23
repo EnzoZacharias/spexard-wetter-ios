@@ -16,6 +16,8 @@ enum Fmt {
             with: "$1/\u{2060}$2",
             options: .regularExpression
         )
+        // nor inside a range ("07:25–16:52")
+        .replacingOccurrences(of: "(?<=\\d)–(?=\\d)", with: "–\u{2060}", options: .regularExpression)
     }
 
     /// "Nächster Niederschlag 44 km südlich. Nur verstreute ..." -> its first sentence.
