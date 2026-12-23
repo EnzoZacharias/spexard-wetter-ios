@@ -94,7 +94,7 @@ struct RoadSentenceCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(notice?.word ?? "Keine Glätte in Sicht").font(.title3.weight(.semibold))
                 if let when = notice?.when { Text(when).font(.subheadline.weight(.semibold)) }
-                if let text = data.satz ?? notice?.text {
+                if let text = notice?.details ?? data.satz {
                     Text(Fmt.keepUnits(text)).font(.footnote).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -446,8 +446,10 @@ struct RoadLinkRow: View {
     @ObservedObject private var store = SeasonStore.shared
 
     var body: some View {
-        if let road = store.road, road.aktiv != false, let text = road.satz ?? road.hinweis?.text {
-            PageLinkRow(.strasse, title: road.hinweis?.word ?? "Straße", text: text)
+        if let notice = store.roadNotice {
+            PageLinkRow(.strasse, title: notice.word, text: [notice.when, notice.details].compactMap { $0 }.joined(separator: ". "))
+        } else if let road = store.road, road.aktiv != false, let text = road.satz {
+            PageLinkRow(.strasse, title: "Straße", text: text)
         }
     }
 }

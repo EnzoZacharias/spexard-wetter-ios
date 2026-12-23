@@ -236,7 +236,7 @@ struct SatelliteScreen: View {
 
     private func about(_ shown: SatelliteResponse.Product) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            CardTitle("Was zeigt das Bild?", systemImage: "info.circle", info: shown.id == "nebel" ? "nebel" : "bewoelkung")
+            CardTitle("Was zeigt das Bild?", systemImage: "photo", info: shown.id == "nebel" ? "nebel" : "bewoelkung")
             if let text = shown.beschreibung {
                 Text(text).font(.footnote).fixedSize(horizontal: false, vertical: true)
             }

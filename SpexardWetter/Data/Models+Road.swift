@@ -68,6 +68,15 @@ extension RoadResponse.Notice {
 
     var isIce: Bool { stufe == "achtung" }
 
+    /// The text without its first two parts, which `word` and `when` say already ("Glatteis möglich,
+    /// Mi 20 Uhr bis Do 10 Uhr, Brücke am Autobahnkreuz Bielefeld, Fahrbahn bis −0,6 °C.").
+    var details: String {
+        let parts = text.components(separatedBy: ", ")
+        guard when != nil, parts.count > 2, parts[1].contains("Uhr") else { return text }
+        let rest = parts.dropFirst(2).joined(separator: ", ")
+        return rest.prefix(1).uppercased() + rest.dropFirst()
+    }
+
     /// The hours of the notice have passed (a stored answer).
     func isOver(at date: Date) -> Bool {
         guard let end = Fmt.parse(bis) else { return false }

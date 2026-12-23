@@ -165,6 +165,7 @@ struct RuleCheck {
     private mutating func road() throws {
         let icy = try answer("mock_strasse_szenario_glaette", as: RoadResponse.self)
         expect("Glätte in Sicht", [icy.hinweis?.word, icy.hinweis?.when], ["Glatteis möglich", "Mi 20 bis Do 10 Uhr"])
+        expect("Glätte ohne Wiederholung", icy.hinweis?.details, "Brücke am Autobahnkreuz Bielefeld, Fahrbahn bis −0,6 °C.")
         expect("Glätte ist eine Achtung", icy.hinweis?.isIce, true)
         expect("die Glätte ist vorbei", icy.hinweis?.isOver(at: time("2026-12-24T11:00+01:00")), true)
         expect("ohne Quelle keine Stunden", try answer("mock_strasse_szenario_ausfall", as: RoadResponse.self).hours.count, 0)
