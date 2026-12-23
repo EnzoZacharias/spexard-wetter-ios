@@ -105,14 +105,22 @@ struct PlaceForecastResponse: Decodable {
     @Lenient var nowcast: NowcastResponse.Summary?
     let sourceErrors: [SourceProblem]?
 
-    /// The hours as items of the hourly strip.
-    func hourItems() -> [HourItem] {
-        guard let h = stunden else { return [] }
+    /// Index of the hour that runs at `date` (0 for a fresh answer); nil when a stored answer has no
+    /// hours left.
+    private func hourIndex(at date: Date) -> Int? {
+        guard let times = stunden?.zeit else { return nil }
+        let start = Fmt.calendar.dateInterval(of: .hour, for: date)?.start ?? date
+        return times.firstIndex { (Fmt.parse($0) ?? Date.distantPast) >= start }
+    }
+
+    /// The hours from `date` on as items of the hourly strip.
+    func hourItems(from date: Date) -> [HourItem] {
+        guard let h = stunden, let first = hourIndex(at: date) else { return [] }
         func at<T>(_ list: [T?]?, _ i: Int) -> T? {
             guard let list, list.indices.contains(i) else { return nil }
             return list[i]
         }
-        return h.zeit.indices.compactMap { i -> HourItem? in
+        return h.zeit.indices.dropFirst(first).compactMap { i -> HourItem? in
             guard let date = Fmt.parse(h.zeit[i]) else { return nil }
             let day = at(h.istTag, i).map { $0 == 1 } ?? true
             // 48 hours pass midnight twice: the new day by its weekday
@@ -133,16 +141,18 @@ struct PlaceForecastResponse: Decodable {
 
     /// The next rain of the coming 12 hours, with the website's rule (`web/src/components/orte/words.ts`):
     /// "Niederschlag ab etwa 02:00 Uhr", "Niederschlag bis etwa 18:00 Uhr" (wet now) or
-    /// "In den nächsten 12 Stunden trocken". An hourly sum covers the hour before its time.
-    func rainNext() -> String? {
-        guard let s = stunden, !s.zeit.isEmpty else { return nil }
-        let lookahead = 12
-        let n = min(lookahead + 1, s.zeit.count)
+    /// "In den nächsten 12 Stunden trocken". An hourly sum covers the hour before its time. Counted
+    /// from `date`: a stored answer has fewer hours left.
+    func rainNext(at date: Date) -> String? {
+        guard let s = stunden, let first = hourIndex(at: date) else { return nil }
+        let lookahead = min(12, s.zeit.count - first - 1)
+        guard lookahead >= 2 else { return nil }
+        let n = lookahead + 1
         func wet(_ i: Int) -> Bool {
-            guard let list = s.niederschlagMm, list.indices.contains(i), let v = list[i] else { return false }
+            guard let list = s.niederschlagMm, list.indices.contains(first + i), let v = list[first + i] else { return false }
             return v >= 0.1
         }
-        func clock(_ i: Int) -> String { Fmt.time(Fmt.parse(s.zeit[i])) }
+        func clock(_ i: Int) -> String { Fmt.time(Fmt.parse(s.zeit[first + i])) }
         if wet(0) || wet(1) {
             var end = 1
             while end < n && wet(end) { end += 1 }
@@ -153,16 +163,16 @@ struct PlaceForecastResponse: Decodable {
         }
         // drizzle in the weather code without a measurable amount: not dry, but nothing to speak of
         let drops = (1..<n).contains { i in
-            guard let codes = s.wetterCode, codes.indices.contains(i), let code = codes[i] else { return false }
+            guard let codes = s.wetterCode, codes.indices.contains(first + i), let code = codes[first + i] else { return false }
             return code >= 51
         }
         if drops { return "In den nächsten \(lookahead) Stunden höchstens einzelne Tropfen" }
         return "In den nächsten \(lookahead) Stunden trocken"
     }
 
-    /// Sunrises and sunsets inside the hours.
-    func sunEvents() -> [SunEvent] {
-        let dates = (stunden?.zeit ?? []).compactMap { Fmt.parse($0) }
+    /// Sunrises and sunsets inside the hours from `date` on.
+    func sunEvents(from date: Date) -> [SunEvent] {
+        let dates = hourItems(from: date).map(\.id)
         guard let first = dates.first, let last = dates.last else { return [] }
         var out: [SunEvent] = []
         for day in tage ?? [] {
@@ -172,9 +182,17 @@ struct PlaceForecastResponse: Decodable {
         return out
     }
 
+    /// The record of the day of `date`.
+    func day(at date: Date) -> Day? {
+        let key = WeatherDerived.dayKey(date)
+        return tage?.first { $0.datum == key }
+    }
+
     func dayItems(reference: Date) -> [DayItem] {
-        (tage ?? []).compactMap { d in
-            guard let date = Fmt.parse(d.datum) else { return nil }
+        let today = WeatherDerived.dayKey(reference)
+        return (tage ?? []).compactMap { d -> DayItem? in
+            // a stored answer may start with days that are over
+            guard d.datum >= today, let date = Fmt.parse(d.datum) else { return nil }
             return DayItem(
                 id: d.datum,
                 date: date,
@@ -188,6 +206,80 @@ struct PlaceForecastResponse: Decodable {
                 modelMm: d.niederschlagMm
             )
         }
+    }
+}
+
+/// What the "Ort" widget shows for a place of choice (`/api/v1/ort`): the model value of the
+/// current hour, today's range, the next hours and the first DWD warning of its municipality.
+struct PlaceWidgetData {
+    let name: String
+    let temp: Double?
+    let symbol: String
+    let sky: String?
+    let max: Double?
+    let min: Double?
+    let rainProb: Double?
+    /// "Niederschlag ab etwa 02:00 Uhr" (next 12 hours).
+    let rainNext: String?
+    /// Every third hour from now (medium widget).
+    let hours: [HourItem]
+    let warningTitle: String?
+    let warningLevel: Int?
+    /// The hour the model value counts for.
+    let time: Date?
+    let offline: Bool
+
+    static func load(_ place: Place) async -> PlaceWidgetData? {
+        await timeline(place, hours: 0).first?.data
+    }
+
+    /// Now and the next full hours from one load: when the system lets the widget wait, the hour
+    /// moves on and warnings that are over go away.
+    static func timeline(_ place: Place, hours count: Int = 4) async -> [(date: Date, data: PlaceWidgetData)] {
+        guard let result: Fetched<PlaceForecastResponse> = try? await APIClient().fetch(place.forecastEndpoint, timeout: 15) else { return [] }
+        let start = APIClient.isMock ? (Fmt.parse(result.value.jetzt?.zeit) ?? Date()) : Date()
+        var dates: [Date] = [start]
+        if count > 0, let next = Fmt.calendar.dateInterval(of: .hour, for: start)?.end {
+            for i in 0..<count { dates.append(next.addingTimeInterval(Double(i) * 3600)) }
+        }
+        var out: [(date: Date, data: PlaceWidgetData)] = []
+        for date in dates {
+            guard let data = PlaceWidgetData(result.value, name: place.name, offline: result.fromCache, at: date) else { continue }
+            out.append((date: date, data: data))
+        }
+        return out
+    }
+
+    /// The answer seen at `date`; nil when it says nothing about that time any more.
+    init?(_ data: PlaceForecastResponse, name: String, offline: Bool, at date: Date) {
+        let items = data.hourItems(from: date)
+        let today = data.day(at: date)
+        if let now = data.jetzt, Fmt.parse(now.zeit).map({ date < $0.addingTimeInterval(3600) }) ?? true {
+            temp = now.temperaturC
+            symbol = WeatherSymbol.name(code: now.wetterCode, night: now.istTag == false)
+            sky = now.wetter.map { $0.prefix(1).uppercased() + $0.dropFirst() }
+            time = Fmt.parse(now.zeit)
+        } else if let hour = items.first {
+            // "jetzt" of the answer is over: the forecast of the running hour
+            temp = hour.temp
+            symbol = hour.symbol
+            sky = nil
+            time = hour.id
+        } else {
+            return nil
+        }
+        self.name = name
+        max = today?.maxC
+        min = today?.minC
+        rainProb = today?.regenWahrscheinlichkeitPct
+        rainNext = data.rainNext(at: date)
+        hours = Array(items.enumerated().filter { $0.offset % 3 == 0 }.map { $0.element }.prefix(5))
+        let top = (data.warnungen ?? [])
+            .filter { !$0.isOver(at: date) }
+            .max { ($0.stufe ?? 0) < ($1.stufe ?? 0) }
+        warningTitle = top?.title
+        warningLevel = top?.stufe
+        self.offline = offline
     }
 }
 

@@ -168,15 +168,25 @@ struct PlaceLiteScreen: View {
                 VStack(spacing: 16) {
                     if loader.fromCache { OfflineBanner(date: loader.date, problem: loader.problem) }
                     if let data = loader.value {
-                        PlaceHeader(place: place, data: data)
-                        PlaceWarnings(warnings: data.warnungen?.filter { !$0.isOver(at: reference) }, area: data.ort?.warnzelle ?? place.name, reference: reference)
+                        PlaceHeader(place: place, data: data, reference: reference)
+                        PlaceWarnings(
+                            warnings: data.warnungen,
+                            area: data.ort?.warnzelle ?? place.name,
+                            reference: reference,
+                            storedFrom: loader.fromCache ? loader.date : nil
+                        )
                         ForEach(data.hinweise ?? [], id: \.self) { note in
                             NoteCallout(note: note)
                         }
-                        if let nowcast = data.nowcast {
+                        if let nowcast = data.nowcast, !nowcast.isOver(at: reference) {
                             PlaceNowcastCard(summary: nowcast)
                         }
-                        HourlyStrip(items: data.hourItems(), sunEvents: data.sunEvents(), title: "Nächste 48 Stunden", modes: [.regen, .wind])
+                        HourlyStrip(
+                            items: data.hourItems(from: reference),
+                            sunEvents: data.sunEvents(from: reference),
+                            title: "Nächste 48 Stunden",
+                            modes: [.regen, .wind]
+                        )
                         let days = data.dayItems(reference: reference)
                         DailyList(items: days, range: Self.range(days))
                         ForEach(data.sourceErrors ?? [], id: \.self) { problem in
@@ -239,10 +249,11 @@ struct PlaceHeader: View {
 
     var body: some View {
         let now = data.jetzt
-        let today = data.tage?.first
+        let today = data.day(at: reference)
         VStack(spacing: 4) {
             // the searched name (the warn cell may name the larger municipality around it)
             Text(place.name)
+    let reference: Date
                 .font(.title3.weight(.semibold))
                 .padding(.top, 8)
             if let region = place.region ?? [data.ort?.kreis, data.ort?.land].compactMap({ $0 }).joined(separator: ", ").nilIfEmpty {
@@ -264,7 +275,7 @@ struct PlaceHeader: View {
             if let today, today.maxC != nil || today.minC != nil {
                 Text("Max \(Fmt.temp(today.maxC)) · Min \(Fmt.temp(today.minC))").font(.headline)
             }
-            if let rain = data.rainNext() {
+            if let rain = data.rainNext(at: reference) {
                 Label(rain, systemImage: "cloud.rain").font(.footnote.weight(.semibold))
             }
             HStack(spacing: 14) {
@@ -319,16 +330,22 @@ struct PlaceWarnings: View {
 
     var body: some View {
         if let warnings {
-            if warnings.isEmpty {
+            let running = warnings.filter { !$0.isOver(at: reference) }
+            if running.isEmpty, let storedFrom {
+                UnknownWarnings(ended: warnings.count, stand: storedFrom)
+            } else if running.isEmpty {
+    /// As the server sent them: those that are over are left out here.
                 HStack(spacing: 10) {
                     Image(systemName: "checkmark.shield.fill").font(.title3).foregroundStyle(.green, .white)
                     Text("Keine amtliche Warnung des DWD für \(area).").font(.footnote)
+    /// Set for a stored answer: it is no all-clear for now.
+    var storedFrom: Date?
                     Spacer(minLength: 0)
                 }
                 .card()
             } else {
                 VStack(spacing: 12) {
-                    ForEach(warnings) { warning in
+                    ForEach(running) { warning in
                         WarningCard(warning: warning, pre: false, reference: reference)
                     }
                 }

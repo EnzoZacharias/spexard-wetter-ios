@@ -1,51 +1,6 @@
 import SwiftUI
 import WidgetKit
 
-/// What the "Ort" widget shows for a place of choice (`/api/v1/ort`): the model value of the
-/// current hour, today's range, the next hours and the first DWD warning of its municipality.
-struct PlaceWidgetData {
-    let name: String
-    let temp: Double?
-    let symbol: String
-    let sky: String?
-    let max: Double?
-    let min: Double?
-    let rainProb: Double?
-    /// "Niederschlag ab etwa 02:00 Uhr" (next 12 hours).
-    let rainNext: String?
-    /// Every third hour from now (medium widget).
-    let hours: [HourItem]
-    let warningTitle: String?
-    let warningLevel: Int?
-    let time: Date?
-    let offline: Bool
-
-    static func load(_ place: Place) async -> PlaceWidgetData? {
-        guard let result: Fetched<PlaceForecastResponse> = try? await APIClient().fetch(place.forecastEndpoint, timeout: 15) else { return nil }
-        return PlaceWidgetData(result.value, name: place.name, offline: result.fromCache)
-    }
-
-    init?(_ data: PlaceForecastResponse, name: String, offline: Bool) {
-        guard data.jetzt != nil || data.tage != nil else { return nil }
-        let now = data.jetzt
-        let today = data.tage?.first
-        self.name = name
-        temp = now?.temperaturC
-        symbol = WeatherSymbol.name(code: now?.wetterCode, night: now?.istTag == false)
-        sky = now?.wetter.map { $0.prefix(1).uppercased() + $0.dropFirst() }
-        max = today?.maxC
-        min = today?.minC
-        rainProb = today?.regenWahrscheinlichkeitPct
-        rainNext = data.rainNext()
-        hours = Array(data.hourItems().enumerated().filter { $0.offset % 3 == 0 }.map { $0.element }.prefix(5))
-        let top = (data.warnungen ?? []).max { ($0.stufe ?? 0) < ($1.stufe ?? 0) }
-        warningTitle = top.map { CalmText.calm($0.title) }
-        warningLevel = top?.stufe
-        time = Fmt.parse(now?.zeit)
-        self.offline = offline
-    }
-}
-
 /// "Ort" widget: a place of choice, set with "Widget bearbeiten" (model values, no measurement).
 struct PlaceWidgetContent: View {
     let family: WidgetFamily
@@ -101,7 +56,11 @@ struct PlaceWidgetContent: View {
                 .lineLimit(1)
             Spacer(minLength: 0)
             Image(systemName: d.symbol).symbolRenderingMode(.multicolor).font(.title3)
-            Text(d.warningTitle ?? d.sky ?? "").font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7)
+            // an hour after the load there is no text for the sky, but the next rain
+            Text(d.warningTitle ?? d.sky ?? d.rainNext ?? "")
+                .font(.caption.weight(.medium))
+                .lineLimit(d.warningTitle == nil && d.sky == nil ? 2 : 1)
+                .minimumScaleFactor(0.7)
             if d.min != nil || d.max != nil {
                 Text("Max \(Fmt.temp(d.max)) · Min \(Fmt.temp(d.min))").font(.caption2).opacity(0.85).lineLimit(1)
             }
@@ -161,7 +120,7 @@ struct PlaceWidgetContent: View {
             if d.min != nil || d.max != nil {
                 Text("Max \(Fmt.temp(d.max)) · Min \(Fmt.temp(d.min))").font(.caption).lineLimit(1)
             }
-            Text(d.warningTitle ?? d.sky ?? "").font(.caption).lineLimit(1).minimumScaleFactor(0.8)
+            Text(d.warningTitle ?? d.sky ?? d.rainNext ?? "").font(.caption).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

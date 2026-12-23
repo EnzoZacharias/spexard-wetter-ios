@@ -364,11 +364,18 @@ struct PlaceProvider: AppIntentTimelineProvider {
         await entry(configuration)
     }
 
-    /// Model values change with the model runs: the next load after an hour (20 minutes after a failure).
+    /// Entries for now and the next full hours from one load. Model values change with the model
+    /// runs: the next load after an hour (20 minutes after a failure).
     func timeline(for configuration: PlaceWidgetIntent, in context: Context) async -> Timeline<PlaceEntry> {
-        let e = await entry(configuration)
-        let minutes: Double = e.data == nil ? 20 : 60
-        return Timeline(entries: [e], policy: .after(Date().addingTimeInterval(minutes * 60)))
+        guard let place = configuration.ort?.place else {
+            return Timeline(entries: [PlaceEntry(date: Date(), placeName: nil, data: nil)], policy: .after(Date().addingTimeInterval(20 * 60)))
+        }
+        let steps = await PlaceWidgetData.timeline(place)
+        guard !steps.isEmpty else {
+            return Timeline(entries: [PlaceEntry(date: Date(), placeName: place.name, data: nil)], policy: .after(Date().addingTimeInterval(20 * 60)))
+        }
+        let entries = steps.map { PlaceEntry(date: $0.date, placeName: place.name, data: $0.data) }
+        return Timeline(entries: entries, policy: .after(Date().addingTimeInterval(60 * 60)))
     }
 
     private func entry(_ configuration: PlaceWidgetIntent) async -> PlaceEntry {
