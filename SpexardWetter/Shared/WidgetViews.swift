@@ -244,14 +244,19 @@ struct RainWidgetContent: View {
             WidgetPlaceholder()
         } else if let s = snapshot {
             if family == .accessoryRectangular {
+                // dry: the room of the empty chart for the whole sentence
+                let wet = s.rainSteps.contains { ($0.mmh ?? 0) > 0 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Label(s.rainHeadline ?? "Keine Radardaten", systemImage: "cloud.rain")
+                    Label(s.rainHeadline ?? "Keine Radardaten", systemImage: wet ? "cloud.rain" : "umbrella")
                         .font(.headline)
-                        .lineLimit(1)
+                        .lineLimit(wet ? 1 : 2)
                         .minimumScaleFactor(0.7)
-                    RainBars(steps: s.rainSteps, tinted: false, axis: false)
-                        .frame(height: 22)
+                    if wet {
+                        RainBars(steps: s.rainSteps, tinted: false, axis: false)
+                            .frame(height: 22)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
             } else {
                 VStack(alignment: .leading, spacing: 6) {
