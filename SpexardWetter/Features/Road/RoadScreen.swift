@@ -107,6 +107,14 @@ struct RoadChartCard: View {
         return low...high
     }
 
+    /// The words in the frost area stand below the milder half, away from the curve of a frosty night.
+    private var frostLabelLeft: Bool {
+        let half = hours.count / 2
+        let first: Double = hours.prefix(half).compactMap { $0.low }.min() ?? 0
+        let second: Double = hours.dropFirst(half).compactMap { $0.low }.min() ?? 0
+        return min(first, 0) >= min(second, 0)
+    }
+
     private var shown: RoadHour? {
         guard let selected else { return hours.first }
         return hours.min { abs($0.date.timeIntervalSince(selected)) < abs($1.date.timeIntervalSince(selected)) }
@@ -153,6 +161,7 @@ struct RoadChartCard: View {
         .font(.footnote.monospacedDigit())
         .lineLimit(1)
         .minimumScaleFactor(0.8)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .combine)
     }
 
@@ -166,9 +175,11 @@ struct RoadChartCard: View {
         )
         .foregroundStyle(Palette.rainStrong.opacity(0.28))
         // at the bottom: the lines of a frosty night run right below zero
-        .annotation(position: .overlay, alignment: .bottomLeading) {
+        .annotation(position: .overlay, alignment: frostLabelLeft ? .bottomLeading : .bottomTrailing) {
             Text("unter 0 °C: Glätte möglich")
                 .font(.caption2)
+                // the area below zero is low on a mild day
+                .dynamicTypeSize(...DynamicTypeSize.large)
                 .foregroundStyle(Palette.cold)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
