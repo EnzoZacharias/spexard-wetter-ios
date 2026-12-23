@@ -256,8 +256,11 @@ struct AIModelTable: View {
                     Text("Tag")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .gridColumnAlignment(.leading)
-                    Text("KI").foregroundStyle(Palette.model("aifs")).gridCellColumns(2)
-                    Text("ECMWF").foregroundStyle(Palette.model("ecmwf")).gridCellColumns(2)
+                    // empty cells instead of cells over two columns, those kept the table narrow
+                    Text("").accessibilityHidden(true)
+                    Text("KI").foregroundStyle(Palette.model("aifs"))
+                    Text("").accessibilityHidden(true)
+                    Text("ECMWF").foregroundStyle(Palette.model("ecmwf"))
                 }
                 .font(.caption.weight(.semibold))
                 ForEach(data.tage, id: \.datum) { day in
