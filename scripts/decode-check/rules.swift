@@ -1,7 +1,8 @@
 import Foundation
 
 /// Rules of the app that need no screen, checked with the example answers of the repository
-/// (day parts, running warnings, end of the radar nowcast, texts). Returns what does not hold.
+/// (day parts, rain of a day, running warnings, stored answers of places, end of the radar nowcast,
+/// texts). Returns what does not hold.
 struct RuleCheck {
     let folder: String
     private(set) var count = 0
@@ -22,7 +23,9 @@ struct RuleCheck {
 
     mutating func run() throws {
         try dayParts()
+        rainOfADay()
         try warnings()
+        try places()
         try nowcast()
         times()
         texts()
@@ -40,6 +43,23 @@ struct RuleCheck {
         expect("Regen am Abend", afternoon.first { $0.kind == .evening }?.isWet, true)
         let later = WeatherDerived.dayParts(dry, day: time("2026-11-06"), reference: time("2026-11-04T17:30+01:00"))
         expect("ohne Regen in allen Modellen trocken", later.first?.rainText, "trocken")
+        expect("der Tag beginnt mit seiner Nacht", later.map(\.kind), [.early, .morning, .afternoon, .evening])
+        expect("nach Mitternacht läuft zuerst die Nacht", WeatherDerived.dayParts(dry, day: time("2026-11-05"), reference: time("2026-11-05T01:48+01:00")).map(\.hours),
+               ["noch bis 6 Uhr", "6–12 Uhr", "12–18 Uhr", "18–24 Uhr"])
+        expect("die Nacht nach dem Tag nennt ihr Ziel", evening.map(\.name), ["Abend", "Nacht zu Do"])
+        // an hourly sum stands at the end of its hour
+        let start = time("2026-11-05")
+        let hours = (0..<wet.hours.time.count).filter { i in
+            guard let at = Fmt.parse(wet.hours.time[i]) else { return false }
+            return at > start && at <= start.addingTimeInterval(24 * 3600)
+        }
+        let whole = hours.compactMap { wet.hours.precipMm[$0] }.reduce(0, +)
+        let parts = WeatherDerived.dayParts(wet, day: start, reference: time("2026-11-04T17:30+01:00")).compactMap(\.precip).reduce(0, +)
+        expect("der Regen der Tagesteile ist der des Tages", Fmt.number(parts, decimals: 2), Fmt.number(whole, decimals: 2))
+        expect("ein nasses Modell ist nicht trocken", part(precip: 0, wettest: 1.4, chance: 5).rainText, "kaum Regen")
+        expect("kleines Risiko ohne nasses Modell", part(precip: 0, wettest: 0, chance: 5).rainText, "trocken")
+        expect("Risiko ohne Menge", part(precip: 0, wettest: 1.4, chance: 30).rainText, "bis 30 %")
+        expect("ohne Regenwerte", part(precip: nil, wettest: nil, chance: nil).rainText, "–")
         let last = WeatherDerived.dayParts(dry, day: time("2026-11-19"), reference: time("2026-11-04T17:30+01:00"))
         expect("ohne Stundenwerte keine Tagesteile", last.count, 0)
         expect("Gewitter zählt immer", WeatherDerived.partCode([3, 3, 95, 3], precip: 0), 95)
@@ -49,12 +69,59 @@ struct RuleCheck {
         expect("16 Tage ab heute", [days.first?.label, "\(days.count)"], ["Heute", "16"])
     }
 
+    private func part(precip: Double?, wettest: Double?, chance: Double?) -> DayPart {
+        DayPart(kind: .morning, leadsTo: nil, hours: "6–12 Uhr", symbol: "cloud.fill", low: 3, high: 5, precip: precip, wettest: wettest, rainProb: chance, gust: nil)
+    }
+
+    private func day(chance: Double?, amount: Double?) -> DayItem {
+        DayItem(id: "2026-11-05", date: time("2026-11-05"), label: "Morgen", dateLabel: "5.11.", symbol: "cloud.fill",
+                tmin: 3, tmax: 9, rainProb: chance, confidence: nil, modelMm: amount)
+    }
+
+    private mutating func rainOfADay() {
+        expect("Risiko und Menge", day(chance: 94, amount: 3.2).rainWords, "Regen 94 %, etwa 3,2 mm")
+        expect("Menge ohne Risiko", day(chance: nil, amount: 1.1).rainWords, "Regen etwa 1,1 mm")
+        expect("Menge bei kleinem Risiko", day(chance: 8, amount: 0.6).rainWords, "Regen etwa 0,6 mm")
+        expect("weder Risiko noch Menge", day(chance: 5, amount: 0).rainWords, "Kein Regen zu erwarten")
+        expect("ohne Regenwerte kein Satz", day(chance: nil, amount: nil).rainWords, nil)
+    }
+
     private mutating func warnings() throws {
         let block = try answer("mock_alerts", as: AlertsResponse.self).warnungen
         expect("beide Meldungen laufen", block?.running(at: time("2026-11-04T17:30+01:00")).warnings.count, 1)
         let next = block?.running(at: time("2026-11-05T12:00+01:00"))
         expect("die abgelaufene Warnung fällt weg", next?.warnings.count, 0)
         expect("die Vorabinformation bleibt", next?.preWarnings.count, 1)
+        expect("vor dem Beginn", block?.preWarnings.first?.whenText(reference: time("2026-11-04T17:30+01:00")), "ab morgen 10:43 Uhr")
+        expect("nach dem Beginn zählt das Ende", next?.preWarnings.first?.whenText(reference: time("2026-11-05T12:00+01:00")), "bis heute 22:43 Uhr")
+        expect("und sie läuft", next?.preWarnings.first?.statusText(reference: time("2026-11-05T12:00+01:00")), "aktiv")
+        expect("eine ist abgelaufen", next?.endedCount, 1)
+        let stand = time("2026-11-04T17:35+01:00")
+        let later = time("2026-11-07T12:00+01:00")
+        let over = block?.running(at: later)
+        expect("alle sind abgelaufen", [over?.totalCount, over?.endedCount], [0, 2])
+        expect("Abgelaufenes ist nicht nie dagewesen", StoredWarnings.sentence(ended: 2, stand: stand, reference: later),
+               "Die 2 letzten bekannten Meldungen (Stand Mi 4.11. 17:35 Uhr) sind inzwischen abgelaufen.")
+        expect("damals keine", StoredWarnings.sentence(ended: 0, stand: stand, reference: later), "Zuletzt (Mi 4.11. 17:35 Uhr) gab es keine.")
+    }
+
+    /// The answer for another place as the widget sees it hours after the load.
+    private mutating func places() throws {
+        let file = try Data(contentsOf: URL(fileURLWithPath: "\(folder)/mock_ort.json"))
+        var json = try JSONSerialization.jsonObject(with: file) as? [String: Any] ?? [:]
+        json["warnungen"] = [["ereignis": "STURMBÖEN", "stufe": 2, "status": "aktiv", "schlagzeile": "Amtliche WARNUNG vor STURMBÖEN", "ende": "2026-11-20T02:30+01:00"]]
+        let answer = try APIClient.decode(JSONSerialization.data(withJSONObject: json), as: PlaceForecastResponse.self)
+        func widget(_ at: String) -> PlaceWidgetData? { PlaceWidgetData(answer, name: "Ort", offline: true, at: time(at)) }
+        let fresh = widget("2026-11-20T00:20+01:00")
+        expect("jetzt gilt der Wert des Servers", [fresh?.temp, answer.jetzt?.temperaturC], [answer.jetzt?.temperaturC, 4.5])
+        expect("die laufende Warnung steht im Widget", fresh?.warningTitle, "Amtliche Warnung vor Sturmböen")
+        let later = widget("2026-11-20T03:10+01:00")
+        expect("die abgelaufene fällt weg", later?.warningTitle, nil)
+        expect("der Wert rückt mit der Stunde weiter", later?.time, time("2026-11-20T03:00+01:00"))
+        expect("nur Stunden ab jetzt", later?.hours.first?.id, time("2026-11-20T03:00+01:00"))
+        expect("Höchstwert des neuen Tages", widget("2026-11-21T09:00+01:00")?.max, answer.tage?[1].maxC)
+        expect("nach zwei Tagen sagt die Antwort nichts mehr", widget("2026-11-23T00:00+01:00") == nil, true)
+        expect("vergangene Tage fehlen in der Liste", answer.dayItems(reference: time("2026-11-22T10:00+01:00")).first?.id, "2026-11-22")
     }
 
     private mutating func nowcast() throws {
