@@ -312,13 +312,25 @@ struct MapsScreen: View {
                 }
             }
             if let satz = layer.satz, !satz.isEmpty {
-                Text(satz)
-                    .font(.footnote)
-                    .lineLimit(sentenceExpanded ? nil : 2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .opacity(0.95)
-                    .onTapGesture { withAnimation(.snappy) { sentenceExpanded.toggle() } }
-                    .accessibilityHint(sentenceExpanded ? "" : "Tippen zeigt den ganzen Satz")
+                HStack(alignment: .top, spacing: 8) {
+                    Text(satz)
+                        .font(.footnote)
+                        .lineLimit(sentenceExpanded ? nil : 2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    // two lines hold about 90 letters: only a longer sentence opens
+                    if satz.count > 90 {
+                        Image(systemName: sentenceExpanded ? "chevron.up" : "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .opacity(0.7)
+                            .padding(.top, 2)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .opacity(0.95)
+                .contentShape(Rectangle())
+                .onTapGesture { withAnimation(.snappy) { sentenceExpanded.toggle() } }
+                .accessibilityHint(sentenceExpanded ? "" : "Tippen zeigt den ganzen Satz")
             }
             GlossaryNotesView(MapLayerInfoSheet.glossaryIds(layer))
 
